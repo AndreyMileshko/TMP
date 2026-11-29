@@ -13121,7 +13121,7 @@ git diff --check
 
 ## COL-041B — Import integration and post-confirm mapping save
 
-**Status:** VERIFYING
+**Status:** DONE
 **Stage:** COL
 **Depends on:** COL-041A, COL-030B
 **Module:** `tmp-ui-shell` (+ wiring `tmp-bootstrap-app`)
@@ -13147,11 +13147,11 @@ git diff --check
 
 **GUI:** да (Plan §4.3). **DB:** нет миграций; ручная приёмка на `tmp_pilot` (штатные pilot scripts; без `tmp_col_acceptance`).
 
-**UX refinement (2026-11-27):** диалог «Разрешение цветов СО7» + TMP-UI-Standard **1.3**. **Status:** **VERIFYING** (не DONE). **GUI-приёмка UX** окна «Разрешение цветов СО7» — **PASS**, Product Owner, **2026-11-27**. **Функциональная приёмка** COL-AC-03 … 23, COL-AC-32 на `tmp_pilot` — **PENDING**. COL-041B **MUST NOT** переводиться в DONE до закрытия обязательных COL-AC.
+**UX refinement (2026-11-27):** диалог «Разрешение цветов СО7» + TMP-UI-Standard **1.3**. **Review Gate PASS** (2026-11-29). **COL-AC:** матрица **26/3/4**; block **22/22 PASS** (03…23, 32). **AC-21 PASS** — PO unit-level + `mappingSaveTechnicalErrorDoesNotRevertSuccess` (Maven 11/11, 2026-11-26). `VERIFICATION-LOG` 2026-11-29.
 
 ## COL-050A — Warehouse regression
 
-**Status:** PLANNED
+**Status:** READY
 **Stage:** COL
 **Depends on:** COL-005 (в очереди после COL-041B)
 **Module:** `tmp-warehouse` (только `src/test`)

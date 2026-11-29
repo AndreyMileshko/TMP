@@ -1,3 +1,367 @@
+## COL-041B — AC-21 PASS + Final Review Gate → DONE — 2026-11-29
+
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+**COL-041B:** **DONE** (Review Gate **PASS**, 2026-11-29)
+**Pilot:** `tmp_pilot` V59; matching **ON v11**; mappings **246**
+
+### COL-AC-21 — PASS (PO acceptance, unit-level)
+
+**Основание Product Owner (ACCEPT):**
+
+| Критерий | Доказательство |
+|---|---|
+| RuntimeException при save mapping не отменяет успешный Confirm | `OrderImportColorResolutionViewModelTest.mappingSaveTechnicalErrorDoesNotRevertSuccess` — **PASS** |
+| Сообщение пользователю | Assert: success message содержит **«Сопоставления цветов не сохранены»** |
+| Заказ создан / success UI | `successVisibleProperty` **true** после confirm + failed save |
+| Confirm и Reference Data save — раздельно | Поток: confirm OK → `throwOnSave` на mapping API → предупреждение без отката success |
+| Автоматический пакет COL-041B | Maven **2026-11-26** — `OrderImportColorResolutionViewModelTest` **11/11** PASS (см. запись 2026-11-26 ниже) |
+
+**Оговорка (сохранена):** реальный сбой PostgreSQL в GUI **не моделировался**; дополнительный GUI-тест **не требуется** (решение PO).
+
+**COL-AC-21:** **PASS**
+
+### Матрица COL-AC (01…33) — после AC-21
+
+| Итог | Count | AC |
+|---|---:|---|
+| **PASS** | **26** | 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25, 26, 27, 28, 32 |
+| **PARTIAL** | **3** | 01, 02, 33 |
+| **PENDING** | **4** | 24, 29, 30, 31 |
+
+Проверка: **26 + 3 + 4 = 33**.
+
+**COL-041B block (03…23, 32):** **22** / **PASS 22** / **не закрыто 0**.
+
+### Final Review Gate — COL-041B (2026-11-29)
+
+Процедура: governance §7 + Plan §4.4 + IMPLEMENTATION-LOG «Review Gate COL-041B → DONE»; Maven **не перезапускался** (результаты 2026-11-26 / 2026-11-29 зафиксированы).
+
+| Пункт | Результат |
+|---|---|
+| Обязательный блок COL-041B (03…23, 32) — все **PASS** | **PASS** — 22/22 |
+| **AC-05** — достаточные доказательства | **PASS** — PO preview 2026-11-29; см. запись AC-16 (+ AC-05 formal); Coordinator/VM IT |
+| **AC-16** — достаточные доказательства | **PASS** — GUI PO + `DefaultSpecificationColorConstraintTest`; запись AC-16 выше |
+| **AC-21** — достаточные доказательства | **PASS** — PO unit-level + тест `mappingSaveTechnicalErrorDoesNotRevertSuccess` |
+| Ссылки на автоматические / GUI результаты | **PASS** — Package A…D, AC-03, AC-16, AC-18, AC-32, import 2026-11-26 в этом логе |
+| Согласованность шести governance-документов | **PASS** — синхронизировано этим шагом |
+| Ограничения и оговорки сохранены | **PASS** — AC-21 PostgreSQL GUI; AC-01/02/33 PARTIAL; AC-24/29–31 PENDING вне блока |
+| COL-041B не зависит от AC-24, AC-29, AC-30, AC-31 | **PASS** — контуры COL-030B / COL-050 |
+| Constitution / ADR / module boundaries (по накопленным gates) | **PASS** — без новых отклонений |
+| Production code / тесты / БД в этом шаге | **не изменялись** |
+
+**Review Gate:** **PASS** → COL-041B **DONE**.
+
+**Следующая задача COL track:** **COL-050A** (READY).
+
+---
+
+## COL-041B — AC-16 PASS (invalid custom, preview-only) — 2026-11-29
+
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+**COL-041B:** **VERIFYING**
+**Fixture:** `docs/Input/COL041B_AC16_invalid_custom.stxt` (Confirm **не** выполнялся)
+
+| Проверка PO | Результат |
+|---|---|
+| Свой цвет **`-`** | ошибка поля; «Применить» неактивно |
+| **`N/A`** | ошибка поля; preview не строится |
+| **Только пробелы** | ошибка поля |
+| **65 символов** | ошибка поля |
+| Отмена | PO «Отмена»; без заказа в БД |
+
+**COL-AC-16:** **PASS** (GUI PO 2026-11-29 + `DefaultSpecificationColorConstraintTest` + PARTIAL 2026-11-27).
+
+### Матрица COL-AC (01…33) — после AC-16 (+ AC-05 formal PO)
+
+| Итог | Count | AC |
+|---|---:|---|
+| **PASS** | **25** | 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 25, 26, 27, 28, 32 |
+| **PARTIAL** | **3** | 01, 02, 33 |
+| **PENDING** | **5** | 21, 24, 29, 30, 31 |
+
+**COL-041B block (03…23, 32):** **22** / **PASS 21** / **открыто 1** — **21** only.
+
+**AC-05:** **PASS** — PO preview 2026-11-29 (единое окно known+unknown; без Confirm); Coordinator/VM IT.
+
+---
+
+## COL-041B — Package D closure (AC-08/22) — 2026-11-29
+
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+**COL-041B:** **VERIFYING** (не DONE)
+**Pilot:** `tmp_pilot` V59; orders **20**; matching **ON v11**; mappings **246**
+
+### Package D — GUI PO + Post-Confirm DB
+
+**Fixture:** `COL041B_AC08_AC22_duplicate_key_conflict.stxt` → **9900419908**
+
+| AC | Результат |
+|---|---|
+| **08** | 2 строки `COL041B_DUPKEY_01` → **Белый/RAL7016** и **RAL7016/Белый** (разные пары) |
+| **22** | Save на обеих; GUI: «Для одного текста СО7 выбраны разные пары — сопоставление не будет сохранено»; Confirm OK; **mapping `COL041B_DUPKEY_01` отсутствует** |
+
+**COL-AC-08, AC-22:** **PASS** (GUI PO + DB).
+
+### Матрица COL-AC (01…33) — после Package D
+
+| Итог | Count | AC |
+|---|---:|---|
+| **PASS** | **23** | 03, 04, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 22, 23, 25, 26, 27, 28, 32 |
+| **PARTIAL** | **4** | 01, 02, 16, 33 |
+| **PENDING** | **6** | 05, 21, 24, 29, 30, 31 |
+
+**COL-041B block (03…23, 32):** **22** / **PASS 19** / **открыто 3** — 05, 16 (PARTIAL), 21. (**24**, **29–31** вне блока.)
+
+**Следующий:** формальное закрытие **AC-05 + AC-16** (preview-only, одна сессия); затем **AC-21** (GUI).
+
+---
+
+## COL-041B — Package C closure (AC-07/09/10) — 2026-11-29
+
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+**COL-041B:** **VERIFYING** (не DONE)
+**Pilot:** `tmp_pilot` V59; matching **ON v11**; mappings **246**; orders **19**
+
+### Package C — GUI PO + Post-Confirm DB
+
+| AC | Fixture → заказ | DB |
+|---|---|---|
+| **07** | `COL041B_AC07_two_items_color.stxt` → **9900419907** | 2 pos; `COL041B-AC07-A` **Белый/RAL7016**; `COL041B-AC07-B` **RAL7016/Белый** |
+| **09** | `COL041B_AC09_mass_operations.stxt` → **9900419909** | 6 lines: A1–A3 **Белый/RAL7016**; B1–B3 **RAL7016/Белый** |
+| **10** | `COL041B_AC10_same_sides.stxt` → **9900419910** | `COL041B-AC10-1` **RAL7016\|30** (без `/`) |
+
+**COL-AC-07, AC-09, AC-10:** **PASS**. Новых mappings нет (`COL041B_MASS_KEY_*`, `COL041B_AC10_UNK_01`).
+
+### Матрица COL-AC (01…33) — после Package C
+
+| Итог | Count | AC |
+|---|---:|---|
+| **PASS** | **21** | 03, 04, 06, 07, 09, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 23, 25, 26, 27, 28, 32 |
+| **PARTIAL** | **4** | 01, 02, 16, 33 |
+| **PENDING** | **8** | 05, 08, 21, 22, 24, 29, 30, 31 |
+
+**COL-041B block (03…23, 32):** **22** / **PASS 17** / **открыто 5** — 05, 08, 16 (PARTIAL), 21, 22. (**AC-24** вне блока.)
+
+**Следующий:** **Package D** — `COL041B_AC08_AC22_duplicate_key_conflict.stxt` → **9900419908** (номер свободен, SELECT 2026-11-29).
+
+---
+
+## COL-041B — Package B closure (AC-13/14/15) — 2026-11-29
+
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+**COL-041B:** **VERIFYING** (не DONE)
+**Pilot:** `tmp_pilot` V59; matching **ON v11**; mappings **246**
+
+### Package B — GUI PO + Post-Confirm DB
+
+| AC | Fixture → заказ | Post-Confirm DB |
+|---|---|---|
+| **13** | `COL041B_AC13_no_color.stxt` → **9900419911** | 1 pos, 3 lines; все `color = 'Без цвета'` (не `00`) |
+| **14** | `COL041B_AC14_blank_color.stxt` → **9900419912** | `COL041B-AC14-BLANK` → **NULL**; `COL041B-AC14-UNK` → **`Белый/RAL7016`** |
+| **15** | `COL041B_AC15_custom_valid.stxt` → **9900419913** | KEEP → **`COL041B_KEEP_SRC_01`**; CUSTOM → **`COL041B_CUSTOM_VALID_01`** (exact match) |
+
+**COL-AC-13, AC-14, AC-15:** **PASS** (GUI PO + DB). Mappings **246**; save-чекбоксы не использовались.
+
+### Матрица COL-AC (01…33) — после Package B
+
+| Итог | Count | AC |
+|---|---:|---|
+| **PASS** | **18** | 03, 04, 06, 11, 12, 13, 14, 15, 17, 18, 19, 20, 23, 25, 26, 27, 28, 32 |
+| **PARTIAL** | **4** | 01, 02, 16, 33 |
+| **PENDING** | **11** | 05, 07, 08, 09, 10, 21, 22, 24, 29, 30, 31 |
+
+**COL-041B block (03…23, 32):** **22** / **PASS 14** / **не закрыто 8** — 05, 07, 08, 09, 10, 16 (PARTIAL), 21, 22.
+
+**Следующий:** **Package C** — AC-07 / AC-09 / AC-10 (`9900419907`, `9900419909`, `9900419910` свободны, SELECT 2026-11-29). Matching ON v11.
+
+---
+
+## COL-041B — Package A closure (AC-04/06/11/12) + AC-19 retrospective — 2026-11-29
+
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+**COL-041B:** **VERIFYING** (не DONE)
+**Pilot:** `tmp_pilot` V59; matching **ON v11**; mappings **246**
+
+### Package A — GUI PO + Post-Confirm DB
+
+**Fixture:** `docs/Input/COL041B_AC04_AC06_AC12_known_override_slash.stxt` → заказ **9900419906**
+
+| Gate | Result |
+|---|---|
+| GUI Confirm | **PASS** — 1 позиция `COL041B FIXTURE TEST_POS`; 2 строки спецификации; заказ ACTIVE |
+| AC-04 (известные; итог = пары) | **PASS** — без лишнего save; строка B `RAL7016\|30` по mapping `RAL7016/30т` |
+| AC-06 (override mapped) | **PASS** — строка A итог **`RAL7016/Белый`** (swap сторон vs глобал `Белый`/`RAL7016`); mapping `COL041B_TEST_PAIR_01` **v0**, timestamps без изменений |
+| AC-11 (разные стороны) | **PASS** — compose `RAL7016/Белый` |
+| AC-12 (`RAL7016/30т`) | **PASS** — итог `RAL7016\|30`, `/` не стороны |
+| Post-Confirm SELECT | **PASS** — `orders` 13; matching ON v11; active mappings 246 |
+
+**COL-AC-04, AC-06, AC-11, AC-12:** **PASS** (GUI PO + DB).
+
+### AC-19 — закрытие по накопленным доказательствам (TMP-SPEC-015 §20 COL-AC-19)
+
+| Критерий | Доказательство |
+|---|---|
+| Новое соответствие после confirm | Заказ **9900419901** (`mapping_save_test.stxt`, Confirm 2026-11-27): запись `COL041B_TEST_PAIR_01` (246 mappings, `created_by` set); строка `109021` → **`Белый/RAL7016`** |
+| Применение в следующем импорте | Package A: ключ `COL041B_TEST_PAIR_01` автоматически сопоставлен до ручного override PO (глобальная пара `Белый`/`RAL7016`; разовый итог `RAL7016/Белый`) |
+| Save не меняет судьбу заказа / стабильность после reuse | Post-Confirm **9900419906**: mapping `COL041B_TEST_PAIR_01` без изменений; чекбоксы «Сохр. в справ.» выключены |
+
+**COL-AC-19:** **PASS** (GUI 9900419901 + Package A reuse + DB; отдельный `mapping_reuse_test` **не требуется**).
+
+### Матрица COL-AC (01…33) — после Package A
+
+| Итог | Count | AC |
+|---|---:|---|
+| **PASS** | **15** | 03, 04, 06, 11, 12, 17, 18, 19, 20, 23, 25, 26, 27, 28, 32 |
+| **PARTIAL** | **5** | 01, 02, 14, 16, 33 |
+| **PENDING** | **13** | 05, 07, 08, 09, 10, 13, 15, 21, 22, 24, 29, 30, 31 |
+
+**COL-041B block (03…23, 32):** **22** / **PASS 11** / **не закрыто 11** — 05, 07, 08, 09, 10, 13, 14 (PARTIAL), 15, 16 (PARTIAL), 21, 22.
+
+**Следующий:** **Package B** — `COL041B_AC13` → `AC14` → `AC15` (Matching ON). Baseline SELECT 2026-11-29: номера **9900419911–9913** свободны; fixture-ключей mapping нет; matching ON v11.
+
+---
+
+## COL-041B — COL-AC-03 PASS (OFF import) — 2026-11-27
+
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+**COL-041B:** **VERIFYING**
+**Fixture:** `tmp-order-management/src/test/resources/stxt/sample-utf8.stxt` → заказ **26062891**
+
+| Gate | Result |
+|---|---|
+| Matching OFF | GUI PO — нет окна; нет «Проверить цвета» |
+| Preview | PO — 1 заказ, 2 поз., 10 изд., 4 spec, 0 ошибок |
+| Confirm | PO PASS |
+| Colors landed | Белый / NULL / Белый / Хром (OFF-path, без подмены) |
+| Post-Confirm DB | 10/10 PASS (orders 12, items 24, mappings 246) |
+| Matching restored | Control SELECT: `automatic_matching_enabled=true`, **version=11**, mappings **246** |
+
+**COL-AC-03:** **PASS** (GUI PO + DB).
+
+---
+## COL-041B — Оптимизация оставшейся приёмки (COL-041B block) — 2026-11-27
+
+**Принцип:** не повторять закрытые AC; не закрывать без Confirm/DB там, где PO не подтверждал; объединять сценарии с одной фикстурой.
+
+| AC | Уже подтверждено | Чего не хватает | Совместим с | Дальнейшее действие |
+|---|---|---|---|---|
+| 04 | API/coordinator IT; диалог при прогоне `AC04_AC06_AC12` (PO) | Один Confirm: итог = коды пар без окна при «все известны»; DB цветов | 06, 12 (файл) | **1× GUI:** ON → файл known → Confirm + SELECT |
+| 05 | Coordinator IT | Полный цикл: неизвестный → окно → preview | — | **1× GUI:** отдельный STXT с неизвестным (или хвост файла) → без Confirm до preview OK |
+| 06 | PO диалог override; coordinator tests | Confirm: глобальное mapping не изменилось (SQL) | 04, 12 | В составе прохода **04/06/12** |
+| 07 | PO `AC07`; partial session tests | Confirm + независимые пары двух изделий (DB) | — | **1× GUI:** `AC07` → Confirm + SELECT |
+| 08 | Partial | Две разные пары одного текста в одном изделии | 22 (файл) | В составе **08/22** до диалога; Confirm по AC-08 отдельно при необходимости |
+| 09 | PO mass ops (диалог); FX partial | Зафиксировать в VERIFICATION-LOG после 1 Confirm | — | **1× GUI:** `AC09` → Confirm optional если только UX — иначе Confirm+лёгкий SQL |
+| 10 | PO `AC10` (диалог) | Confirm: итог один код | 11 (разные стороны — другой файл) | **1× GUI:** `AC10` → Confirm |
+| 11 | Compose IT | GUI compose display `ВНУТРИ/СНАРУЖИ` + Confirm | 10 | **1× GUI:** slash-пара в известном mapping / `AC04` follow-up |
+| 12 | Normalization IT; PO в `AC04` file | Confirm: цвет строки = `RAL7016\|30` не split по `/` | 04, 06 | В составе **04/06/12** |
+| 13 | Resolution IT; PO `AC13` диалог | Confirm: «Без цвета» не auto-mapped | 15, 14 | **1× GUI:** `AC13` → Confirm |
+| 14 | PARTIAL (AC-32 NULL landing); PO `AC14` blank в диалоге | Confirm: пустые строки не в окне; null в БД | 13 | **1× GUI:** `AC14` → Confirm (или совместно с 13) |
+| 15 | PO `AC15`; constraint tests | Confirm: точный custom текст в spec | 13 | Можно **13+15** одним файлом, если PO уже делал 15 — только Confirm+SQL |
+| 16 | **PARTIAL** PO validation в диалоге | Formal sign-off: preview blocked (без Confirm) | — | **Без Confirm:** повтор preview-only достаточен для закрытия PARTIAL→PASS при PO подписи |
+| 19 | Mapping save IT | **Обязателен** Confirm + новый mapping + повторный импорт | 23 отдельно | **1× GUI:** `mapping_save_test` → Confirm + SQL mappings |
+| 21 | Repo IT throw | **Обязателен** GUI: Confirm OK + induced save failure + ACTIVE order | 19 после | **1× GUI:** после 19 или `mapping_save` с fault — ACTIVE + WARNING |
+| 22 | Conflict unit IT; PO `AC08/22` диалог | Confirm: import OK, mapping not saved, message | 08 | **1× GUI:** `AC08/22` → Confirm + SQL |
+
+**Рекомендованный порядок (минимум GUI-сессий, Matching ON):**
+
+1. **Пакет A** — `COL041B_AC04_AC06_AC12_*.stxt` → Confirm + DB (закрывает 04, 06, 12).
+2. **Пакет B** — `COL041B_AC13` + при необходимости `AC14`/`AC15` (одна сессия, 1–2 Confirm).
+3. **Пакет C** — `AC07`, `AC10`, `AC09` (по одному Confirm каждый, можно в один день, последовательно — разные номера заказов).
+4. **Пакет D** — `AC08/22` → Confirm + отчёт conflict/skip save.
+5. **Пакет E** — `AC05` (если не покрыт A) preview/окно.
+6. **Пакет F** — `AC19` → затем **AC21**.
+7. **AC16** — preview-only sign-off (без Confirm).
+8. **AC11** — при необходимости отдельно, если не закрыто в пакете A.
+
+---
+## COL-041B — COL-AC acceptance matrix reconciliation (AC-32 closed) — 2026-11-27
+
+**Scope:** Функциональная приёмка COL-AC после закрытия **AC-32**; сверка с TMP-SPEC-015 §18 / Plan §4.3
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+**COL-041B:** **VERIFYING** (не DONE)
+**Pilot:** `tmp_pilot` V59
+**Overall:** **IN PROGRESS** — COL-041B block **6/22 PASS** (03, 17, 18, 20, 23, 32); **16** открыто; глобально **10 PASS / 5 PARTIAL / 18 PENDING** (01…33)
+
+**Correction (исторические PO, 2026-11-27):** матрица ниже исправлена — восстановлены ранее выполненные приёмки **AC-17, AC-18, AC-20, AC-23** (не переводить в PENDING).
+
+### COL-AC-32 — мультизаказный импорт (закрыт)
+
+| Gate | Result |
+|---|---|
+| GUI Product Owner | **PASS** — «Импортировано заказов: 2»; 2 позиции; 2 строки спецификации; статусы «Ожидает производства» |
+| Preview | **PASS** (PO) |
+| Confirm | **PASS** (PO) |
+| Post-Confirm DB verification | **PASS** — read-only SELECT `tmp_pilot` 2026-11-27 |
+| Orders `25096190` / `25096053` | Созданы; `orders` 9→11; `order_items` 20→22; цвета **Белый** / **SQL NULL** |
+| Control counters | Без неожиданных сдвигов (matching ON v9, mappings 246, Flyway 59, stock 78, …) |
+| Атомарность | Подтверждена `DefaultOrderImportService.confirm` (одна TX) + `OrderImportCoreIT` / `OrderIntakeStxtEndToEndIT`; отдельного multi-order rollback IT нет (оговорка зафиксирована) |
+
+**COL-AC-32:** **PASS** (GUI PO + DB verification).
+
+### Матрица COL-AC (канон — TMP-SPEC-015 §18)
+
+Легенда итога: **PASS** — закрыт по заявленным источникам; **PENDING** — обязательная ручная приёмка не зафиксирована; **PARTIAL** — есть автотесты / косвенное закрытие задачей, без по-ID GUI.
+
+| AC | Требование (кратко) | GUI | Автотесты | DB | Итог |
+|---|---|---|---|---|---|
+| 01 | V59 seed 860/245/OFF | PENDING (COL-060B) | PASS COL-011 / Flyway IT | PASS pilot V59 | **PARTIAL** |
+| 02 | Повтор Flyway без перезаписи | PENDING | PASS COL-011 replay IT | PENDING | **PARTIAL** |
+| 03 | OFF; обычный `.stxt` | **PASS PO** — sample-utf8; нет окна / «Проверить цвета» | PASS OFF-path IT | **PASS** post-Confirm DB | **PASS** |
+| 04 | ON; все известны | **PENDING** | PASS resolution API IT | — | **PENDING** |
+| 05 | ON; неизвестный текст | **PENDING** | PASS coordinator/VM tests | — | **PENDING** |
+| 06 | Override mapped line | **PENDING** | PASS `ColorResolutionCoordinatorTest` | — | **PENDING** |
+| 07 | Цвет в двух изделиях | **PENDING** | PARTIAL session tests | — | **PENDING** |
+| 08 | Две строки, один текст | **PENDING** | PARTIAL | — | **PENDING** |
+| 09 | Массовые операции | **PENDING** | PARTIAL FX/VM | — | **PENDING** |
+| 10 | Одинаковые стороны | **PENDING** | PARTIAL | — | **PENDING** |
+| 11 | Разные стороны compose | **PENDING** | PASS compose IT | — | **PENDING** |
+| 12 | `RAL7016/30т` ключ | **PENDING** | PASS normalization IT | — | **PENDING** |
+| 13 | `Без цвета` | **PENDING** | PASS resolution IT | — | **PENDING** |
+| 14 | Пустой цвет null | **PENDING** (диалог: не показан) | PARTIAL IT; AC-32 DB только confirm landing | PASS AC-32 (M-2 NULL) | **PARTIAL** |
+| 15 | Свой допустимый цвет | **PENDING** | PASS constraint tests | — | **PENDING** |
+| 16 | Недопустимый цвет | **PARTIAL PO** — в диалоге: `-`, `N/A`, пусто/пробелы, 65 символов → ошибка поля; «Применить»/preview недоступны (ручная проверка PO; формальный sign-off AC-16 в журнале не закрыт) | PASS `DefaultSpecificationColorConstraintTest` + COL-040A | — | **PARTIAL** |
+| 17 | Импорт без `reference.*` | **PASS PO** — разрешение цветов; save недоступен | PASS server deny save / UI | PASS SQL (mappings без save) | **PASS** |
+| 18 | Только `order.order.create` | **PASS PO** — нет раздела «Заказы»/импорта | PASS preview/confirm 5 perms 2026-11-27 | — | **PASS** (*оговорка:* ручной create `beginOrderCreate`/`saveCreateDraft` вне `ORDER_IMPORT_REQUIRED` — см. AC-18 запись ниже) |
+| 19 | Save mapping после confirm | **PENDING** | PASS `DefaultSo7ColorMappingServiceIT` save paths | — (**sign-off AC-19** не выполнен) | **PENDING** |
+| 20 | Отмена / ошибка confirm | **PASS PO** — AC-20.1 окно; AC-20.2 импорт | PASS rollback IT (`OrderImportCoreIT`) | **PASS SQL** — заказов/mappings нет | **PASS** |
+| 21 | Ошибка save после confirm | **PENDING** | PARTIAL repo IT throw | — | **PENDING** |
+| 22 | Конфликт пары в одном импорте | **PENDING** (GUI не зафиксирован в журнале) | PASS `saveMappingsFromImportDetectsConflictInImport` | — | **PENDING** |
+| 23 | Ключ уже существует | **PASS PO** — чекбокс save недоступен | PASS exists/conflict unit IT | **PASS SQL** post-GUI | **PASS** |
+| 24 | Старый заказ не меняется | **PENDING** | — | — | **PENDING** |
+| 25 | Архив цвета → mappings off | PASS COL-030A/B PO 2026-11-10/12 | PASS catalog IT | — | **PASS** |
+| 26 | Восстановление цвета | PASS COL-030A/B PO | PASS catalog IT | — | **PASS** |
+| 27 | Неизменяемость кода | PASS COL-030A/B PO | PASS domain/repo tests | — | **PASS** |
+| 28 | Switch без права | PASS COL-030A PO | PASS setting service IT | — | **PASS** |
+| 29 | Warehouse разовый цвет | PENDING COL-050A | PLANNED COL-050A | — | **PENDING** |
+| 30 | Production разовый цвет | PENDING COL-050B | PLANNED COL-050B | — | **PENDING** |
+| 31 | `RAL7016` vs `RAL7016\|30` | PENDING COL-050 | PLANNED | — | **PENDING** |
+| 32 | Мультизаказный `.stxt` | **PASS PO** | PASS `OrderIntakeStxtEndToEndIT` | **PASS** post-confirm | **PASS** |
+| 33 | Нормализация поиска | PASS COL-030B PO (часть) | PASS resolution IT | — | **PARTIAL** |
+
+### Закрытые PO (COL-041B, восстановлено)
+
+| AC | Итог |
+|---|---|
+| **03** | OFF `sample-utf8.stxt` → GUI + DB; matching restored v11 |
+| **17** | GUI PO PASS — `col041b_ac17` / роль без `reference.*`; серверный запрет save mappings PASS |
+| **18** | GUI PO PASS — `col041b_ac18`; нет импорта; `preview()`/`confirm()` — 5 perms; автотесты PASS (2026-11-27) |
+| **20** | AC-20.1 + AC-20.2 GUI PO PASS + SQL — отмена без заказов и mappings |
+| **23** | GUI PO PASS — повторное сопоставление; mapping не изменён; SQL PASS |
+| **32** | GUI Preview/Confirm + post-confirm DB PASS (см. выше) |
+
+### Сводка (арифметика 01…33)
+
+| Итог | Count | AC |
+|---|---:|---|
+| **PASS** | **10** | 03, 17, 18, 20, 23, 25, 26, 27, 28, 32 |
+| **PARTIAL** | **5** | 01, 02, 14, 16, 33 |
+| **PENDING** | **18** | 04–13, 15, 19, 21, 22, **24** (вне блока 041B), 29–31 |
+
+**COL-041B block (03…23, 32):** **22** / **PASS 6** / **не закрыто 16** — 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14 (PARTIAL), 15, 16 (PARTIAL), 19, 21, 22.
+
+**Ближайший:** пакет **AC-04/06/12** (`COL041B_AC04_AC06_AC12_known_override_slash.stxt`, Matching ON). **AC-19**, **AC-21** — отдельно после ON-серии.
+
+---
 ## COL-041B — AC-18: серверная авторизация `OrderImportService.preview()` — 2026-11-27
 
 **Scope:** AC-18 security alignment — `DefaultOrderImportService.preview()` + `OrderManagementPermissions.ORDER_IMPORT_REQUIRED` + `DefaultOrderImportServiceTest` + `ReferenceImportPermissionSetConsistencyTest`
@@ -33,7 +397,9 @@
 | Reactor `:tmp-order-management,:tmp-bootstrap-app -am verify -DskipITs` | **BUILD SUCCESS** (~21:53) — все 12 модулей SUCCESS |
 | `git diff --check` | PASS (CRLF warnings) |
 
-**AC-18:** `AC-18 SECURITY FIX — READY FOR ACCEPTANCE` (automated gates).
+**AC-18 (automated):** BUILD SUCCESS 2026-11-27 (см. выше).
+
+**COL-AC-18 (функциональная приёмка, PO):** **PASS** — пользователь `col041b_ac18` / `COL041B_AC18_ORDER_CREATE_ONLY`: нет доступа к «Заказам» и импорту; `ColorImportResolutionApi` недоступен. **Оговорка (не блокер AC-18):** при расширенной трактовке «серверной защиты импорта» путь ручного `beginOrderCreate` / `saveCreateDraft` по-прежнему опирается на `order.order.create` (`DefaultOrderDocumentUiService`), не на `ORDER_IMPORT_REQUIRED` — вне узкого сценария AC-18.
 
 ---
 ## COL-041B — UX refinement «Разрешение цветов СО7» — 2026-11-27
@@ -54,7 +420,8 @@
 | `ColorResolutionDialogFxTest` | PASS — **17**/17 |
 | `git diff --check` | PASS |
 | Manual GUI — окно «Разрешение цветов СО7» (UX / layout PO brief) | PASS — PO (2026-11-27) |
-| Manual GUI — COL-AC-03 … 23, 32 (импорт, matching, mapping) | PENDING — PO |
+| Manual GUI — COL-AC-03 … 23 (импорт, matching, mapping) | PENDING — PO |
+| Manual GUI + DB — COL-AC-32 | **PASS** — PO (2026-11-27) |
 
 ---
 ## COL-041B — Import integration and post-confirm mapping save — 2026-11-26
@@ -75,7 +442,8 @@
 | `mvn -pl :tmp-bootstrap-app -am verify -DskipITs` | PASS — BUILD SUCCESS (~21 min) |
 | `mvn -pl :tmp-bootstrap-app -am pre-integration-test -Ppackage -DskipTests` | PASS — BUILD SUCCESS (~26 s) |
 | `git diff --check` | PASS |
-| Manual GUI `tmp_pilot` COL-AC-03 … 23, 32 | PENDING — PO |
+| Manual GUI `tmp_pilot` COL-AC-03 … 23 | PENDING — PO |
+| COL-AC-32 multi-order import + DB | **PASS** — matrix 2026-11-27 |
 
 ---
 ## COL-041A — Unified resolution dialog — 2026-11-26

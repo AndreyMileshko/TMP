@@ -1,3 +1,203 @@
+## COL-041B — AC-21 PASS + Final Review Gate — DONE — 2026-11-29
+
+**Status:** COL-041B **DONE**
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+**Review Gate:** **PASS** (2026-11-29)
+
+### Закрыто
+
+- **COL-AC-21** — PO ACCEPT; unit `mappingSaveTechnicalErrorDoesNotRevertSuccess`; Maven 11/11 (2026-11-26); оговорка: без GUI PostgreSQL failure.
+- **COL-041B block** — **22/22 PASS** (03…23, 32).
+
+### Арифметика
+
+- Глобально: **26 PASS / 3 PARTIAL / 4 PENDING** (24, 29, 30, 31).
+- COL-041B block: **22/22**; открытых COL-AC в блоке **нет**.
+
+### История приёмки (кратко)
+
+- Реализация: 2026-11-26 (`bdac916b…`); UX refinement 2026-11-27; COL-AC Packages A–D + AC-03/05/16/18/32 — 2026-11-27…29 на `tmp_pilot`.
+- Review Gate: обязательный блок закрыт; Maven повторно не запускался.
+
+### Next
+
+- **COL-050A READY** — Warehouse regression (tests only). AC-24, AC-29, AC-30, AC-31 остаются **PENDING** (другие контуры).
+
+---
+
+## COL-041B — AC-16 PASS (+ AC-05 formal) — 2026-11-29
+
+**Status:** COL-041B **VERIFYING**
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+
+### Закрыто
+
+- **COL-AC-16** — `COL041B_AC16_invalid_custom.stxt`; preview-only; 4 негативных ввода; Отмена.
+- **COL-AC-05** — formal PO sign-off preview (см. VERIFICATION-LOG).
+
+### Арифметика
+
+- Глобально: **25 PASS / 3 PARTIAL / 5 PENDING**.
+- COL-041B block: **21/22 PASS**; open **AC-21**.
+
+### Next
+
+- **AC-21** — final review / PO sign-off на автотестах (см. VERIFICATION-LOG).
+
+---
+
+## COL-041B — Package D closure (AC-08/22) — 2026-11-29
+
+**Status:** COL-041B **VERIFYING**
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+
+### Закрыто
+
+- **COL-AC-08, AC-22** — GUI PO + DB; заказ **9900419908**; conflict save; mapping не создан.
+
+### Арифметика
+
+- Глобально: **23 PASS / 4 PARTIAL / 6 PENDING**.
+- COL-041B block: **19/22 PASS**; open **3** (05, 16, 21).
+
+### Next
+
+- **AC-05 + AC-16** — preview-only (без Confirm).
+- **AC-21** — GUI с контролируемым отказом save после Confirm.
+
+---
+
+## COL-041B — Package C closure (AC-07/09/10) — 2026-11-29
+
+**Status:** COL-041B **VERIFYING**
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+
+### Закрыто
+
+- **COL-AC-07, AC-09, AC-10** — GUI PO + post-Confirm DB (`9900419907`, `9900419909`, `9900419910`).
+
+### Арифметика
+
+- Глобально: **21 PASS / 4 PARTIAL / 8 PENDING**.
+- COL-041B block: **17/22 PASS**; open **5** (05, 08, 16, 21, 22).
+
+### Next
+
+- **Package D** — AC-08 + AC-22 (`COL041B_AC08_AC22_duplicate_key_conflict.stxt`, заказ **9900419908**).
+
+---
+
+## COL-041B — Package B closure (AC-13/14/15) — 2026-11-29
+
+**Status:** COL-041B **VERIFYING**
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+
+### Закрыто
+
+- **COL-AC-13, AC-14, AC-15** — GUI PO + post-Confirm DB (`9900419911`–`9913`).
+
+### Арифметика
+
+- Глобально: **18 PASS / 4 PARTIAL / 11 PENDING**.
+- COL-041B block: **14/22 PASS**; open **8** (05, 07, 08, 09, 10, 16, 21, 22).
+
+### Next
+
+- **Package C** — `COL041B_AC07_two_items_color.stxt`, `COL041B_AC09_mass_operations.stxt`, `COL041B_AC10_same_sides.stxt`.
+
+---
+
+## COL-041B — Package A closure + AC-19 — 2026-11-29
+
+**Status:** COL-041B **VERIFYING**
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+
+### Закрыто (PO + post-Confirm DB)
+
+- **COL-AC-04, AC-06, AC-11, AC-12** — Package A, заказ **9900419906** (`COL041B_AC04_AC06_AC12_known_override_slash.stxt`).
+- **COL-AC-19** — ретроспективно: save `COL041B_TEST_PAIR_01` (9900419901) + reuse в Package A + неизменность mapping после 9900419906.
+
+### Арифметика
+
+- Глобально: **15 PASS / 5 PARTIAL / 13 PENDING** (01…33).
+- COL-041B block: **11/22 PASS** (03, 04, 06, 11, 12, 17, 18, 19, 20, 23, 32).
+
+### Next
+
+- **Package B** (AC-13/14/15) на `tmp_pilot`; COL-041B остаёт **VERIFYING** до полного блока COL-AC.
+
+---
+
+## COL-041B — COL-AC-03 PASS — 2026-11-27
+
+**Status:** COL-041B **VERIFYING**
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+
+- **AC-03 PASS** — Matching OFF, `sample-utf8.stxt` / `26062891`; GUI + post-Confirm DB (10/10); matching restored **ON v11** (control SELECT).
+- Матрица: **PASS 10 / PARTIAL 5 / PENDING 18**; COL-041B block **6/22 PASS**.
+- План оставшейся приёмки — `VERIFICATION-LOG` optimization table 2026-11-27.
+
+---
+## COL-041B — COL-AC governance arithmetic correction — 2026-11-27
+
+**Status:** COL-041B **VERIFYING**
+
+### AC-16
+
+Итог **PARTIAL** (не PASS): PO вручную проверил в диалоге `-`, `N/A`, пустое/пробелы, длина 65; плюс `DefaultSpecificationColorConstraintTest` (COL-040A). Полный критерий AC-16 (в т.ч. preview не строится end-to-end) — без формального PASS в журнале.
+
+### Arithmetic
+
+**01…33:** PASS **9** / PARTIAL **5** (01, 02, 14, **16**, 33) / PENDING **19**.
+
+**COL-041B block (03…23, 32):** **22** / PASS **5** / не закрыто **17** (03…16, 19, 21, 22). **24** — PENDING, **не входит** в блок 041B.
+
+---
+## COL-041B — COL-AC matrix correction (historical PO) — 2026-11-27
+
+**Status:** COL-041B **VERIFYING**
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+
+### Исправление reconciliation
+
+Восстановлены итоги **PASS** по исторической приёмке PO (не откатывать в PENDING):
+
+| AC | Итог |
+|---|---|
+| 17 | GUI PO + server deny save mappings |
+| 18 | GUI PO + 5-perm `preview()` fix + tests; оговорка `beginOrderCreate` |
+| 20 | AC-20.1 + AC-20.2 GUI + SQL |
+| 23 | GUI + SQL, mapping не перезаписан |
+| 32 | (без изменений) GUI + DB |
+
+**Арифметика (01…33):** PASS **9**; PARTIAL **5**; PENDING **19**. **COL-041B (03…23, 32):** PASS **5** / осталось **17**.
+
+**Без изменений:** AC-14 PARTIAL; AC-19, AC-21 PENDING; AC-22 PENDING; AC-29–31 COL-050.
+
+---
+## COL-041B — COL-AC-32 PASS + acceptance matrix reconciliation — 2026-11-27
+
+**Status:** COL-041B **VERIFYING** (не DONE)
+**Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`
+**Pilot:** `tmp_pilot` V59
+
+### AC-32 (мультизаказный `multi-order.stxt`)
+
+- GUI PO: Preview / Confirm / success «Импортировано заказов: 2».
+- Post-Confirm DB verification (read-only): orders 11; items 22; `25096190` + `25096053` ACTIVE; спецификации M-1 «Белый» / M-2 SQL NULL; контрольные счётчики без неожиданных сдвигов.
+- Атомарность: `DefaultOrderImportService.confirm` в одной TX; тесты `OrderImportCoreIT`, `OrderIntakeStxtEndToEndIT` (без dedicated multi-order rollback IT — оговорка в VERIFICATION-LOG).
+
+### Governance
+
+- Полная матрица COL-AC-01…33 — VERIFICATION-LOG (reconciliation 2026-11-27).
+- **COL-AC PASS (COL-041B):** 17, 18, 20, 23, 32 (см. correction entry). **Осталось 17** в блоке 03…23.
+- **Следующий шаг:** COL-AC-03 (matching OFF).
+
+### Not changed
+
+- Код, тесты, БД, STXT; commit/push.
+
+---
 ## COL-041B — AC-18: выравнивание серверной авторизации `OrderImportService.preview()` — 2026-11-27
 
 **Status:** COL-041B остаётся **VERIFYING** (не DONE)
@@ -19,7 +219,7 @@ Security Verification AC-18: UI, `ColorImportResolutionApi` и `confirm()` тр�
 
 ### Next
 
-- Повторная приёмка Security AC-18; COL-041B — по-прежнему до закрытия COL-AC.
+- **COL-AC-18** — **PASS** (GUI PO + automated 2026-11-27); оговорка `beginOrderCreate` — VERIFICATION-LOG.
 
 ---
 ## COL-041B — UX refinement «Разрешение цветов СО7» + TMP UI Standard 1.3 — 2026-11-27
@@ -43,7 +243,7 @@ Security Verification AC-18: UI, `ColorImportResolutionApi` и `confirm()` тр�
 ### Manual acceptance
 
 - **GUI UX** окна «Разрешение цветов СО7» — **PASS**, Product Owner, **2026-11-27**.
-- **Функциональная приёмка импорта** COL-AC-03 … 23, COL-AC-32 — **PENDING** on `tmp_pilot` (matching ON per scenario; локальные `COL041B_*` STXT в `docs/Input`, не в репозитории).
+- **COL-AC PASS:** 03, 17, 18, 20, 23, 32. **COL-041B block:** 6/22; open 04…16, 19, 21, 22 (**16**).
 
 ### Explicitly not changed
 
