@@ -13151,7 +13151,7 @@ git diff --check
 
 ## COL-050A — Warehouse regression
 
-**Status:** READY
+**Status:** DONE
 **Stage:** COL
 **Depends on:** COL-005 (в очереди после COL-041B)
 **Module:** `tmp-warehouse` (только `src/test`)
@@ -13172,6 +13172,8 @@ git diff --check
 ```
 
 **GUI:** нет. **DB:** нет (Testcontainers).
+
+**COL-050A (DONE):** `WarehouseColorStringCharacterizationIntegrationTest` (3 methods); `mvn -pl :tmp-warehouse -am verify` **BUILD SUCCESS** (2026-11-30, ~19m); Checkstyle **0 violations**; SpotBugs **0**; production `tmp-warehouse/src/main/**` **не изменялся**. **COL-AC-29 PASS**; **COL-AC-31** — склад **PASS**; production — **COL-050B**. Git HEAD `8f5218407c0426252c5c4b0e004f60c689bbb5b6` (тестовый файл untracked). `VERIFICATION-LOG` 2026-11-30.
 
 ## COL-050B — Production regression
 

@@ -637,9 +637,9 @@ GUI: COL-AC-03 … 23, 32 на `tmp_pilot` с образцом `docs/Input/Ит�
 
 **Acceptance criteria:**
 
-- [ ] Приёмка / резолв MaterialReference / Demand с цветами `RAL7016|30`, `Белый/RAL7016|30`, `Без цвета`, произвольный текст ≤ 64 — штатно.
-- [ ] `RAL7016`, `RAL7016|30`, `ral7016` — разные MaterialReference; Demand с `RAL7016|30` не находит остаток `RAL7016` (`MATERIAL_UNMATCHED`), как и сейчас.
-- [ ] Перемещение / история сохраняют строку цвета без изменений.
+- [x] Приёмка / резолв MaterialReference / Demand с цветами `RAL7016|30`, `Белый/RAL7016|30`, `Без цвета`, произвольный текст ≤ 64 — штатно.
+- [x] `RAL7016`, `RAL7016|30`, `ral7016` — разные MaterialReference; Demand с `RAL7016|30` не находит остаток `RAL7016` (`MATERIAL_UNMATCHED`), как и сейчас.
+- [x] Перемещение / история сохраняют строку цвета без изменений.
 
 **Verification:**
 
@@ -837,12 +837,14 @@ COL-005 (DONE)
 | COL-040B | Import resolution coordinator | ui-shell | нет | — | DONE |
 | COL-041A | Unified resolution dialog | ui-shell | нет (FX-тесты; ручная — COL-041B) | — | DONE |
 | COL-041B | Import integration + post-confirm save | ui-shell | да | — | DONE |
-| COL-050A | Warehouse regression | warehouse (tests) | нет | — | PLANNED |
+| COL-050A | Warehouse regression | warehouse (tests) | нет | — | DONE |
 | COL-050B | Production regression | production (tests) | нет | — | PLANNED |
 | COL-060A | Acceptance environment (Q-01) | — | нет | destructive по разрешению | PLANNED |
 | COL-060B | Packaged acceptance | — | да | — | PLANNED |
 
-**COL-041B (DONE):** Review Gate **PASS** 2026-11-29; HEAD `9180901551af4dac3b01c00689ec7fd3ff1a0e49`. **COL-AC:** 26 PASS / 3 PARTIAL / 4 PENDING (24, 29, 30, 31). Block **22/22 PASS**. Следующая задача: **COL-050A READY**. `VERIFICATION-LOG` 2026-11-29.
+**COL-050A (DONE):** `WarehouseColorStringCharacterizationIntegrationTest` (3 IT); `mvn -pl :tmp-warehouse -am verify` **PASS** 2026-11-30; production warehouse **не изменялся**. **COL-AC-29 PASS**; **AC-31** склад **PASS** / production **COL-050B**. **COL-AC:** **27 / 4 / 2**. Следующая задача: **COL-050B PLANNED**. `VERIFICATION-LOG` 2026-11-30.
+
+**COL-041B (DONE):** Review Gate **PASS** 2026-11-29; HEAD `9180901551af4dac3b01c00689ec7fd3ff1a0e49`. Block **22/22 PASS**.
 
 Итого задач реализации: **19** (COL-010 … COL-060B).
 

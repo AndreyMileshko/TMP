@@ -1,3 +1,64 @@
+## COL-050A — Warehouse color characterization → DONE — 2026-11-30
+
+**Git HEAD:** `8f5218407c0426252c5c4b0e004f60c689bbb5b6` (новый тест untracked)
+**Команда:** `mvn -pl :tmp-warehouse -am verify`
+**Результат:** **BUILD SUCCESS** — Total time ~19:14 min (finished 2026-11-30T00:26:34+07:00)
+
+### Reactor Summary
+
+| Module | Result | Time |
+|---|---|---|
+| TOP Manufacturing Platform Parent | SUCCESS | 4.7 s |
+| TMP Platform Core | SUCCESS | 13.5 s |
+| TMP Infrastructure Database | SUCCESS | 20.4 s |
+| TMP Document Engine | SUCCESS | ~1:08 min |
+| TMP Capability Engine | SUCCESS | ~57 s |
+| TMP Security | SUCCESS | ~3:08 min |
+| TMP Warehouse | SUCCESS | ~13:22 min |
+
+### Новые тесты (Surefire)
+
+`com.tmp.warehouse.application.WarehouseColorStringCharacterizationIntegrationTest` — **Tests run: 3, Failures: 0, Errors: 0, Skipped: 0** (11.78 s)
+
+| Метод | Результат |
+|---|---|
+| `receiptPreservesDistinctColorLiteralsAndTrimFindsExistingNaturalKey` | PASS |
+| `demandExactColorMatchingPreservesSnapshotAndMaterialRouting` | PASS |
+| `moveAndTransferLinePreserveExactColorInHistoryAndDocuments` | PASS |
+
+### tmp-warehouse (полный модуль)
+
+- Surefire: **500** tests, **0** failures, **0** errors.
+- Checkstyle (tmp-warehouse): **0 violations** (WARN indentation в legacy test support — без violations).
+- SpotBugs: **BugInstance size 0**.
+
+### Production scope
+
+- Изменений в `tmp-warehouse/src/main/**` **нет**.
+
+### COL-AC
+
+| AC | Итог | Комментарий |
+|---|---|---|
+| **29** | **PASS** | Warehouse receipt / demand / history / transfer line — точное хранение строки цвета |
+| **31** | **PARTIAL** | Склад: exact `RAL7016` vs `RAL7016\|30` / case — **PASS** в COL-050A; Production — **PENDING COL-050B** |
+
+### Матрица COL-AC (01…33) — после COL-050A
+
+| Итог | Count | AC |
+|---|---:|---|
+| **PASS** | **27** | 03…23, 25…29, 32 (29 добавлен) |
+| **PARTIAL** | **4** | 01, 02, 33, **31** (склад PASS; production открыт) |
+| **PENDING** | **2** | 24, 30 |
+
+Проверка: **27 + 4 + 2 = 33**.
+
+**Следующая задача COL track:** **COL-050B** (**PLANNED**, не IN_PROGRESS).
+
+`git diff --check` — clean (на дату прогона).
+
+---
+
 ## COL-041B — AC-21 PASS + Final Review Gate → DONE — 2026-11-29
 
 **Git HEAD:** `9180901551af4dac3b01c00689ec7fd3ff1a0e49`

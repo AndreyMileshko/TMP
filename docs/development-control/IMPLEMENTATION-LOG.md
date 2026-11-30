@@ -1,3 +1,39 @@
+## COL-050A — Warehouse color string characterization — DONE — 2026-11-30
+
+**Status:** COL-050A **DONE**
+**Git HEAD (base):** `8f5218407c0426252c5c4b0e004f60c689bbb5b6`
+**Scope:** один новый класс `WarehouseColorStringCharacterizationIntegrationTest` (3 теста); `tmp-warehouse/src/main/**` **не изменялся**.
+
+### Реализация
+
+| Тест | Поведение |
+|---|---|
+| `receiptPreservesDistinctColorLiteralsAndTrimFindsExistingNaturalKey` | шесть литералов → шесть `MaterialReference`; trim `" RAL7016 "` → reuse без дубликата |
+| `demandExactColorMatchingPreservesSnapshotAndMaterialRouting` | `MATERIAL_UNMATCHED` для `RAL7016\|30` / `ral7016`; exact route для `RAL7016`, `Белый/RAL7016\|30`, `Без цвета` |
+| `moveAndTransferLinePreserveExactColorInHistoryAndDocuments` | `materialColor` в RECEIPT/MOVE history; `TransferDocumentLineView.color` |
+
+### Проверка
+
+- `mvn -pl :tmp-warehouse -am verify` — **BUILD SUCCESS** (2026-11-30, total ~19m).
+- Surefire: новый класс **3/3 PASS**; модуль **500** tests, 0 failures.
+- Checkstyle: **0 violations** (tmp-warehouse); SpotBugs: **0** bugs.
+
+### COL-AC
+
+- **AC-29** — **PASS** (Warehouse разовый / составной цвет).
+- **AC-31** — склад **PASS**; production — **PENDING COL-050B**.
+
+### Арифметика
+
+- Глобально: **27 PASS / 4 PARTIAL / 2 PENDING** (24, 30; AC-31 production).
+- COL-050B **не** переведён в IN_PROGRESS.
+
+### Next
+
+- **COL-050B PLANNED** — Production regression (tests only).
+
+---
+
 ## COL-041B — AC-21 PASS + Final Review Gate — DONE — 2026-11-29
 
 **Status:** COL-041B **DONE**
