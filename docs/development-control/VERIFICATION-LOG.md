@@ -1,3 +1,57 @@
+## COL-060A — Acceptance environment cleanup → DONE — 2026-11-30
+
+**Git HEAD:** `d8faca9154c5232b31c8178b6303da335812e332` (без изменений кода)
+**База:** `tmp_pilot` @ `localhost:55432`, контейнер `tmp-stage5-pg`
+**Результат:** один `COMMIT`; post-cleanup `SELECT` **PASS**
+
+### Backup и restore
+
+| Момент | Файл | Размер | Backup | Restore verification |
+|---|---|---:|---|---|
+| До очистки | `tmp_pilot_20261130_115451.dump` | 395 417 | PASS | PASS |
+| После очистки | `tmp_pilot_20261130_115610.dump` | 272 188 | PASS | PASS |
+
+`pg_restore -l` обоих дампов: код 0, 443 строки TOC. Проверка восстановления создавала только `tmp_pilot_restore_check` и удаляла её. `tmp_pilot` не перезаписывалась. Обе временные базы после проверки отсутствуют.
+
+Вывод `verify-tmp-pilot-backup.ps1` показывает `flyway max version: 9`, потому что `MAX(version)` сравнивает версии как текст. Фактическая последняя успешная версия по `installed_rank` — **V59**, success count **59**, failed **0**.
+
+### PowerShell 5.1 / BOM
+
+Windows PowerShell 5.1 не разбирает исходные `scripts/pilot/verify-tmp-pilot-backup.ps1` и `scripts/pilot/_PilotCommon.ps1`: оба файла — UTF-8 без BOM. `backup-tmp-pilot.ps1` имеет UTF-8 BOM и запускается напрямую. Проверка восстановления выполнена из временных копий этих двух скриптов с добавленным BOM, вне репозитория. Исходные файлы репозитория не изменялись. PowerShell 7 в среде отсутствует. Повторять verify на Windows PowerShell 5.1 нужно тем же способом, пока кодировка файлов в репозитории не будет изменена отдельной задачей.
+
+### Очистка
+
+59 транзакционных таблиц, один `COMMIT`. Удалены 20 заказов, 33 позиции, 175 строк спецификаций, 196 документов, 412 записей журнала, 15 Production states, 19 Production history, 78 складских позиций, 182 операции, 281 движение, 13 Demand и связанные тестовые транзакционные строки. После очистки заказы, документы, журнал, Production states/history, остатки, операции, движения и Demand равны **0**. Baseline guards и проверка отсутствия других клиентских подключений прошли до первого `DELETE`.
+
+`trg_production_history_no_delete` отключался только внутри транзакции и включён до `COMMIT`. После `COMMIT` оба триггера, delete и update, в состоянии **O**.
+
+### Сохранность
+
+| Объект | Результат |
+|---|---:|
+| Пользователи / роли / назначения | 5 / 5 / 5 |
+| Каталог прав / права ролей | 52 / 73 |
+| UI preferences / overrides | 4 / 0 |
+| Security audit | 306 |
+| Склады / ячейки / ответственные | 2 / 2 / 4 |
+| MaterialReference | 28 |
+| Цвета всего / активные / архивные | 861 / 861 / 0 |
+| Mappings всего / активные / отключённые | 246 / 246 / 0 |
+| Matching | ON v11, 1 запись |
+| Flyway | V59, 59 success, 0 failed |
+| `platform` | схема есть, пользовательских таблиц 0 |
+| `documents.document_types` | 15 |
+
+`RAL9999` и `COL041B_TEST_PAIR_01` сохранены. Повторные миграции не запускались.
+
+### COL-AC
+
+Матрица не менялась: **29 PASS / 3 PARTIAL / 1 PENDING** (AC-24 PENDING). **29 + 3 + 1 = 33**.
+
+**Следующая задача COL track:** **COL-060B** (**PLANNED**, не `IN_PROGRESS`).
+
+---
+
 ## COL-050B — Production color characterization → DONE — 2026-11-30
 
 **Git HEAD (base):** `669e6dfc74d77c345d6b548b7122299b8dd47581` (новый тест uncommitted)

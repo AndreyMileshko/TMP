@@ -704,9 +704,9 @@ git diff --check
 
 **Acceptance criteria:**
 
-- [ ] Решение пользователя и разрешение зафиксированы в IMPLEMENTATION-LOG.
-- [ ] Вариант 2: бэкап и проверка восстановления PASS до сброса; после сброса пользователи / роли / структура складов / `reference.*` на месте; заказов и остатков нет; Flyway = V59.
-- [ ] Вариант 1: новая БД на V59; 860 / 245 / OFF.
+- [x] Решение пользователя и разрешение зафиксированы в IMPLEMENTATION-LOG.
+- [x] Вариант 2: бэкап и проверка восстановления PASS до сброса; после сброса пользователи / роли / структура складов / `reference.*` на месте; заказов и остатков нет; Flyway = V59.
+- [ ] Вариант 1: новая БД на V59; 860 / 245 / OFF. Не выбирался. Действующее состояние варианта 2 — Matching **ON v11**, цвета **861**, mappings **246**; к seed OFF / 860 / 245 не возвращалось.
 
 **Verification:** read-only SQL-счётчики до/после (заказы, остатки, пользователи, роли, склады, `reference.colors`, `reference.so7_color_mappings`), вывод скриптов бэкапа / проверки.
 
@@ -839,12 +839,14 @@ COL-005 (DONE)
 | COL-041B | Import integration + post-confirm save | ui-shell | да | — | DONE |
 | COL-050A | Warehouse regression | warehouse (tests) | нет | — | DONE |
 | COL-050B | Production regression | production (tests) | нет | — | DONE |
-| COL-060A | Acceptance environment (Q-01) | — | нет | destructive по разрешению | PLANNED |
+| COL-060A | Acceptance environment (Q-01) | — | нет | variant 2 выполнен | DONE |
 | COL-060B | Packaged acceptance | — | да | — | PLANNED |
 
 **COL-050A (DONE):** `WarehouseColorStringCharacterizationIntegrationTest` (3 IT); `mvn -pl :tmp-warehouse -am verify` **PASS** 2026-11-30; `tmp-warehouse/src/main/**` **не изменялся**. **COL-AC-29 PASS**; **AC-31** (склад) **PASS**. Коммит `669e6df`. `VERIFICATION-LOG` 2026-11-30.
 
 **COL-050B (DONE):** `ProductionColorStringCharacterizationIntegrationTest` (2 IT); `mvn -pl :tmp-production -am verify` **PASS** 2026-11-30; `tmp-production/src/main/**` **не изменялся**. **COL-AC-30 PASS**; **AC-31 PASS**. **COL-AC:** **29 / 3 / 1**. Следующая задача: **COL-060A PLANNED**. `VERIFICATION-LOG` 2026-11-30.
+
+**COL-060A (DONE):** вариант 2 на `tmp_pilot`, один `COMMIT` 2026-11-30. 59 транзакционных таблиц очищены; заказы и остатки **0**. Пользователи, роли, склады, ячейки, MaterialReference **28**, цвета **861**, mappings **246**, Matching **ON v11** и Flyway **V59** сохранены. Backup до `tmp_pilot_20261130_115451.dump` и после `tmp_pilot_20261130_115610.dump`: backup и restore verification **PASS**. **COL-AC** остаётся **29 / 3 / 1** (AC-24 PENDING). Следующая задача: **COL-060B PLANNED**. `VERIFICATION-LOG` 2026-11-30.
 
 **COL-041B (DONE):** Review Gate **PASS** 2026-11-29; HEAD `9180901551af4dac3b01c00689ec7fd3ff1a0e49`. Block **22/22 PASS**.
 

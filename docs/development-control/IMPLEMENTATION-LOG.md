@@ -1,3 +1,43 @@
+## COL-060A — Acceptance environment cleanup — DONE — 2026-11-30
+
+**Status:** COL-060A **DONE**
+**Git HEAD:** `d8faca9154c5232b31c8178b6303da335812e332` (код не изменялся; рабочее дерево на момент очистки было чистым)
+**Scope:** окружение `tmp_pilot` (вариант 2). Production-код, тесты, миграции, STXT и скрипты backup/restore **не изменялись**.
+
+### Решение PO
+
+- Использовать существующую `tmp_pilot` на контейнере `tmp-stage5-pg`, порт `55432`.
+- Новую acceptance DB не создавать. `tmp_gui_stage5` не использовать.
+- Удалить все 20 пилотных заказов, включая 8 заказов октября, и связанные Order Management, Production и Warehouse транзакционные данные (59 таблиц).
+- Временно отключить только `trg_production_history_no_delete` внутри одной транзакции и снова включить его до `COMMIT`.
+- Письменное разрешение на выполнение окончательного SQL дано отдельно, после backup gate.
+
+### Результат
+
+Один `COMMIT`. Удалены 20 заказов, 33 позиции, 175 строк спецификаций, 196 документов, 412 записей журнала, 15 Production states, 19 Production history, 78 складских позиций, 182 операции, 281 движение, 13 Demand и остальные согласованные транзакционные строки. После очистки эти контуры равны **0**.
+
+Оба триггера `production.production_history` после `COMMIT` включены (`tgenabled = O`).
+
+Сохранены: users **5**, roles **5**, user_roles **5**, permission catalog **52**, role permissions **73**, UI preferences **4**, overrides **0**, security audit **306**, склады/ячейки **2/2**, ответственные **4**, MaterialReference **28**, цвета **861** активных и **0** архивных, mappings **246** активных и **0** отключённых, Matching **ON v11** (одна запись), Flyway **V59**, 59 success, 0 failed, схема `platform` без пользовательских таблиц. `RAL9999` и `COL041B_TEST_PAIR_01` сохранены.
+
+### Backup
+
+- До очистки: `tmp_pilot_20261130_115451.dump`, 395 417 байт. Backup PASS, restore verification PASS.
+- После очистки: `tmp_pilot_20261130_115610.dump`, 272 188 байт. Backup PASS, restore verification PASS.
+- Обе временные базы `tmp_pilot_restore_check` удалены. Повторный backup не создавался на этапе governance.
+
+Повторный `run-tmp-pilot.ps1 -ApplyMigrations` не выполнялся: V58/V59 уже были успешно применены.
+
+### COL-AC
+
+Глобальная матрица не менялась: **29 PASS / 3 PARTIAL / 1 PENDING**. AC-24 остаётся **PENDING**.
+
+### Next
+
+- **COL-060B PLANNED** — packaged acceptance. В `IN_PROGRESS` не переводилась.
+
+---
+
 ## COL-050B — Production color string characterization — DONE — 2026-11-30
 
 **Status:** COL-050B **DONE**

@@ -13203,7 +13203,7 @@ git diff --check
 
 ## COL-060A — Acceptance environment preparation (Q-01)
 
-**Status:** PLANNED
+**Status:** DONE
 **Stage:** COL
 **Depends on:** COL-041B, COL-050A, COL-050B
 **Module:** — (окружение)
@@ -13221,6 +13221,8 @@ TMP-SPEC-015 §19; Plan §5 COL-060A; `docs/pilot/PILOT-ENVIRONMENT.md`.
 Destructive-операции — только после `backup-tmp-pilot.ps1` + `verify-tmp-pilot-backup.ps1` PASS, показа перечня таблиц / SQL и **отдельного явного разрешения пользователя**. Без разрешения — BLOCKED.
 
 **GUI:** нет. **DB:** destructive по разрешению (вариант 2) / новая БД (вариант 1).
+
+**COL-060A (DONE):** вариант 2, `tmp_pilot` @ `localhost:55432`, контейнер `tmp-stage5-pg`. Один `COMMIT` 2026-11-30: 59 транзакционных таблиц. Удалены 20 заказов, 33 позиции, 175 строк спецификаций, 196 документов, 412 записей журнала, 15 Production states, 19 Production history, 78 складских позиций, 182 операции, 281 движение, 13 Demand и связанные тестовые транзакционные данные. После очистки заказы, остатки, операции, движения и Demand — **0**. Триггеры `trg_production_history_no_delete` и `trg_production_history_no_update` включены (`O`). Сохранены users **5**, roles **5**, user_roles **5**, permission catalog **52**, role permissions **73**, UI preferences **4**, overrides **0**, security audit **306**, склады/ячейки **2/2**, ответственные **4**, MaterialReference **28**, цвета **861/861/0**, mappings **246/246/0** (включая `RAL9999` и `COL041B_TEST_PAIR_01`), Matching **ON v11**, Flyway **V59 / 59 success / 0 failed**, схема `platform` без пользовательских таблиц. Backup до: `tmp_pilot_20261130_115451.dump` (395 417 байт) PASS. Backup после: `tmp_pilot_20261130_115610.dump` (272 188 байт) PASS. Restore verification обоих — PASS во временную БД, затем она удалена. Повторный `-ApplyMigrations` не выполнялся: V59 уже была применена. Код, тесты, STXT и скрипты не изменялись. **COL-AC** остаётся **29 / 3 / 1** (AC-24 PENDING). **COL-060B PLANNED**. `VERIFICATION-LOG` 2026-11-30.
 
 ## COL-060B — Packaged acceptance
 
