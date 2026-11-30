@@ -1,3 +1,44 @@
+## COL-060B — Packaged acceptance — DONE — 2026-11-30
+
+**Status:** COL-060B **DONE**
+**Git HEAD:** `8e1047e00fda675183668faa8ea3d2da163d8ba9`
+**Scope:** governance closure + ранее выполненная корректировка bootstrap IT. **Production-код** Reference Data / Colors в рамках COL-060B **не изменялся**.
+
+### Корректировка перед полным verify
+
+Коммит `8e1047e` — `test(bootstrap): assert complete registered service composition`:
+
+- `PlatformCoreIntegrationIT`: явный набор **8** capability id (включая `reference`) и **10** зарегистрированных сервисов (Reference Data query/command APIs, `ColorImportResolutionApi`, `SpecificationColorConstraint`, `ProductionQueryApi`, sample capabilities).
+- Профиль `tmp.capability.sample.diagnostic=true` для согласованности Failsafe classpath с fat JAR.
+
+### Выполнение COL-060B
+
+| Этап | Результат |
+|---|---|
+| `mvn clean verify` | **BUILD SUCCESS** — 13/13 reactor, 3342 tests, 0 failures, ArchUnit 144/144, ~35:26 |
+| Packaging (`-Ppackage -DskipTests`) | **SUCCESS**; SHA exe/JAR — `VERIFICATION-LOG` 2026-11-30 |
+| Packaged pilot launch | **SUCCESS** — Flyway disabled, profile package |
+| COL-AC-24 | **PASS** — orders `9900419906`, `9900419924`; immutable spec vs mapping `COL041B_TEST_PAIR_01` v1 |
+| Final Review Gate | **PASS** |
+
+### COL-AC
+
+**30 PASS / 3 PARTIAL / 0 PENDING** — PARTIAL: **01, 02, 33** (без автозакрытия). **AC-24** → **PASS**.
+
+### Pilot после приёмки
+
+Orders **2** (после нулевого baseline COL-060A); mappings **246/246/0**; Matching **ON v11**.
+
+### COL track
+
+**19/19** implementation tasks **DONE**. Следующая зарегистрированная задача: **UI-NAV-001 PLANNED** (не COL).
+
+### Артефакты вне Git
+
+`docs/Input/COL041B_AC24_mapping_changed.stxt` — использован для AC-24; **untracked**; не коммитился.
+
+---
+
 ## COL-060A — Acceptance environment cleanup — DONE — 2026-11-30
 
 **Status:** COL-060A **DONE**

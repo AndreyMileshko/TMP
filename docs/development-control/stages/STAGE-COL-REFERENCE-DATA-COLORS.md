@@ -13,7 +13,7 @@
 ## Status
 
 **START GATE PASSED (COL-005, 2026-11-08)**
-**Implementation: IN PROGRESS** — COL-041B **DONE** (Review Gate PASS 2026-11-29; HEAD `9180901551af4dac3b01c00689ec7fd3ff1a0e49`). **COL-041B block:** **22/22 PASS**. Глобально **26 PASS / 3 PARTIAL / 4 PENDING** (AC-24, 29, 30, 31). **Следующий:** COL-050A READY. UI-NAV-001 PLANNED.
+**Implementation: COMPLETE (tasks)** — **COL-010 … COL-060B: 19/19 DONE** (COL-060B Final Review Gate PASS 2026-11-30; HEAD `8e1047e00fda675183668faa8ea3d2da163d8ba9`). **COL-041B block:** **22/22 PASS**. **COL-050A/B DONE.** Глобально **COL-AC 30 PASS / 3 PARTIAL / 0 PENDING** (PARTIAL: 01, 02, 33; **AC-24 PASS**). **Следующая задача (WORK-QUEUE):** **UI-NAV-001 PLANNED** (вне COL track). Stage-level closure audit / manifest sign-off — **не выполнялся** автоматически.
 **Active blockers:** NONE
 
 ## Start Gate
@@ -61,11 +61,11 @@ COL-010 뿯↽ COL-011 뿯↽ COL-023 뿯↽ COL-020A 뿯↽ COL-021A 뿯↽ COL
 
 | # | Criterion | Result |
 |---|---|---|
-| 1 | Reference Data владеет цветами, соответствиями и переключателем в схеме `reference` | PENDING |
+| 1 | Reference Data владеет цветами, соответствиями и переключателем в схеме `reference` | PASS (COL-010…022B; V58/V59; pilot `reference.*`) |
 | 2 | Seed 860 / 245 / OFF воспроизводим и не перезаписывает пользовательские изменения | PASS (COL-011; Testcontainers) |
-| 3 | OFF-путь импорта без изменений; ON — единое окно по TMP-SPEC-015 뿯½8 | PENDING |
-| 4 | Соответствия из импорта — только после успешного confirm, отдельной TX, без перезаписи | PENDING |
+| 3 | OFF-путь импорта без изменений; ON — единое окно по TMP-SPEC-015 뿯½8 | PASS (COL-040B/041B; COL-041B block 22/22; OFF regression green) |
+| 4 | Соответствия из импорта — только после успешного confirm, отдельной TX, без перезаписи | PASS (COL-021B/041B; post-confirm save IT + GUI) |
 | 5 | Права `reference.*` проверяются на сервере; Security Administrator имеет все четыре | PASS (COL-023; registration + ensure; enforcement at API tasks) |
-| 6 | ArchUnit: нет зависимостей OM / Warehouse / Production 뿯↽ Reference Data | PENDING |
-| 7 | Регрессия Warehouse / Production PASS без изменений их production-кода | PENDING |
-| 8 | Ручная приёмка COL-AC-01 … 33 на свежем `TMP.exe` подтверждена пользователем | PENDING |
+| 6 | ArchUnit: нет зависимостей OM / Warehouse / Production 뿯↽ Reference Data | PASS (COL-010; full verify 2026-11-30 ArchUnit 144/144) |
+| 7 | Регрессия Warehouse / Production PASS без изменений их production-кода | PASS (COL-050A/B; characterization IT; main untouched) |
+| 8 | Ручная приёмка COL-AC-01 … 33 на свежем `TMP.exe` подтверждена пользователем | PASS with **PARTIAL** 01, 02, 33 (COL-060B packaged acceptance; matrix **30/3/0**) |

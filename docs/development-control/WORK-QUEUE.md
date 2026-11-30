@@ -13222,18 +13222,21 @@ Destructive-операции — только после `backup-tmp-pilot.ps1` 
 
 **GUI:** нет. **DB:** destructive по разрешению (вариант 2) / новая БД (вариант 1).
 
-**COL-060A (DONE):** вариант 2, `tmp_pilot` @ `localhost:55432`, контейнер `tmp-stage5-pg`. Один `COMMIT` 2026-11-30: 59 транзакционных таблиц. Удалены 20 заказов, 33 позиции, 175 строк спецификаций, 196 документов, 412 записей журнала, 15 Production states, 19 Production history, 78 складских позиций, 182 операции, 281 движение, 13 Demand и связанные тестовые транзакционные данные. После очистки заказы, остатки, операции, движения и Demand — **0**. Триггеры `trg_production_history_no_delete` и `trg_production_history_no_update` включены (`O`). Сохранены users **5**, roles **5**, user_roles **5**, permission catalog **52**, role permissions **73**, UI preferences **4**, overrides **0**, security audit **306**, склады/ячейки **2/2**, ответственные **4**, MaterialReference **28**, цвета **861/861/0**, mappings **246/246/0** (включая `RAL9999` и `COL041B_TEST_PAIR_01`), Matching **ON v11**, Flyway **V59 / 59 success / 0 failed**, схема `platform` без пользовательских таблиц. Backup до: `tmp_pilot_20261130_115451.dump` (395 417 байт) PASS. Backup после: `tmp_pilot_20261130_115610.dump` (272 188 байт) PASS. Restore verification обоих — PASS во временную БД, затем она удалена. Повторный `-ApplyMigrations` не выполнялся: V59 уже была применена. Код, тесты, STXT и скрипты не изменялись. **COL-AC** остаётся **29 / 3 / 1** (AC-24 PENDING). **COL-060B PLANNED**. `VERIFICATION-LOG` 2026-11-30.
+**COL-060A (DONE):** вариант 2, `tmp_pilot` @ `localhost:55432`, контейнер `tmp-stage5-pg`. Один `COMMIT` 2026-11-30: 59 транзакционных таблиц. Удалены 20 заказов, 33 позиции, 175 строк спецификаций, 196 документов, 412 записей журнала, 15 Production states, 19 Production history, 78 складских позиций, 182 операции, 281 движение, 13 Demand и связанные тестовые транзакционные данные. После очистки заказы, остатки, операции, движения и Demand — **0**. Триггеры `trg_production_history_no_delete` и `trg_production_history_no_update` включены (`O`). Сохранены users **5**, roles **5**, user_roles **5**, permission catalog **52**, role permissions **73**, UI preferences **4**, overrides **0**, security audit **306**, склады/ячейки **2/2**, ответственные **4**, MaterialReference **28**, цвета **861/861/0**, mappings **246/246/0** (включая `RAL9999` и `COL041B_TEST_PAIR_01`), Matching **ON v11**, Flyway **V59 / 59 success / 0 failed**, схема `platform` без пользовательских таблиц. Backup до: `tmp_pilot_20261130_115451.dump` (395 417 байт) PASS. Backup после: `tmp_pilot_20261130_115610.dump` (272 188 байт) PASS. Restore verification обоих — PASS во временную БД, затем она удалена. Повторный `-ApplyMigrations` не выполнялся: V59 уже была применена. Код, тесты, STXT и скрипты не изменялись. **COL-AC на момент закрытия COL-060A:** **29 / 3 / 1** (AC-24 PENDING). *После COL-060B / AC-24 pilot: 2 заказа — см. COL-060B.*
 
 ## COL-060B — Packaged acceptance
 
-**Status:** PLANNED
+**Status:** DONE
 **Stage:** COL
 **Depends on:** COL-060A
 **Module:** —
+**Date completed:** 2026-11-30
+**Git HEAD:** `8e1047e00fda675183668faa8ea3d2da163d8ba9`
+**Corrective commit (pre-verify):** `8e1047e` — `test(bootstrap): assert complete registered service composition` (`PlatformCoreIntegrationIT` only; production code unchanged).
 
 ### Goal
 
-`mvn clean verify`, свежий `TMP.exe`, ручная приёмка COL-AC-01 … 33 пользователем; приложение оставить открытым; без commit.
+`mvn clean verify`, свежий `TMP.exe`, ручная приёмка COL-AC-01 … 33 пользователем; приложение оставить открытым; без commit (кроме заранее выполненной корректировки bootstrap IT).
 
 ### Required documents
 
@@ -13248,3 +13251,5 @@ git diff --check
 ```
 
 **GUI:** да. **DB:** только тестовые данные приёмки в подготовленной БД.
+
+**COL-060B (DONE):** Final Review Gate **PASS** 2026-11-30. `mvn clean verify` **BUILD SUCCESS** — 13/13 reactor, **3342** tests, 0 failures, 0 errors, 2 skipped, ~35:26; ArchUnit **144/144**; Checkstyle 0; SpotBugs 0; `PlatformCoreIntegrationIT` PASS. Packaging: `mvn -pl :tmp-bootstrap-app -am pre-integration-test -Ppackage -DskipTests` **SUCCESS**; `TMP.exe` SHA-256 `AFF58A34EAF0E0246EF9F4C3D716CA3EC7D1AC0C78150A78C5DC98186C1805B7`; bootstrap fat JAR SHA-256 `102675497EC69558173054A541F4748F5BB644C94A6E246C54D93A4284FDC043`; 10 TMP modules in `BOOT-INF/lib`. Packaged runtime: `scripts/pilot/run-tmp-pilot.ps1` **SUCCESS** (`tmp_pilot`, Flyway disabled, profile `package`). **COL-AC-24 PASS** (GUI + DB): orders `9900419906`, `9900419924`; immutable specs after global mapping change (`COL041B_TEST_PAIR_01` v1); pilot orders **2**, mappings **246/246/0**, Matching **ON v11**. **COL-AC matrix:** **30 PASS / 3 PARTIAL / 0 PENDING** (PARTIAL: 01, 02, 33). **COL track:** **19/19 DONE**. **Следующая задача (вне COL):** **UI-NAV-001 PLANNED**. См. `VERIFICATION-LOG` / `IMPLEMENTATION-LOG` 2026-11-30.

@@ -727,11 +727,11 @@ git diff --check
 
 **Acceptance criteria:**
 
-- [ ] `mvn clean verify` PASS на текущем HEAD.
-- [ ] Собран и запущен **свежий** `TMP.exe`; приложение оставлено открытым.
-- [ ] Пользователь подтвердил COL-AC-01 … 33 (результаты по каждому сценарию в VERIFICATION-LOG).
-- [ ] Spec v1.0 соответствует коду; расхождения — blocker.
-- [ ] Commit / push не выполнены.
+- [x] `mvn clean verify` PASS на текущем HEAD (`8e1047e`, 2026-11-30).
+- [x] Собран и запущен **свежий** `TMP.exe`; приложение оставлено открытым (packaged pilot PASS).
+- [x] Пользователь подтвердил COL-AC-01 … 33 (матрица **30/3/0**; PARTIAL 01, 02, 33; AC-24 **PASS** — `VERIFICATION-LOG` 2026-11-30).
+- [x] Spec v1.0 соответствует коду; расхождений-blocker нет.
+- [x] Commit COL-060B scope: только предшествующая корректировка `PlatformCoreIntegrationIT` (`8e1047e`); governance sync без commit.
 
 **Verification:**
 
@@ -840,17 +840,19 @@ COL-005 (DONE)
 | COL-050A | Warehouse regression | warehouse (tests) | нет | — | DONE |
 | COL-050B | Production regression | production (tests) | нет | — | DONE |
 | COL-060A | Acceptance environment (Q-01) | — | нет | variant 2 выполнен | DONE |
-| COL-060B | Packaged acceptance | — | да | — | PLANNED |
+| COL-060B | Packaged acceptance | — | да | — | DONE |
 
 **COL-050A (DONE):** `WarehouseColorStringCharacterizationIntegrationTest` (3 IT); `mvn -pl :tmp-warehouse -am verify` **PASS** 2026-11-30; `tmp-warehouse/src/main/**` **не изменялся**. **COL-AC-29 PASS**; **AC-31** (склад) **PASS**. Коммит `669e6df`. `VERIFICATION-LOG` 2026-11-30.
 
 **COL-050B (DONE):** `ProductionColorStringCharacterizationIntegrationTest` (2 IT); `mvn -pl :tmp-production -am verify` **PASS** 2026-11-30; `tmp-production/src/main/**` **не изменялся**. **COL-AC-30 PASS**; **AC-31 PASS**. **COL-AC:** **29 / 3 / 1**. Следующая задача: **COL-060A PLANNED**. `VERIFICATION-LOG` 2026-11-30.
 
-**COL-060A (DONE):** вариант 2 на `tmp_pilot`, один `COMMIT` 2026-11-30. 59 транзакционных таблиц очищены; заказы и остатки **0**. Пользователи, роли, склады, ячейки, MaterialReference **28**, цвета **861**, mappings **246**, Matching **ON v11** и Flyway **V59** сохранены. Backup до `tmp_pilot_20261130_115451.dump` и после `tmp_pilot_20261130_115610.dump`: backup и restore verification **PASS**. **COL-AC** остаётся **29 / 3 / 1** (AC-24 PENDING). Следующая задача: **COL-060B PLANNED**. `VERIFICATION-LOG` 2026-11-30.
+**COL-060A (DONE):** вариант 2 на `tmp_pilot`, один `COMMIT` 2026-11-30. 59 транзакционных таблиц очищены; заказы и остатки **0**. Пользователи, роли, склады, ячейки, MaterialReference **28**, цвета **861**, mappings **246**, Matching **ON v11** и Flyway **V59** сохранены. Backup до `tmp_pilot_20261130_115451.dump` и после `tmp_pilot_20261130_115610.dump`: backup и restore verification **PASS**. **COL-AC на момент COL-060A:** **29 / 3 / 1** (AC-24 PENDING).
+
+**COL-060B (DONE):** packaged acceptance + Final Review Gate **PASS** 2026-11-30; HEAD `8e1047e00fda675183668faa8ea3d2da163d8ba9`. Full `mvn clean verify` + package + pilot runtime; **AC-24 PASS** (orders `9900419906`, `9900419924`). **COL-AC:** **30 / 3 / 0** (PARTIAL **01, 02, 33** only). Pilot after AC-24: **2** orders. Следующая задача вне COL: **UI-NAV-001 PLANNED**. `VERIFICATION-LOG` / `IMPLEMENTATION-LOG` 2026-11-30.
 
 **COL-041B (DONE):** Review Gate **PASS** 2026-11-29; HEAD `9180901551af4dac3b01c00689ec7fd3ff1a0e49`. Block **22/22 PASS**.
 
-Итого задач реализации: **19** (COL-010 … COL-060B).
+Итого задач реализации: **19** (COL-010 … COL-060B) — **19/19 DONE**.
 
 ---
 

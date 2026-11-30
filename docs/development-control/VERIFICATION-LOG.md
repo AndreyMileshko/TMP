@@ -1,3 +1,83 @@
+## COL-060B — Packaged acceptance and Final Review Gate — 2026-11-30
+
+**Git HEAD:** `8e1047e00fda675183668faa8ea3d2da163d8ba9`
+**Corrective commit:** `8e1047e` — `PlatformCoreIntegrationIT` (полный набор capability id и зарегистрированных сервисов Reference Data / Production / Order; `tmp.capability.sample.diagnostic=true`). Production-код COL-060B **не менялся**.
+**Final Review Gate:** **PASS**
+**COL-060B status:** **DONE**
+
+**Оговорка сессии governance:** полный `mvn clean verify`, packaging build и запуск packaged runtime подтверждены отчётом PO на дату приёмки; при Final Review Gate и при синхронизации governance **повторно не выполнялись**.
+
+### Maven `mvn clean verify`
+
+| Показатель | Результат |
+|---|---|
+| Reactor | **13/13 SUCCESS** |
+| Tests | **3342** run; **0** failures; **0** errors; **2** skipped |
+| ArchUnit | **144/144 PASS** |
+| `PlatformCoreIntegrationIT` | **PASS** |
+| Checkstyle | **0** violations |
+| SpotBugs | **0** |
+| Длительность | **~35:26** |
+
+### Packaging
+
+**Команда:** `mvn -pl :tmp-bootstrap-app -am pre-integration-test -Ppackage -DskipTests` — **BUILD SUCCESS**
+
+| Артефакт | SHA-256 |
+|---|---|
+| `dist/jpackage/TMP/TMP.exe` | `AFF58A34EAF0E0246EF9F4C3D716CA3EC7D1AC0C78150A78C5DC98186C1805B7` |
+| `tmp-bootstrap-app-0.1.0-SNAPSHOT.jar` (fat) | `102675497EC69558173054A541F4748F5BB644C94A6E246C54D93A4284FDC043` |
+
+Проверено: **10** внутренних TMP-модулей в `BOOT-INF/lib`; каталог `runtime` присутствует.
+
+### Packaged runtime
+
+`scripts/pilot/run-tmp-pilot.ps1` — **SUCCESS**: подключение к `tmp_pilot`; роль `tmp_pilot_app`; **Flyway disabled**; профиль **package**; приложение отвечает; один экземпляр (launcher + JVM).
+
+### COL-AC-24 — GUI + post-Confirm DB — PASS
+
+Среда: подготовленная `tmp_pilot` после COL-060A (Matching **ON v11**). Фикстур второго импорта: `docs/Input/COL041B_AC24_mapping_changed.stxt` (untracked; не в Git).
+
+| Заказ | Статус | Позиции | Строки спецификации |
+|---|---|---:|---:|
+| `9900419906` | ACTIVE | 1 | 2 |
+| `9900419924` | ACTIVE | 1 | 2 |
+
+Фактические цвета в спецификации (неизменны после изменения глобального mapping):
+
+| Material code | `9900419906` | `9900419924` |
+|---|---|---|
+| COL041B-AC04-A | Белый/RAL7016 | RAL7016/Белый |
+| COL041B-AC04-B | RAL7016\|30 | RAL7016\|30 |
+
+Глобальное соответствие `COL041B_TEST_PAIR_01` после сценария: **active** true, **version** 1, **inside** RAL7016, **outside** Белый — первый заказ сохранил исходный снимок цвета.
+
+Pilot после AC-24: orders **2**; mappings **246/246/0**; Matching **ON v11**; Flyway **V59**.
+
+**COL-AC-24:** **PASS** (закрывает ранее **PENDING** в матрице после COL-050B; историческая строка AC-24 **PENDING** в канонической таблице reconciliation 2026-11-27 **сохранена** ниже в журнале).
+
+### Матрица COL-AC (01…33) — после COL-060B
+
+| Итог | Count | AC |
+|---|---:|---|
+| **PASS** | **30** | 03…23, **24**, 25…31, 32 |
+| **PARTIAL** | **3** | **01**, **02**, **33** |
+| **PENDING** | **0** | — |
+
+Проверка: **30 + 3 + 0 = 33**.
+
+**PARTIAL (основания без перевода в PASS):**
+
+| AC | Основание |
+|---|---|
+| **01** | V59 seed 860/245/OFF: автотесты COL-011 / pilot V59 PASS; полная packaged GUI-приёмка seed — **PARTIAL** (см. reconciliation §18) |
+| **02** | Повтор Flyway без перезаписи: replay IT PASS; отдельная DB sign-off в packaged GUI — **PARTIAL** |
+| **33** | Нормализация поиска: COL-030B PO + resolution IT PASS; остаточная оговорка packaged полноты — **PARTIAL** |
+
+**Следующая задача (вне COL track):** **UI-NAV-001** (**PLANNED**).
+
+---
+
 ## COL-060A — Acceptance environment cleanup → DONE — 2026-11-30
 
 **Git HEAD:** `d8faca9154c5232b31c8178b6303da335812e332` (без изменений кода)
