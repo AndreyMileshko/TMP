@@ -13173,11 +13173,11 @@ git diff --check
 
 **GUI:** нет. **DB:** нет (Testcontainers).
 
-**COL-050A (DONE):** `WarehouseColorStringCharacterizationIntegrationTest` (3 methods); `mvn -pl :tmp-warehouse -am verify` **BUILD SUCCESS** (2026-11-30, ~19m); Checkstyle **0 violations**; SpotBugs **0**; production `tmp-warehouse/src/main/**` **не изменялся**. **COL-AC-29 PASS**; **COL-AC-31** — склад **PASS**; production — **COL-050B**. Git HEAD `8f5218407c0426252c5c4b0e004f60c689bbb5b6` (тестовый файл untracked). `VERIFICATION-LOG` 2026-11-30.
+**COL-050A (DONE):** `WarehouseColorStringCharacterizationIntegrationTest` (3 methods); `mvn -pl :tmp-warehouse -am verify` **BUILD SUCCESS** (2026-11-30, ~19m); Checkstyle **0 violations**; SpotBugs **0**; `tmp-warehouse/src/main/**` **не изменялся**. **COL-AC-29 PASS**; **COL-AC-31** (склад) **PASS**. Закоммичено в `669e6df` (2026-11-30). `VERIFICATION-LOG` 2026-11-30.
 
 ## COL-050B — Production regression
 
-**Status:** PLANNED
+**Status:** DONE
 **Stage:** COL
 **Depends on:** COL-005 (в очереди после COL-050A)
 **Module:** `tmp-production` (только `src/test`)
@@ -13198,6 +13198,8 @@ git diff --check
 ```
 
 **GUI:** нет. **DB:** нет (Testcontainers).
+
+**COL-050B (DONE):** `ProductionColorStringCharacterizationIntegrationTest` (2 methods); `mvn -pl :tmp-production -am verify` **BUILD SUCCESS** (2026-11-30, ~28m); Checkstyle **0 violations**; SpotBugs **0**; `tmp-production/src/main/**` **не изменялся**. **COL-AC-30 PASS**; **COL-AC-31 PASS** (склад COL-050A + production). **COL-AC:** **29 / 3 / 1**. Git BASE `669e6df` (рабочее дерево: новый тест + governance). `VERIFICATION-LOG` 2026-11-30.
 
 ## COL-060A — Acceptance environment preparation (Q-01)
 

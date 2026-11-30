@@ -1,6 +1,67 @@
+## COL-050B — Production color characterization → DONE — 2026-11-30
+
+**Git HEAD (base):** `669e6dfc74d77c345d6b548b7122299b8dd47581` (новый тест uncommitted)
+**Команда:** `mvn -pl :tmp-production -am verify`
+**Результат:** **BUILD SUCCESS** — Total time ~28:18 min (finished 2026-11-30T10:33:47+07:00)
+
+### Reactor Summary
+
+| Module | Result | Time |
+|---|---|---|
+| TOP Manufacturing Platform Parent | SUCCESS | 4.8 s |
+| TMP Platform Core | SUCCESS | 14.1 s |
+| TMP Infrastructure Database | SUCCESS | 21.9 s |
+| TMP Document Engine | SUCCESS | ~1:11 min |
+| TMP Capability Engine | SUCCESS | ~1:00 min |
+| TMP Security | SUCCESS | ~3:06 min |
+| TMP Order Management | SUCCESS | ~4:13 min |
+| TMP Warehouse | SUCCESS | ~12:45 min |
+| TMP Production | SUCCESS | ~5:19 min |
+
+### Новые тесты (Surefire)
+
+`com.tmp.production.application.ProductionColorStringCharacterizationIntegrationTest` — **Tests run: 2, Failures: 0, Errors: 0, Skipped: 0** (~12.06 s)
+
+| Метод | Результат |
+|---|---|
+| `prepareAfterLaunchDistinctCanonicalColorsSeparateAggregationAndPersist` | PASS |
+| `oneOffAndCompositeColorsSurvivePrepareWithoutWarehouseCatalog` | PASS |
+
+### tmp-production (полный модуль)
+
+- Checkstyle (tmp-production): **0 violations**.
+- SpotBugs: **BugInstance size 0**.
+
+### Production scope
+
+- Изменений в `tmp-production/src/main/**` **нет**.
+
+### COL-AC
+
+| AC | Итог | Комментарий |
+|---|---|---|
+| **30** | **PASS** | Launch + prepare; разовые / составные литералы без каталога |
+| **31** | **PASS** | Production: exact `RAL7016` vs `RAL7016\|30` / case; склад — COL-050A |
+
+### Матрица COL-AC (01…33) — после COL-050B
+
+| Итог | Count | AC |
+|---|---:|---|
+| **PASS** | **29** | 03…23, 25…31, 32 (30, 31 закрыты) |
+| **PARTIAL** | **3** | 01, 02, 33 |
+| **PENDING** | **1** | 24 |
+
+Проверка: **29 + 3 + 1 = 33**.
+
+**Следующая задача COL track:** **COL-060A** (**PLANNED**).
+
+`git diff --check` — clean (на дату прогона).
+
+---
+
 ## COL-050A — Warehouse color characterization → DONE — 2026-11-30
 
-**Git HEAD:** `8f5218407c0426252c5c4b0e004f60c689bbb5b6` (новый тест untracked)
+**Git HEAD:** `669e6dfc74d77c345d6b548b7122299b8dd47581` (коммит COL-050A; тест в репозитории)
 **Команда:** `mvn -pl :tmp-warehouse -am verify`
 **Результат:** **BUILD SUCCESS** — Total time ~19:14 min (finished 2026-11-30T00:26:34+07:00)
 

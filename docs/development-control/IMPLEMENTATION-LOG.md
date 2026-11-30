@@ -1,3 +1,38 @@
+## COL-050B — Production color string characterization — DONE — 2026-11-30
+
+**Status:** COL-050B **DONE**
+**Git HEAD (base):** `669e6dfc74d77c345d6b548b7122299b8dd47581`
+**Scope:** один новый класс `ProductionColorStringCharacterizationIntegrationTest` (2 теста); `tmp-production/src/main/**` **не изменялся**.
+
+### Реализация
+
+| Тест | Поведение |
+|---|---|
+| `prepareAfterLaunchDistinctCanonicalColorsSeparateAggregationAndPersist` | после Launch: `RAL7016`, `RAL7016\|30`, `ral7016` → 3 строки потребности; уникальные `SpecificationMaterialIdentity`; domain + JDBC `production.material_requirement_lines.color` |
+| `oneOffAndCompositeColorsSurvivePrepareWithoutWarehouseCatalog` | `Белый/RAL7016\|30`, `Без цвета`, произвольная строка; prepare без `findMaterialReferencesByIdentity`; точное round-trip |
+
+### Проверка
+
+- `mvn -pl :tmp-production -am verify` — **BUILD SUCCESS** (2026-11-30, total ~28:18 min, finished 10:33:47+07:00).
+- Surefire: новый класс **2/2 PASS** (~12 s); tmp-production module — полный прогон без failures.
+- Checkstyle: **0 violations** (tmp-production); SpotBugs: **BugInstance size 0**.
+
+### COL-AC
+
+- **AC-30** — **PASS** (разовый / составной цвет в Production prepare).
+- **AC-31** — **PASS** (склад COL-050A + production characterization).
+
+### Арифметика
+
+- Глобально: **29 PASS / 3 PARTIAL / 1 PENDING** (01, 02, 33 PARTIAL; 24 PENDING).
+- COL-060A **не** начат.
+
+### Next
+
+- **COL-060A PLANNED** — acceptance environment (Q-01).
+
+---
+
 ## COL-050A — Warehouse color string characterization — DONE — 2026-11-30
 
 **Status:** COL-050A **DONE**

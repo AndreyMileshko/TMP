@@ -667,9 +667,9 @@ git diff --check
 
 **Acceptance criteria:**
 
-- [ ] `SpecificationMaterialIdentity` / агрегирование потребности: `RAL7016` и `RAL7016|30` — разные строки; `Белый/RAL7016|30` сохраняется точно.
-- [ ] Launch по заказу с разовым цветом — штатно; цвет в потребности = цвет спецификации.
-- [ ] Изменение соответствия в Reference Data не участвует (Production не зависит от Reference Data — ArchUnit COL-010).
+- [x] `SpecificationMaterialIdentity` / агрегирование потребности: `RAL7016` и `RAL7016|30` — разные строки; `Белый/RAL7016|30` сохраняется точно.
+- [x] Launch по заказу с разовым цветом — штатно; цвет в потребности = цвет спецификации.
+- [x] Изменение соответствия в Reference Data не участвует (Production не зависит от Reference Data — ArchUnit COL-010).
 
 **Verification:**
 
@@ -838,11 +838,13 @@ COL-005 (DONE)
 | COL-041A | Unified resolution dialog | ui-shell | нет (FX-тесты; ручная — COL-041B) | — | DONE |
 | COL-041B | Import integration + post-confirm save | ui-shell | да | — | DONE |
 | COL-050A | Warehouse regression | warehouse (tests) | нет | — | DONE |
-| COL-050B | Production regression | production (tests) | нет | — | PLANNED |
+| COL-050B | Production regression | production (tests) | нет | — | DONE |
 | COL-060A | Acceptance environment (Q-01) | — | нет | destructive по разрешению | PLANNED |
 | COL-060B | Packaged acceptance | — | да | — | PLANNED |
 
-**COL-050A (DONE):** `WarehouseColorStringCharacterizationIntegrationTest` (3 IT); `mvn -pl :tmp-warehouse -am verify` **PASS** 2026-11-30; production warehouse **не изменялся**. **COL-AC-29 PASS**; **AC-31** склад **PASS** / production **COL-050B**. **COL-AC:** **27 / 4 / 2**. Следующая задача: **COL-050B PLANNED**. `VERIFICATION-LOG` 2026-11-30.
+**COL-050A (DONE):** `WarehouseColorStringCharacterizationIntegrationTest` (3 IT); `mvn -pl :tmp-warehouse -am verify` **PASS** 2026-11-30; `tmp-warehouse/src/main/**` **не изменялся**. **COL-AC-29 PASS**; **AC-31** (склад) **PASS**. Коммит `669e6df`. `VERIFICATION-LOG` 2026-11-30.
+
+**COL-050B (DONE):** `ProductionColorStringCharacterizationIntegrationTest` (2 IT); `mvn -pl :tmp-production -am verify` **PASS** 2026-11-30; `tmp-production/src/main/**` **не изменялся**. **COL-AC-30 PASS**; **AC-31 PASS**. **COL-AC:** **29 / 3 / 1**. Следующая задача: **COL-060A PLANNED**. `VERIFICATION-LOG` 2026-11-30.
 
 **COL-041B (DONE):** Review Gate **PASS** 2026-11-29; HEAD `9180901551af4dac3b01c00689ec7fd3ff1a0e49`. Block **22/22 PASS**.
 

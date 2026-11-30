@@ -5,9 +5,9 @@
 **Current Stage:** Stage 7 - DONE / 100% (Start Gate PASSED; Closure Audit PASS; post-closure corrective pass 2026-08-31 PASS)
 **Post-closure Warehouse Demand / Production MA:** **B3-MA-13-02-FIX1 PARTIAL** (2026-10-20 — V54 applied to stage+pilot; pilot backfill of 3 orders DONE; pilot app started; manual Order List/Details GUI PENDING); **B3-MA-13-01 PARTIAL** (2026-10-16 pilot DB/backup/launch; awaiting manual GUI smoke); prior **B3-MA-12-CLEANUP DONE**; **B3-MA-05 DONE**; Warehouse Tasks visual standards / UX polish / B3-MA-09 DONE. No commit.
 **UI Modernization:** Stage 3.4 Orders IMPLEMENTED + Stage 3.4.1–3.4.6 + Orders/Roles corrective (2026-09-04) + Customer DESC nulls-last / Roles read-only tree / Assignment USERS_VIEW gating (2026-09-07) — FINAL MANUAL UI ACCEPTANCE PENDING; **Stage 3.5 Warehouse IN PROGRESS** (3.5.0–3.5.14 COMPLETE; **3.5.15 IN PROGRESS** — Final Regression & Checkpoint PASS 2026-09-28; awaiting manual confirmation; Write-off deferred)
-**Current Task:** COL track — **COL-050B PLANNED** (Production regression tests). **UI-NAV-001 PLANNED**
-**Last completed (DONE) task:** **COL-050A** Warehouse color string characterization tests (`mvn -pl :tmp-warehouse -am verify` PASS 2026-11-30; BASE HEAD `8f5218407c0426252c5c4b0e004f60c689bbb5b6`; тесты only).
-**Reference Data / Colors (COL track):** COL-050A **DONE** — COL-AC **27/4/2** (AC-29 PASS; AC-31 склад PASS / production COL-050B); COL-041B block **22/22**; pilot matching **ON v11**; open global AC: **24, 30**, production-контур **AC-31**
+**Current Task:** COL track — **COL-060A PLANNED** (acceptance environment). **UI-NAV-001 PLANNED**
+**Last completed (DONE) task:** **COL-050B** Production color string characterization tests (`mvn -pl :tmp-production -am verify` PASS 2026-11-30; BASE HEAD `669e6dfc74d77c345d6b548b7122299b8dd47581`; тесты only).
+**Reference Data / Colors (COL track):** COL-050B **DONE** — COL-AC **29/3/1** (AC-30, AC-31 PASS); COL-050A **DONE**; COL-041B block **22/22**; pilot matching **ON v11**; open global AC: **24**
 **Pilot DB:** `tmp_pilot` V59; orders **20**; mappings **246**; matching **ON v11**; `tmp_gui_stage5` untouched
 **Stage 3.5 Checkpoint (2026-09-28):** PASS — `docs/development-control/STAGE-3.5-CHECKPOINT.md`; DB delta 0; Flyway 47; Full reactor NOT RUN
 **RBAC UX completion (2026-09-28):** PASS — User double-click card; roles + effective permissions (roles ∪ GRANT/REVOKE via `listEffectivePermissionsForUser` / EffectivePermissionCalculator); Roles assignment search no longer faded; Apply button dirty gating; no migration / no RBAC model change
@@ -152,7 +152,7 @@ Manual Warehouse acceptance = READY FROM Склад → Задачи (then Ис�
 | 3.5 | Warehouse Operational / UI (UI Modernization track) | IN PROGRESS | 3.5.0–3.5.14 COMPLETE; 3.5.15 IN PROGRESS (History redesign + jitter COMPLETE 2026-09-24; write-off deferred; manual UX from Склад → История) |
 | 8 | Cutting Optimization | NOT STARTED | 0% |
 | 9 | Analytics | NOT STARTED | 0% |
-| COL | Reference Data / Colors | COL-050B PLANNED; matrix 27/4/2; COL-050A DONE 2026-11-30; UI-NAV-001 PLANNED | 84% (16 / 19 DONE) |
+| COL | Reference Data / Colors | COL-060A PLANNED; matrix 29/3/1; COL-050B DONE 2026-11-30; UI-NAV-001 PLANNED | 89% (17 / 19 DONE) |
 
 ---
 
