@@ -12,8 +12,24 @@
 
 ## Status
 
+**CLOSED WITH ACCEPTED QUALIFICATIONS (2026-12-01)**
+
+**Product Owner:** `COL STAGE — CLOSE WITH ACCEPTED QUALIFICATIONS` (переписка 2026-12-01).
+
+**Closure audit:** `docs/development-control/stages/COL-STAGE-CLOSURE-AUDIT.md`
+
+**Closure Git HEAD:** `696f7e0b7bb8eee1e81ddf4f8c9fa82a83c278ca`
+
 **START GATE PASSED (COL-005, 2026-11-08)**
-**Implementation: COMPLETE (tasks)** — **COL-010 … COL-060B: 19/19 DONE** (COL-060B Final Review Gate PASS 2026-11-30; HEAD `8e1047e00fda675183668faa8ea3d2da163d8ba9`). **COL-041B block:** **22/22 PASS**. **COL-050A/B DONE.** Глобально **COL-AC 30 PASS / 3 PARTIAL / 0 PENDING** (PARTIAL: 01, 02, 33; **AC-24 PASS**). **Следующая задача (WORK-QUEUE):** **UI-NAV-001 PLANNED** (вне COL track). Stage-level closure audit / manifest sign-off — **не выполнялся** автоматически.
+
+**Implementation: COMPLETE** — **COL-010 … COL-060B: 19/19 DONE** (COL-060B Final Review Gate **PASS** 2026-11-30). **COL-041B block:** **22/22 PASS**. **COL-050A/B DONE.**
+
+**COL-AC (final):** **30 PASS / 3 PARTIAL / 0 PENDING** — PARTIAL **01, 02, 33** (принятые ограничения приёмки; **не** дефекты; **не** переводить в PASS). **AC-24 PASS**.
+
+**Вне COL track:** **UI-NAV-001 DONE** (2026-12-01).
+
+**Post-stage corrective:** ComboBox (`b8a0b495`) — PO GUI **7/7 PASS** (2026-12-01); вне матрицы COL-AC.
+
 **Active blockers:** NONE
 
 ## Start Gate

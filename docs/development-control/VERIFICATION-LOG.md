@@ -1,3 +1,30 @@
+## COL Stage — Final Closure — CLOSED WITH ACCEPTED QUALIFICATIONS — 2026-12-01
+
+**Status:** **`COL STAGE — CLOSED WITH ACCEPTED QUALIFICATIONS`**
+
+**PO decision:** утверждено в переписке **2026-12-01**; повторный техаудит **не** выполнялся.
+
+**Closure HEAD:** `696f7e0b7bb8eee1e81ddf4f8c9fa82a83c278ca`
+
+**Audit:** `docs/development-control/stages/COL-STAGE-CLOSURE-AUDIT.md`
+
+| Item | Result |
+|---|---|
+| Implementation tasks COL-010…COL-060B | **19/19 DONE** |
+| COL-060B Final Review Gate | **PASS** (2026-11-30) |
+| COL-AC matrix | **30 PASS / 3 PARTIAL / 0 PENDING** (PARTIAL **01, 02, 33** — **не** закрывать в PASS) |
+| Exit criteria 1–7 | **PASS** |
+| Exit criterion 8 | **PASS with PARTIAL** (01, 02, 33) |
+| ComboBox corrective `b8a0b495` | PO GUI **7/7 PASS** (2026-12-01) — post-stage; **не** COL-AC |
+| UI-NAV-001 | **DONE** (вне COL) |
+| Functional blockers | **NONE** |
+
+**Pilot mappings (PO documentation):** V59 seed **245**; COL-060B historical **246**; текущее подтверждённое `tmp_pilot` **254** (8 кашировочных направлений, 6 ручных — **pilot**, не Flyway).
+
+**Примечание:** новые Maven/GUI/DB проверки в рамках closure **не** запускались — только синхронизация governance.
+
+---
+
 ## UI-NAV-001 — Disabled shell history arrows — Final acceptance — DONE — 2026-12-01
 
 **Status:** **DONE**

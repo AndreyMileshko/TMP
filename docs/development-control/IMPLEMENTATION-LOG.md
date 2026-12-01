@@ -1,8 +1,30 @@
+## COL Stage — Formal closure — DONE — 2026-12-01
+
+**Status:** **`COL STAGE — CLOSED WITH ACCEPTED QUALIFICATIONS`**
+
+**PO decision:** 2026-12-01 — close with accepted qualifications (без повторного техаудита).
+
+**Closure HEAD:** `696f7e0b7bb8eee1e81ddf4f8c9fa82a83c278ca`
+
+**Evidence summary:**
+
+- **19/19** tasks COL-010…COL-060B **DONE**; COL-060B Final Review Gate **PASS** 2026-11-30.
+- **COL-AC:** **30 / 3 / 0** (PARTIAL 01, 02, 33 — сохранены).
+- Exit criteria 1–7 **PASS**; criterion **8 PASS with PARTIAL** (01, 02, 33).
+- **ComboBox corrective** `b8a0b495` — PO GUI **7/7 PASS** 2026-12-01 (post-stage, вне COL-AC).
+- **UI-NAV-001** **DONE** — вне COL.
+
+**Audit document:** `docs/development-control/stages/COL-STAGE-CLOSURE-AUDIT.md`
+
+**Pilot mappings (documentation):** Flyway V59 **245**; COL-060B historical **246**; PO-confirmed `tmp_pilot` **254** (8 кашировочных направлений, 6 ручных additions — pilot data, не seed).
+
+---
+
 ## UI-NAV-001 — Disabled shell history arrows — DONE — 2026-12-01
 
 **Status:** **DONE** (automated + packaging + GUI PO)
 
-**Git baseline:** `b8a0b49551b5d98192c7ced6672d09b82ef59749` (реализация и governance-файлы в рабочем дереве; **commit/push не выполнялись**).
+**Git baseline:** `696f7e0b7bb8eee1e81ddf4f8c9fa82a83c278ca` (после коммита UI-NAV-001; см. также `b8a0b495` ComboBox).
 
 **Изменения:**
 
@@ -27,9 +49,11 @@
 
 **Git commit:** `b8a0b49` — `ComboBox caret position fix` (включает caret/click и исправление отображения `00` / пустого поля в `ColorPairCellEditors`; `ColorPairCellEditorsTest` 13 сценариев).
 
-**Packaging (PO):** `mvn -pl :tmp-bootstrap-app -am pre-integration-test -Ppackage -DskipTests` — **SUCCESS** 2026-12-01 12:31:49 +07; fat JAR SHA-256 `F4E451FF302CAA9EDBE1BA8267799507B98198B824FF9B8D7860C008813292E1`. Ручная GUI-приёмка ComboBox на этом пакете — **вне этого журнала** (ожидает PO).
+**Packaging (PO):** `mvn -pl :tmp-bootstrap-app -am pre-integration-test -Ppackage -DskipTests` — **SUCCESS** 2026-12-01 12:31:49 +07; fat JAR SHA-256 `F4E451FF302CAA9EDBE1BA8267799507B98198B824FF9B8D7860C008813292E1`.
 
-**Governance:** полный `mvn clean verify` после corrective — PASS (отчёт агента 2026-12-01); отдельная запись в `VERIFICATION-LOG` для AC ComboBox **не добавлялась** (вне матрицы COL-AC-01…33).
+**GUI PO:** **7/7 PASS** (2026-12-01, packaged acceptance после `b8a0b495`) — **закрыто**; вне матрицы COL-AC-01…33; зафиксировано в `COL-STAGE-CLOSURE-AUDIT.md` и `VERIFICATION-LOG` COL Stage Final Closure.
+
+**Governance:** полный `mvn clean verify` после corrective — PASS (2026-12-01); COL stage formal closure — **2026-12-01**.
 
 ---
 

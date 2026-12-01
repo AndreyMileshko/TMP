@@ -12541,6 +12541,18 @@ Stage 3.5.12 = COMPLETE.
 
 # Reference Data / Colors (COL track)
 
+## COL STAGE — CLOSED WITH ACCEPTED QUALIFICATIONS — 2026-12-01
+
+**Product Owner:** `COL STAGE — CLOSE WITH ACCEPTED QUALIFICATIONS` (переписка 2026-12-01).
+
+**Closure HEAD:** `696f7e0b7bb8eee1e81ddf4f8c9fa82a83c278ca`
+
+**Audit:** `docs/development-control/stages/COL-STAGE-CLOSURE-AUDIT.md`
+
+**Итог:** COL-010…COL-060B — **19/19 DONE**; COL-AC **30/3/0** (PARTIAL 01, 02, 33 — **сохранены**); функциональных блокеров **нет**. Исторические статусы задач ниже **не переписывались**.
+
+---
+
 **Stage Manifest:** `docs/development-control/stages/STAGE-COL-REFERENCE-DATA-COLORS.md`
 **Specification:** TMP-SPEC-015 v1.0 Accepted — `docs/TMP/TMP_Initial_Documents/architecture/Reference book/Colors/TMP-Reference-Data-Colors-Specification.md`
 **ADR:** ADR-039 (Accepted)

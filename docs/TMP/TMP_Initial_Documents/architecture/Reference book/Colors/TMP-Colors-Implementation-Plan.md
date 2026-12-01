@@ -856,9 +856,27 @@ COL-005 (DONE)
 
 ---
 
+## Stage closure (official) — 2026-12-01
+
+| Item | Value |
+|---|---|
+| **Status** | **`CLOSED WITH ACCEPTED QUALIFICATIONS`** |
+| **PO decision** | 2026-12-01 (переписка) |
+| **Closure HEAD** | `696f7e0b7bb8eee1e81ddf4f8c9fa82a83c278ca` |
+| **Audit** | `docs/development-control/stages/COL-STAGE-CLOSURE-AUDIT.md` |
+| **COL-AC** | **30 PASS / 3 PARTIAL / 0 PENDING** — PARTIAL **01, 02, 33** (принятые ограничения; **не** переводить в PASS) |
+| **Final Review Gate** | COL-060B **PASS** (2026-11-30) |
+| **Post-stage** | ComboBox `b8a0b495` — PO GUI **7/7 PASS** (2026-12-01); UI-NAV-001 **DONE** (вне COL) |
+| **Pilot mappings** | V59 **245**; historical COL-060B **246**; PO-confirmed `tmp_pilot` **254** (8 кашировочных, 6 ручных — pilot, не seed) |
+
+История задач §5 и хронология COL-050/060 выше **сохранена** без перезаписи.
+
+---
+
 # 11. История
 
 | Version | Change |
 |---|---|
 | 0.9 (2026-11-08) | Предварительный пошаговый план до аудита. |
 | 1.0 (2026-11-08) | **COL-005.** План согласован с ADR-039 и TMP-SPEC-015 v1.0: исходные этапы COL-010 … COL-060 разбиты на 19 задач по лимитам governance (020/021/022 → A/B, 030 → A/B, 040 → A (контракт OM) / B (координатор), 041 → A/B, 050 → A/B, 060 → A (среда, Q-01) / B); для каждой задачи — цель, зависимости, allowed scope, запреты, критерии, команды проверки, GUI и влияние на БД; протокол GUI-приёмки; резерв V58 / V59; задачи зарегистрированы в WORK-QUEUE и Stage Manifest. |
+| 1.0 closure (2026-12-01) | **PO:** Stage **CLOSED WITH ACCEPTED QUALIFICATIONS**; audit `COL-STAGE-CLOSURE-AUDIT.md`; матрица **30/3/0** без изменения PARTIAL. |
