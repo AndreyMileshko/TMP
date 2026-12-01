@@ -2,16 +2,13 @@ package com.tmp.ui.shell.screen.reference;
 
 import com.tmp.reference.api.ColorDto;
 import com.tmp.reference.api.So7ColorMappingDto;
+import com.tmp.ui.shell.screen.orderimport.colors.ColorPairCellEditors;
 import com.tmp.ui.shell.theme.TmpTheme;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
@@ -21,7 +18,6 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.layout.GridPane;
@@ -29,7 +25,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Window;
-import javafx.util.StringConverter;
 
 /** Modal dialogs for SO7 mapping create / edit / delete (TMP UI Standard). */
 final class So7MappingDialogSupport {
@@ -234,77 +229,7 @@ final class So7MappingDialogSupport {
     }
 
     static ComboBox<ColorDto> createSearchableColorCombo(List<ColorDto> activeColors) {
-        ObservableList<ColorDto> source = FXCollections.observableArrayList(activeColors);
-        FilteredList<ColorDto> filtered = new FilteredList<>(source, color -> true);
-        ComboBox<ColorDto> combo = new ComboBox<>(filtered);
-        combo.setEditable(true);
-        combo.setMaxWidth(Double.MAX_VALUE);
-        combo.setPromptText("Поиск цвета TMP");
-        combo.setVisibleRowCount(12);
-        combo.setConverter(
-                new StringConverter<>() {
-                    @Override
-                    public String toString(ColorDto color) {
-                        return color == null ? "" : color.code();
-                    }
-
-                    @Override
-                    public ColorDto fromString(String text) {
-                        if (text == null || text.isBlank()) {
-                            return null;
-                        }
-                        String trimmed = text.trim();
-                        for (ColorDto color : source) {
-                            if (color.code().equalsIgnoreCase(trimmed)) {
-                                return color;
-                            }
-                        }
-                        return null;
-                    }
-                });
-        combo.setCellFactory(
-                list ->
-                        new ListCell<>() {
-                            @Override
-                            protected void updateItem(ColorDto item, boolean empty) {
-                                super.updateItem(item, empty);
-                                setText(empty || item == null ? null : item.code());
-                            }
-                        });
-        combo.setButtonCell(
-                new ListCell<>() {
-                    @Override
-                    protected void updateItem(ColorDto item, boolean empty) {
-                        super.updateItem(item, empty);
-                        setText(empty || item == null ? null : item.code());
-                    }
-                });
-
-        TextField editor = combo.getEditor();
-        editor.textProperty()
-                .addListener(
-                        (obs, oldText, newText) -> {
-                            ColorDto selected = combo.getSelectionModel().getSelectedItem();
-                            if (selected != null
-                                    && Objects.equals(selected.code(), newText)) {
-                                filtered.setPredicate(color -> true);
-                                return;
-                            }
-                            String needle =
-                                    newText == null
-                                            ? ""
-                                            : newText.trim().toLowerCase(Locale.ROOT);
-                            filtered.setPredicate(
-                                    color ->
-                                            needle.isEmpty()
-                                                    || color.code()
-                                                            .toLowerCase(Locale.ROOT)
-                                                            .contains(needle));
-                            if (!combo.isShowing() && combo.isFocused()) {
-                                combo.show();
-                            }
-                        });
-        return combo;
+        return ColorPairCellEditors.createSearchableColorCombo(activeColors);
     }
 
     private static void selectColorIfPresent(
@@ -327,11 +252,7 @@ final class So7MappingDialogSupport {
     }
 
     private static ColorDto resolveSelectedColor(ComboBox<ColorDto> combo) {
-        ColorDto selected = combo.getSelectionModel().getSelectedItem();
-        if (selected != null) {
-            return selected;
-        }
-        return combo.getConverter().fromString(combo.getEditor().getText());
+        return ColorPairCellEditors.resolveComboSelection(combo);
     }
 
     private static String validatePairSelection(

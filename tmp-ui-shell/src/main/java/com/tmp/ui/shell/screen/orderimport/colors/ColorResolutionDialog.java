@@ -398,12 +398,8 @@ public final class ColorResolutionDialog {
     }
 
     private static UUID selectedColorId(ComboBox<ColorDto> combo) {
-        ColorDto selected = combo.getSelectionModel().getSelectedItem();
-        if (selected != null) {
-            return selected.id();
-        }
-        ColorDto fromEditor = combo.getConverter().fromString(combo.getEditor().getText());
-        return fromEditor == null ? null : fromEditor.id();
+        ColorDto selected = ColorPairCellEditors.resolveComboSelection(combo);
+        return selected == null ? null : selected.id();
     }
 
     private static List<TableColumn<ColorResolutionRow, ?>> buildColumns(
