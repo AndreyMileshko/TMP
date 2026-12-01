@@ -5,8 +5,9 @@
 **Current Stage:** Stage 7 - DONE / 100% (Start Gate PASSED; Closure Audit PASS; post-closure corrective pass 2026-08-31 PASS)
 **Post-closure Warehouse Demand / Production MA:** **B3-MA-13-02-FIX1 PARTIAL** (2026-10-20 — V54 applied to stage+pilot; pilot backfill of 3 orders DONE; pilot app started; manual Order List/Details GUI PENDING); **B3-MA-13-01 PARTIAL** (2026-10-16 pilot DB/backup/launch; awaiting manual GUI smoke); prior **B3-MA-12-CLEANUP DONE**; **B3-MA-05 DONE**; Warehouse Tasks visual standards / UX polish / B3-MA-09 DONE. No commit.
 **UI Modernization:** Stage 3.4 Orders IMPLEMENTED + Stage 3.4.1–3.4.6 + Orders/Roles corrective (2026-09-04) + Customer DESC nulls-last / Roles read-only tree / Assignment USERS_VIEW gating (2026-09-07) — FINAL MANUAL UI ACCEPTANCE PENDING; **Stage 3.5 Warehouse IN PROGRESS** (3.5.0–3.5.14 COMPLETE; **3.5.15 IN PROGRESS** — Final Regression & Checkpoint PASS 2026-09-28; awaiting manual confirmation; Write-off deferred)
-**Current Task:** **UI-NAV-001 PLANNED** (UI Shell corrective). COL track implementation **complete** (19/19 DONE).
-**Last completed (DONE) task:** **COL-060B** packaged acceptance (Final Review Gate PASS 2026-11-30; HEAD `8e1047e00fda675183668faa8ea3d2da163d8ba9`; corrective commit `PlatformCoreIntegrationIT` only; full `mvn clean verify` + package + pilot runtime + AC-24 PASS).
+**Current Task:** none registered READY (COL track **complete**; **UI-NAV-001 DONE** 2026-12-01).
+**Last completed (DONE) task:** **UI-NAV-001** disabled shell history arrows (GUI PO **3/3 PASS** 2026-12-01; `MainWindowControllerFxTest` 10/10; packaged fat JAR SHA `3907226D…`; baseline HEAD `b8a0b49551b5d98192c7ced6672d09b82ef59749`).
+**Prior completed:** **COL-060B** packaged acceptance (Final Review Gate PASS 2026-11-30; HEAD `8e1047e00fda675183668faa8ea3d2da163d8ba9`).
 **Reference Data / Colors (COL track):** **19/19 DONE** — COL-060B **DONE** 2026-11-30; COL-AC **30/3/0** (AC-24 **PASS**; **PARTIAL** 01, 02, 33 only); COL-060A **DONE**; COL-050B/A **DONE**; COL-041B block **22/22**; pilot matching **ON v11**; open global AC: **none** (PARTIAL not open)
 **Pilot DB:** `tmp_pilot` V59 (59 success, 0 failed); orders **2** (AC-24 acceptance after COL-060A zero baseline — `9900419906`, `9900419924`); stock positions **0**; warehouse operations **0**; mappings **246/246/0**; colors **861** (active 861, archived 0); matching **ON v11**; users **5** / roles **5**; MaterialReference **28**; warehouses/cells **2/2**; `tmp_gui_stage5` untouched. *Исторически после COL-060A (2026-11-30): orders **0**.*
 **Full verify baseline (COL):** GREEN — `mvn clean verify` PASS @ `8e1047e` (2026-11-30, ~35:26; 3342 tests; ArchUnit 144/144).
@@ -153,7 +154,7 @@ Manual Warehouse acceptance = READY FROM Склад → Задачи (then Ис�
 | 3.5 | Warehouse Operational / UI (UI Modernization track) | IN PROGRESS | 3.5.0–3.5.14 COMPLETE; 3.5.15 IN PROGRESS (History redesign + jitter COMPLETE 2026-09-24; write-off deferred; manual UX from Склад → История) |
 | 8 | Cutting Optimization | NOT STARTED | 0% |
 | 9 | Analytics | NOT STARTED | 0% |
-| COL | Reference Data / Colors | COL-060B DONE 2026-11-30; matrix 30/3/0 (AC-24 PASS); implementation 19/19 DONE; next **UI-NAV-001 PLANNED** | 100% (19 / 19 DONE) |
+| COL | Reference Data / Colors | COL-060B DONE 2026-11-30; matrix 30/3/0 (AC-24 PASS); implementation 19/19 DONE; **UI-NAV-001 DONE** 2026-12-01 (вне COL) | 100% (19 / 19 DONE) |
 
 ---
 

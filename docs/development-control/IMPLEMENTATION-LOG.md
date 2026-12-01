@@ -1,3 +1,38 @@
+## UI-NAV-001 — Disabled shell history arrows — DONE — 2026-12-01
+
+**Status:** **DONE** (automated + packaging + GUI PO)
+
+**Git baseline:** `b8a0b49551b5d98192c7ced6672d09b82ef59749` (реализация и governance-файлы в рабочем дереве; **commit/push не выполнялись**).
+
+**Изменения:**
+
+- `tmp-ui-shell/.../MainWindow.css` — override disabled history buttons (прозрачный фон, читаемая иконка `-tmp-text-disabled`).
+- `MainWindowControllerFxTest.disabledHistoryArrowsRemainReadableIconButtons` — disabled back/forward: opacity 1, SVG fill visible.
+
+**Причина:** конфликт локального `-fx-opacity: 0.35` с глобальным `.button:disabled` (серая плитка) на icon-only кнопках topbar.
+
+| Этап | Результат |
+|---|---|
+| `mvn -pl :tmp-ui-shell -Dtest=MainWindowControllerFxTest test` | **10/10** PASS (~14.8 s) |
+| Packaging `-Ppackage -DskipTests` | **SUCCESS** 12:53:21 +07; fat JAR SHA-256 `3907226D59E784C339C5EE83F858910BBF054FDBFFE8745AD91DC9C15EB09703` |
+| GUI PO | **3/3 PASS** — disabled стрелки читаемы; «Назад» и «Вперёд» в активном состоянии работают |
+
+**Навигационная логика / `MainWindowController`:** без изменений.
+
+**История:** зарегистрирована COL-030A → **PLANNED**; **VERIFYING** 2026-12-01 (автотесты); **DONE** 2026-12-01 (GUI PO).
+
+---
+
+## ComboBox color resolution corrective — post COL-060B — 2026-12-01
+
+**Git commit:** `b8a0b49` — `ComboBox caret position fix` (включает caret/click и исправление отображения `00` / пустого поля в `ColorPairCellEditors`; `ColorPairCellEditorsTest` 13 сценариев).
+
+**Packaging (PO):** `mvn -pl :tmp-bootstrap-app -am pre-integration-test -Ppackage -DskipTests` — **SUCCESS** 2026-12-01 12:31:49 +07; fat JAR SHA-256 `F4E451FF302CAA9EDBE1BA8267799507B98198B824FF9B8D7860C008813292E1`. Ручная GUI-приёмка ComboBox на этом пакете — **вне этого журнала** (ожидает PO).
+
+**Governance:** полный `mvn clean verify` после corrective — PASS (отчёт агента 2026-12-01); отдельная запись в `VERIFICATION-LOG` для AC ComboBox **не добавлялась** (вне матрицы COL-AC-01…33).
+
+---
+
 ## COL-060B — Packaged acceptance — DONE — 2026-11-30
 
 **Status:** COL-060B **DONE**

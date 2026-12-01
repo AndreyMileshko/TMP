@@ -78,12 +78,19 @@
     -fx-background-color: -tmp-dark-hover;
 }
 
+/* Override global `.button:disabled` (tmp-theme) which paints a gray tile on icon-only controls. */
 .main-window-history-button:disabled {
-    -fx-opacity: 0.35;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-opacity: 1;
 }
 
 .main-window-history-icon {
     -fx-fill: #F7F9FC;
+}
+
+.main-window-history-button:disabled .main-window-history-icon {
+    -fx-fill: -tmp-text-disabled;
 }
 
 /* Sidebar */

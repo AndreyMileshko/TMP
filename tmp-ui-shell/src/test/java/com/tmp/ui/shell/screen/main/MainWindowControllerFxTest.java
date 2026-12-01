@@ -26,6 +26,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -200,6 +202,34 @@ class MainWindowControllerFxTest {
     void layoutAtRepresentativeSizesDoesNotThrow() throws Exception {
         layoutAtSize(1024, 700);
         layoutAtSize(1600, 900);
+    }
+
+    @Test
+    void disabledHistoryArrowsRemainReadableIconButtons() throws Exception {
+        AtomicReference<Double> backOpacity = new AtomicReference<>();
+        AtomicReference<Double> forwardOpacity = new AtomicReference<>();
+        AtomicReference<Color> backFill = new AtomicReference<>();
+        AtomicReference<Color> forwardFill = new AtomicReference<>();
+
+        JavaFxTestSupport.runOnFxThread(() -> {
+            MainWindowViewModel viewModel = createViewModelWithSession("admin");
+            Parent root = loadMainWindow(viewModel);
+            Button back = (Button) root.lookup("#historyBackButton");
+            Button forward = (Button) root.lookup("#historyForwardButton");
+            assertTrue(back.isDisabled());
+            assertTrue(forward.isDisabled());
+            backOpacity.set(back.getOpacity());
+            forwardOpacity.set(forward.getOpacity());
+            backFill.set(((SVGPath) back.getGraphic()).getFill() instanceof Color c ? c : null);
+            forwardFill.set(((SVGPath) forward.getGraphic()).getFill() instanceof Color c ? c : null);
+        });
+
+        assertEquals(1.0, backOpacity.get(), 0.001);
+        assertEquals(1.0, forwardOpacity.get(), 0.001);
+        assertNotNull(backFill.get());
+        assertNotNull(forwardFill.get());
+        assertTrue(backFill.get().getOpacity() > 0.5);
+        assertTrue(forwardFill.get().getOpacity() > 0.5);
     }
 
     @Test

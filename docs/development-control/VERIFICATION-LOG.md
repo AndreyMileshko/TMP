@@ -1,3 +1,39 @@
+## UI-NAV-001 — Disabled shell history arrows — Final acceptance — DONE — 2026-12-01
+
+**Status:** **DONE**
+
+**Git baseline:** `b8a0b49551b5d98192c7ced6672d09b82ef59749`
+
+### Automated
+
+| Проверка | Результат |
+|---|---|
+| `mvn -pl :tmp-ui-shell -Dtest=MainWindowControllerFxTest test` | **BUILD SUCCESS** — **10** tests, **0** failures (~14.8 s) |
+| `git diff --check` | **exit 0** (LF/CRLF warnings only) |
+
+### Packaging (GUI acceptance build)
+
+| Показатель | Результат |
+|---|---|
+| Команда | `mvn -pl :tmp-bootstrap-app -am pre-integration-test -Ppackage -DskipTests` |
+| Итог | **BUILD SUCCESS** (2026-12-01 12:53:21 +07) |
+| Bootstrap fat JAR SHA-256 | `3907226D59E784C339C5EE83F858910BBF054FDBFFE8745AD91DC9C15EB09703` |
+| `MainWindow.css` в пакете | совпадает с target (disabled override присутствует) |
+
+### GUI (Product Owner)
+
+**Результат:** **3/3 PASS** (2026-12-01, packaged `TMP.exe`):
+
+1. Неактивные «Назад/Вперёд» отображаются корректно (иконки читаемы).
+2. Активная «Назад» работает.
+3. Активная «Вперёд» работает.
+
+**История:** automated verify (утро 2026-12-01) → packaging 12:53 +07 → **GUI PASS** → **DONE**.
+
+**Открытых проверок UI-NAV-001:** **нет**.
+
+---
+
 ## COL-060B — Packaged acceptance and Final Review Gate — 2026-11-30
 
 **Git HEAD:** `8e1047e00fda675183668faa8ea3d2da163d8ba9`

@@ -12948,11 +12948,11 @@ git diff --check
 
 ## UI-NAV-001 — Disabled shell history arrow appearance
 
-**Status:** PLANNED
+**Status:** DONE
 **Stage:** UI Shell (corrective; not COL track)
 **Depends on:** none (discovered during COL-030A GUI acceptance; not a COL-030A blocker)
 **Module:** `tmp-ui-shell` (common Main Window shell only)
-**Authorized:** not yet (register only; do not start)
+**Authorized:** product owner (2026-12-01)
 
 ### Goal
 
@@ -12974,10 +12974,11 @@ TMP UI Standard §10.3 Disabled / §32 Accessibility (disabled still readable); 
 
 ### Acceptance criteria
 
-- [ ] Both history arrows remain recognizable when disabled
-- [ ] Disabled styling follows UI Standard (neutral, readable, non-interactive)
-- [ ] Enabled/disabled interaction unchanged; Back/Forward behavior unchanged
-- [ ] Focused visual/styling test if applicable; `git diff --check`
+- [x] Both history arrows remain recognizable when disabled (FX test `disabledHistoryArrowsRemainReadableIconButtons`)
+- [x] Disabled styling follows UI Standard (neutral, readable, non-interactive) — local override in `MainWindow.css`
+- [x] Enabled/disabled interaction unchanged; Back/Forward behavior unchanged (no controller changes)
+- [x] Focused visual/styling test; `git diff --check` exit 0 (2026-12-01)
+- [x] Product-owner visual acceptance on packaged shell (**PASS** PO 2026-12-01 — **3/3**)
 
 ### Verification commands
 
@@ -12986,7 +12987,19 @@ mvn -pl :tmp-ui-shell -Dtest=MainWindowControllerFxTest test
 git diff --check
 ```
 
-**GUI:** да (shell topbar). **DB:** нет.
+**Automated verify:** PASS (2026-12-01) — `MainWindowControllerFxTest` **10/10**; BUILD SUCCESS ~14.8 s.
+
+**Причина дефекта:** глобальный `tmp-theme.css` `.button:disabled` рисует серую плитку `-tmp-surface-alt`; дополнительно `MainWindow.css` снижал `-fx-opacity` до `0.35`, из‑за чего SVG-стрелка визуально исчезала.
+
+**Исправление:** в `MainWindow.css` для `.main-window-history-button:disabled` — прозрачный фон, `-fx-opacity: 1`, приглушённая заливка иконки `-tmp-text-disabled` (глобальная тема не менялась).
+
+**Packaging (приёмка):** `mvn -pl :tmp-bootstrap-app -am pre-integration-test -Ppackage -DskipTests` — **SUCCESS** 2026-12-01 12:53:21 +07; fat JAR SHA-256 `3907226D59E784C339C5EE83F858910BBF054FDBFFE8745AD91DC9C15EB09703`; `MainWindow.css` в пакете совпадает с target.
+
+**GUI:** **PASS** (PO 2026-12-01, **3/3**): (1) неактивные «Назад/Вперёд» читаемы; (2) активная «Назад» работает; (3) активная «Вперёд» работает.
+
+**Git baseline:** `b8a0b49551b5d98192c7ced6672d09b82ef59749`. **Commit:** NONE (закрытие governance).
+
+**История статусов:** PLANNED (COL-030A) → VERIFYING (автотесты 2026-12-01) → **DONE** (GUI PO 2026-12-01). **DB:** нет.
 
 ## COL-030B — Reference Data JavaFX UI: «Сопоставления СО7»
 
