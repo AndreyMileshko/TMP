@@ -92,6 +92,18 @@ class BaselineStatsTest {
     }
 
     @Test
+    void acceptsUpToFiveActorSampleNamesInMemory() {
+        List<String> lines = new ArrayList<>();
+        for (String actor : List.of("A", "B", "C", "D", "E")) {
+            lines.add("profile=READ phase=measure user=" + actor + " op=worklist wallMs=1000"
+                    + " durationNs=100 success=true error=none category=NONE");
+        }
+        String report = BaselineStats.render(BaselineStats.parse(lines));
+        assertTrue(report.contains("user.E."));
+        assertTrue(report.contains("measuredCalls=5"));
+    }
+
+    @Test
     void fiveUsersStayUnrecommendedWhenTheSecondUserAlreadyPressesTheLimit() {
         assertEquals(
                 "NOT_RECOMMENDED",

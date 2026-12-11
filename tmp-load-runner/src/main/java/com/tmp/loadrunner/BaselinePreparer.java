@@ -65,6 +65,50 @@ final class BaselinePreparer {
     private BaselinePreparer() {
     }
 
+    /**
+     * Ensures read-only LOAD-008 actors C, D and E against the existing LOAD-007 catalog.
+     * Does not seed orders or change stock.
+     */
+    static void prepareReadScalingActors(LoadCredentials credentials) throws SQLException {
+        Path catalog = BaselineCatalog.reportRoot().resolve("catalog.txt");
+        if (!java.nio.file.Files.isRegularFile(catalog)) {
+            throw new IllegalStateException("LOAD-007 catalog is missing; seed baseline data first");
+        }
+        BaselineCatalog.Loaded loaded = BaselineCatalog.read(catalog);
+        LoadSpringSession.assertMigrationsPresent(credentials);
+        ConfigurableApplicationContext context = null;
+        Actor third = null;
+        Actor fourth = null;
+        Actor fifth = null;
+        try {
+            context = LoadSpringSession.start(credentials);
+            grantAdminAccess(context);
+            AuthenticationService authentication = context.getBean(AuthenticationService.class);
+            loginAdmin(authentication, credentials);
+            WarehouseApi warehouse = context.getBean(WarehouseApi.class);
+            third = ensureActor(context, authentication, credentials, "C");
+            fourth = ensureActor(context, authentication, credentials, "D");
+            fifth = ensureActor(context, authentication, credentials, "E");
+            loginAdmin(authentication, credentials);
+            assignReadOnlyActor(context, third, warehouse, loaded.readWarehouseId());
+            assignReadOnlyActor(context, fourth, warehouse, loaded.readWarehouseId());
+            assignReadOnlyActor(context, fifth, warehouse, loaded.readWarehouseId());
+            writePlan(third, catalog, loaded.readWarehouseId(), loaded.readCellId());
+            writePlan(fourth, catalog, loaded.readWarehouseId(), loaded.readCellId());
+            writePlan(fifth, catalog, loaded.readWarehouseId(), loaded.readCellId());
+            System.out.println("READ_SCALING_ACTORS_DONE actors=C,D,E"
+                    + " catalogOrders=" + loaded.requestedOrders());
+            System.out.flush();
+        } finally {
+            wipe(third);
+            wipe(fourth);
+            wipe(fifth);
+            if (context != null) {
+                context.close();
+            }
+        }
+    }
+
     static void prepare(LoadCredentials credentials, int orderCount) throws SQLException {
         if (!BaselineCatalog.allowedCount(orderCount)) {
             throw new IllegalStateException("Baseline order count must be 100, 500 or 1000");
@@ -354,6 +398,38 @@ final class BaselinePreparer {
         }
         warehouse.assignUserToWarehouse(readWarehouseId, actor.userId.value());
         warehouse.assignUserToWarehouse(writeWarehouseId, actor.userId.value());
+    }
+
+    private static void assignReadOnlyActor(
+            ConfigurableApplicationContext context,
+            Actor actor,
+            WarehouseApi warehouse,
+            UUID readWarehouseId) {
+        RoleAdministrationService roles = context.getBean(RoleAdministrationService.class);
+        String roleName = "L7-READ-SCALE-" + actor.actor;
+        RoleSummary role = roles.listRoles().stream()
+                .filter(candidate -> roleName.equals(candidate.name()))
+                .findFirst()
+                .orElseGet(() -> roles.createRole(roleName, "LOAD-008 read " + actor.actor));
+        RoleId roleId = roles.setRolePermissions(role.id(), readOnlyPermissions()).id();
+        if (!roles.listRolesForUser(actor.userId).contains(roleId)) {
+            roles.assignRole(actor.userId, roleId);
+        }
+        Set<PermissionId> effective = roles.listEffectivePermissionsForUser(actor.userId);
+        if (!effective.equals(readOnlyPermissions())) {
+            throw new IllegalStateException(
+                    "LOAD-008 read user permissions do not match the read role");
+        }
+        warehouse.assignUserToWarehouse(readWarehouseId, actor.userId.value());
+    }
+
+    private static Set<PermissionId> readOnlyPermissions() {
+        return Set.of(
+                OrderManagementPermissions.ORDER_VIEW,
+                OrderManagementPermissions.ITEM_VIEW,
+                OrderManagementPermissions.SPECIFICATION_VIEW,
+                WarehousePermissions.WAREHOUSE_VIEW,
+                ProductionPermissions.PRODUCTION_VIEW);
     }
 
     private static Set<PermissionId> actorPermissions() {

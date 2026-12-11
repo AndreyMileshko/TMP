@@ -74,6 +74,11 @@ public final class LoadRunnerMain {
                     LoadCredentials.readWithBootstrapAdmin(), Integer.parseInt(args[1]));
             return 0;
         }
+        if (args.length == 1 && "prepare-read-scaling-actors".equals(args[0])) {
+            guardTarget();
+            BaselinePreparer.prepareReadScalingActors(LoadCredentials.readWithBootstrapAdmin());
+            return 0;
+        }
         if (args.length == 6 && "baseline-session".equals(args[0])) {
             guardTarget();
             return BaselineSession.run(
@@ -113,6 +118,7 @@ public final class LoadRunnerMain {
                             + " | concurrent-production <plan>"
                             + " | inspect-production <manifest> <facts>"
                             + " | prepare-baseline <100|500|1000>"
+                            + " | prepare-read-scaling-actors"
                             + " | baseline-session <plan> <READ|MIXED> <syncDir>"
                             + " <warmupMs> <measureMs>"
                             + " | inspect-baseline <catalog>"

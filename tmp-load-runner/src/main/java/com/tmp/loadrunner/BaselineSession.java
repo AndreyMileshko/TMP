@@ -77,7 +77,7 @@ final class BaselineSession {
         }
         Plan plan = Plan.read(planPath);
         Path sync = BaselineCatalog.requireUnder(
-                BaselineCatalog.reportRoot(), syncDir, "Sync directory");
+                BaselineCatalog.reportsRoot(), syncDir, "Sync directory");
         BaselineCatalog.Loaded catalog = BaselineCatalog.read(Path.of(plan.catalog));
         assertWarehouse(plan, catalog);
         LoadSpringSession.assertMigrationsPresent(credentials);
@@ -418,10 +418,20 @@ final class BaselineSession {
     }
 
     private static void assertWarehouse(Plan plan, BaselineCatalog.Loaded catalog) {
-        UUID expected = "A".equals(plan.actor)
-                ? catalog.writeWarehouseA()
-                : catalog.writeWarehouseB();
-        UUID cell = "A".equals(plan.actor) ? catalog.writeCellA() : catalog.writeCellB();
+        UUID expected;
+        UUID cell;
+        if ("A".equals(plan.actor)) {
+            expected = catalog.writeWarehouseA();
+            cell = catalog.writeCellA();
+        } else if ("B".equals(plan.actor)) {
+            expected = catalog.writeWarehouseB();
+            cell = catalog.writeCellB();
+        } else if (BaselineCatalog.isScalingActor(plan.actor)) {
+            expected = catalog.readWarehouseId();
+            cell = catalog.readCellId();
+        } else {
+            throw new IllegalStateException("Actor is not allowed in a baseline session");
+        }
         if (!expected.equals(plan.writeWarehouseId) || !cell.equals(plan.writeCellId)) {
             throw new IllegalStateException("Actor plan does not match the LOAD-007 catalog");
         }
@@ -576,8 +586,8 @@ final class BaselineSession {
             }
             Map<String, String> values = ConcurrencyVerdict.readMap(file);
             String actor = required(values, "actor");
-            if (!"A".equals(actor) && !"B".equals(actor)) {
-                throw new IllegalStateException("Actor must be A or B");
+            if (!BaselineCatalog.isSessionActor(actor)) {
+                throw new IllegalStateException("Actor must be A, B, C, D or E");
             }
             return new Plan(
                     actor,

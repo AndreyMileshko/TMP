@@ -148,22 +148,21 @@ final class BaselineStats {
     }
 
     static String renderFiles(String[] paths) {
-        if (paths.length < 1 || paths.length > 2) {
-            throw new IllegalStateException("Summarize one or two sample files");
+        if (paths.length < 1 || paths.length > 5) {
+            throw new IllegalStateException("Summarize between one and five sample files");
         }
         List<Sample> samples = new ArrayList<>();
         for (String raw : paths) {
             Path file = Path.of(raw).toAbsolutePath().normalize();
-            Path root = BaselineCatalog.reportRoot();
-            if (!file.startsWith(root) || !Files.isRegularFile(file)) {
-                throw new IllegalStateException("Sample file is outside LOAD-007 reports");
+            if (!BaselineCatalog.isAllowedReportPath(file) || !Files.isRegularFile(file)) {
+                throw new IllegalStateException("Sample file is outside TMP load reports");
             }
             Path fileName = file.getFileName();
             if (fileName == null) {
                 throw new IllegalStateException("Sample file has no name");
             }
             String name = fileName.toString();
-            if (!name.matches("samples-[AB]\\.txt")) {
+            if (!name.matches("samples-[A-E]\\.txt")) {
                 throw new IllegalStateException("Unexpected sample file name");
             }
             try {
@@ -346,7 +345,7 @@ final class BaselineStats {
             String phase = required(values, "phase");
             String user = required(values, "user");
             String operation = required(values, "op");
-            if (!profile.matches("READ|MIXED") || !user.matches("[AB]")
+            if (!profile.matches("READ|MIXED") || !user.matches("[A-E]")
                     || !operation.matches("[a-z_]+")) {
                 throw new IllegalStateException("Unexpected sample identity");
             }

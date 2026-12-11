@@ -76,8 +76,29 @@ final class BaselineCatalog {
         return loadRoot().resolve("reports").resolve("LOAD-007");
     }
 
+    static Path scalingReportRoot() {
+        return loadRoot().resolve("reports").resolve("LOAD-008");
+    }
+
+    static Path reportsRoot() {
+        return loadRoot().resolve("reports");
+    }
+
     static Path secretRoot() {
         return loadRoot().resolve("secrets").resolve("LOAD-007");
+    }
+
+    static boolean isScalingActor(String actor) {
+        return "C".equals(actor) || "D".equals(actor) || "E".equals(actor);
+    }
+
+    static boolean isSessionActor(String actor) {
+        return "A".equals(actor) || "B".equals(actor) || isScalingActor(actor);
+    }
+
+    static boolean isAllowedReportPath(Path file) {
+        Path normalized = file.toAbsolutePath().normalize();
+        return normalized.startsWith(reportsRoot());
     }
 
     static Path requireParent(Path file) {
