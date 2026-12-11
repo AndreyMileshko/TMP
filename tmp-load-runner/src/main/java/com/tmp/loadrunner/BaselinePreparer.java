@@ -109,6 +109,74 @@ final class BaselinePreparer {
         }
     }
 
+    /**
+     * Grants MIXED write permissions and LOAD-009 writeTrack for actors A–E.
+     * Creates dedicated writer warehouses for C, D and E when needed.
+     */
+    static void prepareMixedScalingActors(LoadCredentials credentials) throws SQLException {
+        Path catalog = BaselineCatalog.reportRoot().resolve("catalog.txt");
+        if (!java.nio.file.Files.isRegularFile(catalog)) {
+            throw new IllegalStateException("LOAD-007 catalog is missing; seed baseline data first");
+        }
+        BaselineCatalog.Loaded loaded = BaselineCatalog.read(catalog);
+        LoadSpringSession.assertMigrationsPresent(credentials);
+        ConfigurableApplicationContext context = null;
+        Actor first = null;
+        Actor second = null;
+        Actor third = null;
+        Actor fourth = null;
+        Actor fifth = null;
+        try {
+            context = LoadSpringSession.start(credentials);
+            grantAdminAccess(context);
+            AuthenticationService authentication = context.getBean(AuthenticationService.class);
+            loginAdmin(authentication, credentials);
+            UUID adminId = authentication.currentSession().orElseThrow().userId().value();
+            WarehouseApi warehouse = context.getBean(WarehouseApi.class);
+            WarehouseView warehouseC = ensureWarehouse(warehouse, "L7WC", "LOAD-009 writer C");
+            WarehouseView warehouseD = ensureWarehouse(warehouse, "L7WD", "LOAD-009 writer D");
+            WarehouseView warehouseE = ensureWarehouse(warehouse, "L7WE", "LOAD-009 writer E");
+            StorageCellView cellC = ensureCell(warehouse, warehouseC.warehouseId(), "WC");
+            StorageCellView cellD = ensureCell(warehouse, warehouseD.warehouseId(), "WD");
+            StorageCellView cellE = ensureCell(warehouse, warehouseE.warehouseId(), "WE");
+            warehouse.assignUserToWarehouse(warehouseC.warehouseId(), adminId);
+            warehouse.assignUserToWarehouse(warehouseD.warehouseId(), adminId);
+            warehouse.assignUserToWarehouse(warehouseE.warehouseId(), adminId);
+            first = ensureActor(context, authentication, credentials, "A");
+            second = ensureActor(context, authentication, credentials, "B");
+            third = ensureActor(context, authentication, credentials, "C");
+            fourth = ensureActor(context, authentication, credentials, "D");
+            fifth = ensureActor(context, authentication, credentials, "E");
+            loginAdmin(authentication, credentials);
+            assignActor(context, first, warehouse,
+                    loaded.readWarehouseId(), loaded.writeWarehouseA());
+            assignActor(context, second, warehouse,
+                    loaded.readWarehouseId(), loaded.writeWarehouseB());
+            assignActor(context, third, warehouse,
+                    loaded.readWarehouseId(), warehouseC.warehouseId());
+            assignActor(context, fourth, warehouse,
+                    loaded.readWarehouseId(), warehouseD.warehouseId());
+            assignActor(context, fifth, warehouse,
+                    loaded.readWarehouseId(), warehouseE.warehouseId());
+            writePlan(first, catalog, loaded.writeWarehouseA(), loaded.writeCellA(), "LOAD-009");
+            writePlan(second, catalog, loaded.writeWarehouseB(), loaded.writeCellB(), "LOAD-009");
+            writePlan(third, catalog, warehouseC.warehouseId(), cellC.storageCellId(), "LOAD-009");
+            writePlan(fourth, catalog, warehouseD.warehouseId(), cellD.storageCellId(), "LOAD-009");
+            writePlan(fifth, catalog, warehouseE.warehouseId(), cellE.storageCellId(), "LOAD-009");
+            System.out.println("MIXED_SCALING_ACTORS_DONE actors=A,B,C,D,E writeTrack=LOAD-009");
+            System.out.flush();
+        } finally {
+            wipe(first);
+            wipe(second);
+            wipe(third);
+            wipe(fourth);
+            wipe(fifth);
+            if (context != null) {
+                context.close();
+            }
+        }
+    }
+
     static void prepare(LoadCredentials credentials, int orderCount) throws SQLException {
         if (!BaselineCatalog.allowedCount(orderCount)) {
             throw new IllegalStateException("Baseline order count must be 100, 500 or 1000");
@@ -482,6 +550,11 @@ final class BaselinePreparer {
     }
 
     private static void writePlan(Actor actor, Path catalog, UUID warehouseId, UUID cellId) {
+        writePlan(actor, catalog, warehouseId, cellId, "LOAD-007");
+    }
+
+    private static void writePlan(
+            Actor actor, Path catalog, UUID warehouseId, UUID cellId, String writeTrack) {
         String secret = new String(actor.password);
         if (secret.isBlank()) {
             throw new IllegalStateException(
@@ -493,7 +566,8 @@ final class BaselinePreparer {
                 + "userId=" + actor.userId.value() + "\n"
                 + "catalog=" + catalog.toAbsolutePath() + "\n"
                 + "writeWarehouseId=" + warehouseId + "\n"
-                + "writeCellId=" + cellId + "\n";
+                + "writeCellId=" + cellId + "\n"
+                + "writeTrack=" + writeTrack + "\n";
         Path file = BaselineCatalog.secretRoot().resolve(planName(actor.actor));
         try {
             Files.createDirectories(BaselineCatalog.requireParent(file));

@@ -79,6 +79,18 @@ public final class LoadRunnerMain {
             BaselinePreparer.prepareReadScalingActors(LoadCredentials.readWithBootstrapAdmin());
             return 0;
         }
+        if (args.length == 1 && "prepare-mixed-scaling-actors".equals(args[0])) {
+            guardTarget();
+            BaselinePreparer.prepareMixedScalingActors(LoadCredentials.readWithBootstrapAdmin());
+            return 0;
+        }
+        if (args.length == 3 && "inspect-mixed-scaling".equals(args[0])) {
+            guardTarget();
+            return MixedScalingInspector.inspect(
+                    LoadCredentials.readDatabaseOnly(),
+                    java.nio.file.Path.of(args[1]),
+                    java.nio.file.Path.of(args[2]));
+        }
         if (args.length == 6 && "baseline-session".equals(args[0])) {
             guardTarget();
             return BaselineSession.run(
@@ -119,6 +131,8 @@ public final class LoadRunnerMain {
                             + " | inspect-production <manifest> <facts>"
                             + " | prepare-baseline <100|500|1000>"
                             + " | prepare-read-scaling-actors"
+                            + " | prepare-mixed-scaling-actors"
+                            + " | inspect-mixed-scaling <catalog> <facts>"
                             + " | baseline-session <plan> <READ|MIXED> <syncDir>"
                             + " <warmupMs> <measureMs>"
                             + " | inspect-baseline <catalog>"

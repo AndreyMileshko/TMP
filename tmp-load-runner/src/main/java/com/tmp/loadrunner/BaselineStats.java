@@ -144,7 +144,46 @@ final class BaselineStats {
                     .append('\n');
             appendLatency(report, prefix, successes(own));
         }
+        appendReadWriteSplit(report, measured, spanMs);
         return report.toString();
+    }
+
+    private static boolean isWriteOperation(String operation) {
+        return "create_order".equals(operation) || "receipt".equals(operation);
+    }
+
+    private static void appendReadWriteSplit(
+            StringBuilder report, List<Sample> measured, long spanMs) {
+        List<Sample> read = new ArrayList<>();
+        List<Sample> write = new ArrayList<>();
+        for (Sample sample : measured) {
+            if (isWriteOperation(sample.operation)) {
+                write.add(sample);
+            } else {
+                read.add(sample);
+            }
+        }
+        report.append("read.calls=").append(read.size()).append('\n');
+        report.append("read.errors=").append(countErrors(read)).append('\n');
+        report.append("read.throughputPerSec=")
+                .append(format(perSecond(read.size(), spanMs)))
+                .append('\n');
+        appendLatency(report, "read", successes(read));
+        report.append("write.calls=").append(write.size()).append('\n');
+        report.append("write.errors=").append(countErrors(write)).append('\n');
+        report.append("write.throughputPerSec=")
+                .append(format(perSecond(write.size(), spanMs)))
+                .append('\n');
+        appendLatency(report, "write", successes(write));
+        int total = measured.size();
+        if (total > 0) {
+            report.append("readShare=")
+                    .append(format((double) read.size() / total))
+                    .append('\n');
+            report.append("writeShare=")
+                    .append(format((double) write.size() / total))
+                    .append('\n');
+        }
     }
 
     static String renderFiles(String[] paths) {

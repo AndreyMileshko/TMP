@@ -92,6 +92,18 @@ class BaselineStatsTest {
     }
 
     @Test
+    void splitsReadAndWriteThroughputForMixedSamples() {
+        String report = BaselineStats.render(List.of(
+                sampleOp("measure", "worklist", true),
+                sampleOp("measure", "create_order", true),
+                sampleOp("measure", "receipt", true)));
+        assertTrue(report.contains("read.throughputPerSec="));
+        assertTrue(report.contains("write.throughputPerSec="));
+        assertTrue(report.contains("readShare=0.3333"));
+        assertTrue(report.contains("writeShare=0.6667"));
+    }
+
+    @Test
     void acceptsUpToFiveActorSampleNamesInMemory() {
         List<String> lines = new ArrayList<>();
         for (String actor : List.of("A", "B", "C", "D", "E")) {
@@ -129,6 +141,13 @@ class BaselineStatsTest {
         String report = BaselineStats.render(samples);
         assertTrue(report.contains("success.p99Ns=99"));
         assertTrue(report.contains("measuredCalls=100"));
+    }
+
+    private static BaselineStats.Sample sampleOp(String phase, String op, boolean success) {
+        return BaselineStats.parse(List.of(
+                "profile=MIXED phase=" + phase + " user=A op=" + op + " wallMs=1000"
+                        + " durationNs=100 success=" + success
+                        + " error=none category=NONE")).get(0);
     }
 
     private static BaselineStats.Sample sample(

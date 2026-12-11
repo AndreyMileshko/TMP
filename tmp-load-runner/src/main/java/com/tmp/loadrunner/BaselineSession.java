@@ -115,6 +115,7 @@ final class BaselineSession {
                     sync,
                     samples,
                     services,
+                    plan,
                     profile,
                     plan.actor,
                     new Limits(startAt, warmupMs, measureMs));
@@ -145,6 +146,7 @@ final class BaselineSession {
             Path sync,
             BufferedWriter samples,
             Services services,
+            Plan plan,
             String profile,
             String actor,
             Limits limits) throws IOException {
@@ -168,7 +170,14 @@ final class BaselineSession {
             String phase = System.currentTimeMillis() >= warmupEnd ? "measure" : "warmup";
             String operation = cycle.get(steps % cycle.size());
             steps++;
-            String prepared = prepareWrite(services, actor, operation);
+            String prepared;
+            try {
+                prepared = prepareWrite(services, plan.writeTrack, actor, operation);
+            } catch (MixedScalingCatalog.MixedScalingCapException ex) {
+                stop = "cap-" + ex.kind();
+                writeAbort(sync, stop);
+                break;
+            }
             Outcome outcome = execute(
                     samples, services, profile, phase, actor, operation, prepared);
             if (!outcome.success && "RESOURCE".equals(outcome.category)) {
@@ -200,9 +209,18 @@ final class BaselineSession {
         return "window".equals(stop) ? 0 : 3;
     }
 
-    private static String prepareWrite(Services services, String actor, String operation) {
+    private static String prepareWrite(
+            Services services, String writeTrack, String actor, String operation) {
         if (!"create_order".equals(operation) && !"receipt".equals(operation)) {
             return "";
+        }
+        if ("LOAD-009".equals(writeTrack)) {
+            if ("create_order".equals(operation)) {
+                int sequence = MixedScalingCatalog.allocateOrderSequence(actor);
+                return MixedScalingCatalog.mixedOrderNumber(actor, sequence);
+            }
+            int sequence = MixedScalingCatalog.allocateReceiptSequence(actor);
+            return MixedScalingCatalog.mixedArticle(actor, sequence);
         }
         int sequence = BaselineCatalog.allocateSequence(actor);
         if ("create_order".equals(operation)) {
@@ -377,7 +395,9 @@ final class BaselineSession {
         if (orderNumber.isBlank()) {
             throw new IllegalStateException("Mixed order number was not prepared");
         }
-        UUID created = BaselineCatalog.importOrder(services.imports, orderNumber);
+        UUID created = services.writeTrack.equals("LOAD-009")
+                ? MixedScalingCatalog.importOrder(services.imports, orderNumber)
+                : BaselineCatalog.importOrder(services.imports, orderNumber);
         if (created == null) {
             throw new EmptyBaselineResult();
         }
@@ -389,7 +409,7 @@ final class BaselineSession {
         }
         UUID material = services.warehouse.receive(new ReceiptCommand(
                 article,
-                "LOAD-007 write",
+                services.writeTrack.equals("LOAD-009") ? "LOAD-009 write" : "LOAD-007 write",
                 BaselineCatalog.COLOR,
                 "",
                 BaselineCatalog.UNIT,
@@ -426,9 +446,11 @@ final class BaselineSession {
         } else if ("B".equals(plan.actor)) {
             expected = catalog.writeWarehouseB();
             cell = catalog.writeCellB();
-        } else if (BaselineCatalog.isScalingActor(plan.actor)) {
+        } else if (BaselineCatalog.isScalingActor(plan.actor) && "LOAD-007".equals(plan.writeTrack)) {
             expected = catalog.readWarehouseId();
             cell = catalog.readCellId();
+        } else if (BaselineCatalog.isScalingActor(plan.actor) && "LOAD-009".equals(plan.writeTrack)) {
+            return;
         } else {
             throw new IllegalStateException("Actor is not allowed in a baseline session");
         }
@@ -524,6 +546,7 @@ final class BaselineSession {
         private final ProductionQueryApi production;
         private final UUID writeWarehouseId;
         private final UUID writeCellId;
+        private final String writeTrack;
         private int orderCursor;
         private int pageCursor;
         private int listCursor;
@@ -541,6 +564,7 @@ final class BaselineSession {
             this.production = context.getBean(ProductionQueryApi.class);
             this.writeWarehouseId = plan.writeWarehouseId;
             this.writeCellId = plan.writeCellId;
+            this.writeTrack = plan.writeTrack;
         }
 
         private static Services from(
@@ -560,6 +584,7 @@ final class BaselineSession {
         private final String catalog;
         private final UUID writeWarehouseId;
         private final UUID writeCellId;
+        private final String writeTrack;
 
         private Plan(
                 String actor,
@@ -568,7 +593,8 @@ final class BaselineSession {
                 UUID userId,
                 String catalog,
                 UUID writeWarehouseId,
-                UUID writeCellId) {
+                UUID writeCellId,
+                String writeTrack) {
             this.actor = actor;
             this.login = login;
             this.password = password;
@@ -576,6 +602,7 @@ final class BaselineSession {
             this.catalog = catalog;
             this.writeWarehouseId = writeWarehouseId;
             this.writeCellId = writeCellId;
+            this.writeTrack = writeTrack == null || writeTrack.isBlank() ? "LOAD-007" : writeTrack;
         }
 
         private static Plan read(Path planPath) {
@@ -589,6 +616,7 @@ final class BaselineSession {
             if (!BaselineCatalog.isSessionActor(actor)) {
                 throw new IllegalStateException("Actor must be A, B, C, D or E");
             }
+            String track = values.getOrDefault("writeTrack", "LOAD-007");
             return new Plan(
                     actor,
                     required(values, "login"),
@@ -596,7 +624,8 @@ final class BaselineSession {
                     UUID.fromString(required(values, "userId")),
                     required(values, "catalog"),
                     UUID.fromString(required(values, "writeWarehouseId")),
-                    UUID.fromString(required(values, "writeCellId")));
+                    UUID.fromString(required(values, "writeCellId")),
+                    track);
         }
 
         private static String required(Map<String, String> values, String key) {
