@@ -44,6 +44,7 @@
         <module>tmp-ui-shell</module>
         <module>tmp-infra-db</module>
         <module>tmp-architecture-tests</module>
+        <module>tmp-load-runner</module>
     </modules>
 
     <dependencyManagement>

@@ -1,0 +1,96 @@
+package com.tmp.loadrunner;
+
+/**
+ * Commands stay on the load-test allowlist. None of them accepts a database URL.
+ */
+public final class LoadRunnerMain {
+
+    private LoadRunnerMain() {
+    }
+
+    /**
+     * Runs one allowlisted command.
+     *
+     * @param args command name and its fixed arguments
+     */
+    public static void main(String[] args) {
+        int code = 1;
+        try {
+            code = execute(args);
+        } catch (RuntimeException | java.sql.SQLException ex) {
+            System.err.println(
+                    "LOAD_RUNNER_FAILED " + ex.getClass().getSimpleName() + ": " + ex.getMessage());
+            code = 1;
+        }
+        System.exit(code);
+    }
+
+    private static int execute(String[] args) throws java.sql.SQLException {
+        if (args.length == 2 && "estimate".equals(args[0])) {
+            System.out.print(LoadCapacityEstimate.report(java.nio.file.Path.of(args[1])));
+            return 0;
+        }
+        if (args.length == 3 && "prepare-concurrency".equals(args[0])) {
+            guardTarget();
+            ConcurrentScenarioPreparer.prepare(
+                    LoadCredentials.readWithBootstrapAdmin(), args[1], args[2]);
+            return 0;
+        }
+        if (args.length == 3 && "prepare-production".equals(args[0])) {
+            guardTarget();
+            ProductionScenarioPreparer.prepare(
+                    LoadCredentials.readWithBootstrapAdmin(), args[1], args[2]);
+            return 0;
+        }
+        if (args.length == 2 && "concurrent-send".equals(args[0])) {
+            guardTarget();
+            return ConcurrentSendSession.run(
+                    LoadCredentials.readWithBootstrapAdmin(), java.nio.file.Path.of(args[1]));
+        }
+        if (args.length == 2 && "concurrent-production".equals(args[0])) {
+            guardTarget();
+            return ConcurrentProductionSession.run(
+                    LoadCredentials.readWithBootstrapAdmin(), java.nio.file.Path.of(args[1]));
+        }
+        if (args.length == 3 && "inspect-concurrency".equals(args[0])) {
+            guardTarget();
+            ConcurrencyVerdict.inspect(
+                    LoadCredentials.readDatabaseOnly(),
+                    java.nio.file.Path.of(args[1]),
+                    java.nio.file.Path.of(args[2]));
+            return 0;
+        }
+        if (args.length == 3 && "inspect-production".equals(args[0])) {
+            guardTarget();
+            ProductionVerdict.inspect(
+                    LoadCredentials.readDatabaseOnly(),
+                    java.nio.file.Path.of(args[1]),
+                    java.nio.file.Path.of(args[2]));
+            return 0;
+        }
+        if (args.length != 1 || (!"migrate".equals(args[0]) && !"smoke".equals(args[0]))) {
+            System.err.println(
+                    "Usage: tmp-load-runner migrate | smoke | estimate <profile.txt>"
+                            + " | prepare-concurrency <A|B> <runId>"
+                            + " | concurrent-send <plan>"
+                            + " | inspect-concurrency <manifest> <facts>"
+                            + " | prepare-production <A|B|C> <runId>"
+                            + " | concurrent-production <plan>"
+                            + " | inspect-production <manifest> <facts>");
+            return 2;
+        }
+        guardTarget();
+        if ("migrate".equals(args[0])) {
+            FlywayLoadMigrator.migrate(LoadCredentials.readDatabaseOnly());
+            return 0;
+        }
+        SmokeSession.run(LoadCredentials.readWithBootstrapAdmin());
+        return 0;
+    }
+
+    private static void guardTarget() {
+        LoadTargetGuard.assertEnvironmentCannotRedirect();
+        LoadTargetGuard.assertDockerTarget();
+        LoadTargetGuard.assertFreeDisk();
+    }
+}
