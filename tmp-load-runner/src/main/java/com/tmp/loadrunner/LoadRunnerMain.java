@@ -68,6 +68,41 @@ public final class LoadRunnerMain {
                     java.nio.file.Path.of(args[2]));
             return 0;
         }
+        if (args.length == 2 && "prepare-baseline".equals(args[0])) {
+            guardTarget();
+            BaselinePreparer.prepare(
+                    LoadCredentials.readWithBootstrapAdmin(), Integer.parseInt(args[1]));
+            return 0;
+        }
+        if (args.length == 6 && "baseline-session".equals(args[0])) {
+            guardTarget();
+            return BaselineSession.run(
+                    LoadCredentials.readWithBootstrapAdmin(),
+                    java.nio.file.Path.of(args[1]),
+                    args[2],
+                    java.nio.file.Path.of(args[3]),
+                    Integer.parseInt(args[4]),
+                    Integer.parseInt(args[5]));
+        }
+        if (args.length == 2 && "inspect-baseline".equals(args[0])) {
+            guardTarget();
+            return BaselineInspector.inspect(
+                    LoadCredentials.readDatabaseOnly(), java.nio.file.Path.of(args[1]));
+        }
+        if (args.length >= 2 && "summarize-baseline".equals(args[0])) {
+            System.out.print(BaselineStats.renderFiles(
+                    java.util.Arrays.copyOfRange(args, 1, args.length)));
+            return 0;
+        }
+        if (args.length == 6 && "five-user-advice".equals(args[0])) {
+            System.out.println(BaselineStats.fiveUserAdvice(
+                    Double.parseDouble(args[1]),
+                    Double.parseDouble(args[2]),
+                    Long.parseLong(args[3]),
+                    Long.parseLong(args[4]),
+                    Boolean.parseBoolean(args[5])));
+            return 0;
+        }
         if (args.length != 1 || (!"migrate".equals(args[0]) && !"smoke".equals(args[0]))) {
             System.err.println(
                     "Usage: tmp-load-runner migrate | smoke | estimate <profile.txt>"
@@ -76,7 +111,12 @@ public final class LoadRunnerMain {
                             + " | inspect-concurrency <manifest> <facts>"
                             + " | prepare-production <A|B|C> <runId>"
                             + " | concurrent-production <plan>"
-                            + " | inspect-production <manifest> <facts>");
+                            + " | inspect-production <manifest> <facts>"
+                            + " | prepare-baseline <100|500|1000>"
+                            + " | baseline-session <plan> <READ|MIXED> <syncDir>"
+                            + " <warmupMs> <measureMs>"
+                            + " | inspect-baseline <catalog>"
+                            + " | summarize-baseline <samples-A> [samples-B]");
             return 2;
         }
         guardTarget();
