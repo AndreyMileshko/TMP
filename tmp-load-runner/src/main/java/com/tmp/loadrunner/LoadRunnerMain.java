@@ -84,6 +84,13 @@ public final class LoadRunnerMain {
             BaselinePreparer.prepareMixedScalingActors(LoadCredentials.readWithBootstrapAdmin());
             return 0;
         }
+        if (args.length == 2 && "prepare-mixed-scaling-actors".equals(args[0])) {
+            guardTarget();
+            BaselinePreparer.prepareMixedScalingActors(
+                    LoadCredentials.readWithBootstrapAdmin(),
+                    MixedScalingCatalog.trackOf(args[1]));
+            return 0;
+        }
         if (args.length == 3 && "inspect-mixed-scaling".equals(args[0])) {
             guardTarget();
             return MixedScalingInspector.inspect(
@@ -91,15 +98,17 @@ public final class LoadRunnerMain {
                     java.nio.file.Path.of(args[1]),
                     java.nio.file.Path.of(args[2]));
         }
-        if (args.length == 6 && "baseline-session".equals(args[0])) {
+        if ((args.length == 6 || args.length == 7) && "baseline-session".equals(args[0])) {
             guardTarget();
+            java.nio.file.Path scope = args.length == 7 ? java.nio.file.Path.of(args[6]) : null;
             return BaselineSession.run(
                     LoadCredentials.readWithBootstrapAdmin(),
                     java.nio.file.Path.of(args[1]),
                     args[2],
                     java.nio.file.Path.of(args[3]),
                     Integer.parseInt(args[4]),
-                    Integer.parseInt(args[5]));
+                    Integer.parseInt(args[5]),
+                    scope);
         }
         if (args.length == 2 && "inspect-baseline".equals(args[0])) {
             guardTarget();
@@ -131,7 +140,7 @@ public final class LoadRunnerMain {
                             + " | inspect-production <manifest> <facts>"
                             + " | prepare-baseline <100|500|1000>"
                             + " | prepare-read-scaling-actors"
-                            + " | prepare-mixed-scaling-actors"
+                            + " | prepare-mixed-scaling-actors [LOAD-009|LOAD-010|LOAD-011]"
                             + " | inspect-mixed-scaling <catalog> <facts>"
                             + " | baseline-session <plan> <READ|MIXED> <syncDir>"
                             + " <warmupMs> <measureMs>"

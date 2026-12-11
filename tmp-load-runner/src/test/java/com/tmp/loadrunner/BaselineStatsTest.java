@@ -112,6 +112,8 @@ class BaselineStatsTest {
         }
         String report = BaselineStats.render(BaselineStats.parse(lines));
         assertTrue(report.contains("user.E."));
+        assertTrue(report.contains("user.A.spanMs="));
+        assertTrue(report.contains("user.A.throughputPerSec="));
         assertTrue(report.contains("measuredCalls=5"));
     }
 

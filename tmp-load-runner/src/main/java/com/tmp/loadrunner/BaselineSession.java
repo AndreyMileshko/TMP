@@ -69,12 +69,25 @@ final class BaselineSession {
             Path syncDir,
             int warmupMs,
             int measureMs) throws SQLException {
-        if (!"READ".equals(profile) && !"MIXED".equals(profile)) {
-            throw new IllegalStateException("Profile must be READ or MIXED");
+        return run(credentials, planPath, profile, syncDir, warmupMs, measureMs, null);
+    }
+
+    static int run(
+            LoadCredentials credentials,
+            Path planPath,
+            String profile,
+            Path syncDir,
+            int warmupMs,
+            int measureMs,
+            Path writeScopePath) throws SQLException {
+        if (!"READ".equals(profile) && !"MIXED".equals(profile) && !"IDLE".equals(profile)) {
+            throw new IllegalStateException("Profile must be READ, MIXED or IDLE");
         }
         if (warmupMs < 10_000 || warmupMs > 20_000 || measureMs < 1_000 || measureMs > 60_000) {
             throw new IllegalStateException("Warmup must be 10-20s and measurement at most 60s");
         }
+        MixedScalingCatalog.WriteScope writeScope =
+                MixedScalingCatalog.readWriteScope(writeScopePath);
         Plan plan = Plan.read(planPath);
         Path sync = BaselineCatalog.requireUnder(
                 BaselineCatalog.reportsRoot(), syncDir, "Sync directory");
@@ -118,7 +131,8 @@ final class BaselineSession {
                     plan,
                     profile,
                     plan.actor,
-                    new Limits(startAt, warmupMs, measureMs));
+                    new Limits(startAt, warmupMs, measureMs),
+                    writeScope);
             System.out.println("SESSION_EXIT=" + code);
             System.out.flush();
             return code;
@@ -149,12 +163,16 @@ final class BaselineSession {
             Plan plan,
             String profile,
             String actor,
-            Limits limits) throws IOException {
+            Limits limits,
+            MixedScalingCatalog.WriteScope writeScope) throws IOException {
         long warmupEnd = limits.startAt + limits.warmupMs;
         long measureEnd = warmupEnd + limits.measureMs;
         if (System.currentTimeMillis() > measureEnd) {
             writeAbort(sync, "late");
             return 3;
+        }
+        if ("IDLE".equals(profile)) {
+            return holdIdle(sync, services, limits, warmupEnd, measureEnd);
         }
         List<String> cycle = "READ".equals(profile) ? READ_CYCLE : MIXED_CYCLE;
         long lastProbe = System.nanoTime();
@@ -172,7 +190,7 @@ final class BaselineSession {
             steps++;
             String prepared;
             try {
-                prepared = prepareWrite(services, plan.writeTrack, actor, operation);
+                prepared = prepareWrite(services, plan.writeTrack, actor, operation, writeScope);
             } catch (MixedScalingCatalog.MixedScalingCapException ex) {
                 stop = "cap-" + ex.kind();
                 writeAbort(sync, stop);
@@ -209,18 +227,57 @@ final class BaselineSession {
         return "window".equals(stop) ? 0 : 3;
     }
 
+    private static int holdIdle(
+            Path sync,
+            Services services,
+            Limits limits,
+            long warmupEnd,
+            long measureEnd) {
+        long lastProbe = System.nanoTime();
+        String stop = "window";
+        while (System.currentTimeMillis() < measureEnd) {
+            if (Files.isRegularFile(sync.resolve("abort"))) {
+                stop = "abort";
+                break;
+            }
+            if (System.nanoTime() - lastProbe > PROBE_NS) {
+                probe(services.context);
+                lastProbe = System.nanoTime();
+            }
+            try {
+                Thread.sleep(250L);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                stop = "abort";
+                break;
+            }
+        }
+        System.out.println("STOP_REASON=" + stop);
+        System.out.println("IDLE_HOLD_MS=" + limits.measureMs);
+        return "window".equals(stop) ? 0 : 3;
+    }
+
     private static String prepareWrite(
-            Services services, String writeTrack, String actor, String operation) {
+            Services services,
+            String writeTrack,
+            String actor,
+            String operation,
+            MixedScalingCatalog.WriteScope writeScope) {
         if (!"create_order".equals(operation) && !"receipt".equals(operation)) {
             return "";
         }
-        if ("LOAD-009".equals(writeTrack)) {
+        if (MixedScalingCatalog.isMixedTrack(writeTrack)) {
+            MixedScalingCatalog.Track track = MixedScalingCatalog.trackOf(writeTrack);
             if ("create_order".equals(operation)) {
-                int sequence = MixedScalingCatalog.allocateOrderSequence(actor);
-                return MixedScalingCatalog.mixedOrderNumber(actor, sequence);
+                int sequence = writeScope == null
+                        ? MixedScalingCatalog.allocateOrderSequence(track, actor)
+                        : MixedScalingCatalog.allocateOrderSequence(track, actor, writeScope);
+                return MixedScalingCatalog.mixedOrderNumber(track, actor, sequence);
             }
-            int sequence = MixedScalingCatalog.allocateReceiptSequence(actor);
-            return MixedScalingCatalog.mixedArticle(actor, sequence);
+            int sequence = writeScope == null
+                    ? MixedScalingCatalog.allocateReceiptSequence(track, actor)
+                    : MixedScalingCatalog.allocateReceiptSequence(track, actor, writeScope);
+            return MixedScalingCatalog.mixedArticle(track, actor, sequence);
         }
         int sequence = BaselineCatalog.allocateSequence(actor);
         if ("create_order".equals(operation)) {
@@ -395,8 +452,11 @@ final class BaselineSession {
         if (orderNumber.isBlank()) {
             throw new IllegalStateException("Mixed order number was not prepared");
         }
-        UUID created = services.writeTrack.equals("LOAD-009")
-                ? MixedScalingCatalog.importOrder(services.imports, orderNumber)
+        UUID created = MixedScalingCatalog.isMixedTrack(services.writeTrack)
+                ? MixedScalingCatalog.importOrder(
+                        MixedScalingCatalog.trackOf(services.writeTrack),
+                        services.imports,
+                        orderNumber)
                 : BaselineCatalog.importOrder(services.imports, orderNumber);
         if (created == null) {
             throw new EmptyBaselineResult();
@@ -409,7 +469,9 @@ final class BaselineSession {
         }
         UUID material = services.warehouse.receive(new ReceiptCommand(
                 article,
-                services.writeTrack.equals("LOAD-009") ? "LOAD-009 write" : "LOAD-007 write",
+                MixedScalingCatalog.isMixedTrack(services.writeTrack)
+                        ? services.writeTrack + " write"
+                        : "LOAD-007 write",
                 BaselineCatalog.COLOR,
                 "",
                 BaselineCatalog.UNIT,
@@ -438,6 +500,20 @@ final class BaselineSession {
     }
 
     private static void assertWarehouse(Plan plan, BaselineCatalog.Loaded catalog) {
+        if (MixedScalingCatalog.isMixedTrack(plan.writeTrack)) {
+            if ("A".equals(plan.actor)) {
+                expectWarehouse(
+                        plan,
+                        catalog.writeWarehouseA(),
+                        catalog.writeCellA());
+            } else if ("B".equals(plan.actor)) {
+                expectWarehouse(
+                        plan,
+                        catalog.writeWarehouseB(),
+                        catalog.writeCellB());
+            }
+            return;
+        }
         UUID expected;
         UUID cell;
         if ("A".equals(plan.actor)) {
@@ -446,15 +522,18 @@ final class BaselineSession {
         } else if ("B".equals(plan.actor)) {
             expected = catalog.writeWarehouseB();
             cell = catalog.writeCellB();
-        } else if (BaselineCatalog.isScalingActor(plan.actor) && "LOAD-007".equals(plan.writeTrack)) {
+        } else if (BaselineCatalog.isScalingActor(plan.actor)) {
             expected = catalog.readWarehouseId();
             cell = catalog.readCellId();
-        } else if (BaselineCatalog.isScalingActor(plan.actor) && "LOAD-009".equals(plan.writeTrack)) {
-            return;
         } else {
             throw new IllegalStateException("Actor is not allowed in a baseline session");
         }
-        if (!expected.equals(plan.writeWarehouseId) || !cell.equals(plan.writeCellId)) {
+        expectWarehouse(plan, expected, cell);
+    }
+
+    private static void expectWarehouse(Plan plan, UUID expectedWarehouse, UUID expectedCell) {
+        if (!expectedWarehouse.equals(plan.writeWarehouseId)
+                || !expectedCell.equals(plan.writeCellId)) {
             throw new IllegalStateException("Actor plan does not match the LOAD-007 catalog");
         }
     }
@@ -606,17 +685,24 @@ final class BaselineSession {
         }
 
         private static Plan read(Path planPath) {
-            Path file = BaselineCatalog.requireUnder(
-                    BaselineCatalog.secretRoot(), planPath, "Actor plan");
+            Path normalized = planPath.toAbsolutePath().normalize();
+            Path file = normalized;
+            if (!normalized.startsWith(BaselineCatalog.secretsRoot())
+                    && !normalized.startsWith(BaselineCatalog.reportsRoot())) {
+                throw new IllegalStateException("Actor plan is outside allowed LOAD directories");
+            }
             if (!Files.isRegularFile(file)) {
                 throw new IllegalStateException("Actor plan is missing");
             }
             Map<String, String> values = ConcurrencyVerdict.readMap(file);
             String actor = required(values, "actor");
             if (!BaselineCatalog.isSessionActor(actor)) {
-                throw new IllegalStateException("Actor must be A, B, C, D or E");
+                throw new IllegalStateException("Actor must be A through T");
             }
             String track = values.getOrDefault("writeTrack", "LOAD-007");
+            if (!"LOAD-007".equals(track) && !MixedScalingCatalog.isMixedTrack(track)) {
+                throw new IllegalStateException("Unsupported writeTrack");
+            }
             return new Plan(
                     actor,
                     required(values, "login"),

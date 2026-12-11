@@ -129,9 +129,13 @@ final class BaselineStats {
         appendCategories(report, measured);
         for (String user : distinctUsers(measured)) {
             List<Sample> own = filterUser(measured, user);
+            long userSpan = spanMillis(own);
             report.append("user.").append(user).append(".calls=").append(own.size()).append('\n');
             report.append("user.").append(user).append(".errors=")
                     .append(countErrors(own)).append('\n');
+            report.append("user.").append(user).append(".spanMs=").append(userSpan).append('\n');
+            report.append("user.").append(user).append(".throughputPerSec=")
+                    .append(format(perSecond(own.size(), userSpan))).append('\n');
             appendLatency(report, "user." + user, successes(own));
         }
         for (String operation : operationNames(measured)) {

@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import com.tmp.order.api.imports.OrderImportBatch;
 import com.tmp.order.api.imports.OrderImportPosition;
@@ -19,59 +20,102 @@ import com.tmp.order.api.imports.OrderImportService;
 import com.tmp.order.api.imports.OrderImportSpecificationLine;
 
 /**
- * LOAD-009 mixed-scaling write identifiers, global caps and sequence files.
+ * Mixed-scaling write identifiers, per-track caps and sequence files.
+ * LOAD-009 and LOAD-010 counters stay in separate report directories.
  */
 final class MixedScalingCatalog {
 
-    static final String CUSTOMER = "LOAD-009";
-    static final String ORDER_PATTERN = "^L9X[ABCDE][0-9]{6}$";
-    static final String ARTICLE_PATTERN = "^L9W[ABCDE][0-9]{6}$";
-    static final int ORDER_CAP = 1_500;
-    static final int RECEIPT_CAP = 1_500;
+    static final String CUSTOMER = Track.LOAD_009.id();
+    static final String ORDER_PATTERN = Track.LOAD_009.orderPattern();
+    static final String ARTICLE_PATTERN = Track.LOAD_009.articlePattern();
+    static final int ORDER_CAP = Track.LOAD_009.orderCap();
+    static final int RECEIPT_CAP = Track.LOAD_009.receiptCap();
     private static final int SEQUENCE_CAP = 1_000_000;
 
     private MixedScalingCatalog() {
     }
 
     static Path reportRoot() {
-        return BaselineCatalog.loadRoot().resolve("reports").resolve("LOAD-009");
+        return Track.LOAD_009.reportRoot();
+    }
+
+    static boolean isMixedTrack(String writeTrack) {
+        return Track.tryParse(writeTrack) != null;
+    }
+
+    static Track trackOf(String writeTrack) {
+        Track track = Track.tryParse(writeTrack);
+        if (track == null) {
+            throw new IllegalArgumentException("Unsupported mixed writeTrack");
+        }
+        return track;
     }
 
     static String mixedOrderNumber(String actor, int sequence) {
+        return mixedOrderNumber(Track.LOAD_009, actor, sequence);
+    }
+
+    static String mixedOrderNumber(Track track, String actor, int sequence) {
         BaselineCatalog.isSessionActor(actor);
         requireSequence(sequence);
-        return "L9X" + actor + String.format(Locale.ROOT, "%06d", sequence);
+        return track.orderPrefix() + actor + String.format(Locale.ROOT, "%06d", sequence);
     }
 
     static String mixedArticle(String actor, int sequence) {
+        return mixedArticle(Track.LOAD_009, actor, sequence);
+    }
+
+    static String mixedArticle(Track track, String actor, int sequence) {
         BaselineCatalog.isSessionActor(actor);
         requireSequence(sequence);
-        return "L9W" + actor + String.format(Locale.ROOT, "%06d", sequence);
+        return track.articlePrefix() + actor + String.format(Locale.ROOT, "%06d", sequence);
     }
 
     static int allocateOrderSequence(String actor) {
-        return allocate(actor, "order", ORDER_CAP);
+        return allocateOrderSequence(Track.LOAD_009, actor);
+    }
+
+    static int allocateOrderSequence(Track track, String actor) {
+        return allocate(track, actor, "order", track.orderCap(), null);
+    }
+
+    static int allocateOrderSequence(Track track, String actor, WriteScope scope) {
+        int cap = scope == null ? track.orderCap() : scope.orderCap();
+        return allocate(track, actor, "order", cap, scope);
     }
 
     static int allocateReceiptSequence(String actor) {
-        return allocate(actor, "receipt", RECEIPT_CAP);
+        return allocateReceiptSequence(Track.LOAD_009, actor);
+    }
+
+    static int allocateReceiptSequence(Track track, String actor) {
+        return allocate(track, actor, "receipt", track.receiptCap(), null);
+    }
+
+    static int allocateReceiptSequence(Track track, String actor, WriteScope scope) {
+        int cap = scope == null ? track.receiptCap() : scope.receiptCap();
+        return allocate(track, actor, "receipt", cap, scope);
     }
 
     static UUID importOrder(OrderImportService imports, String orderNumber) {
+        return importOrder(Track.LOAD_009, imports, orderNumber);
+    }
+
+    static UUID importOrder(Track track, OrderImportService imports, String orderNumber) {
         OrderImportPreview preview = imports.preview(OrderImportBatch.of(
                 "MANUAL",
-                orderNumber + ".load009",
+                orderNumber + track.importSuffix(),
                 "checksum-" + orderNumber,
                 orderNumber,
                 BaselineCatalog.ORDER_DATE,
                 null,
-                CUSTOMER,
+                track.id(),
                 List.of(OrderImportPosition.of(
                         "1",
-                        "L9-ITEM",
-                        "LOAD-009 item",
+                        track.itemCode(),
+                        track.id() + " item",
                         BaselineCatalog.POSITIONS,
-                        specificationLines()))));
+                        specificationLines(track)))));
         if (!preview.canConfirm()) {
             throw new IllegalStateException(
                     "Order import preview cannot be confirmed for " + orderNumber);
@@ -80,7 +124,11 @@ final class MixedScalingCatalog {
     }
 
     static int readGlobalCount(String kind) {
-        Path file = reportRoot().resolve("global-" + kind + "-count.txt");
+        return readGlobalCount(Track.LOAD_009, kind);
+    }
+
+    static int readGlobalCount(Track track, String kind) {
+        Path file = track.reportRoot().resolve("global-" + kind + "-count.txt");
         if (!Files.isRegularFile(file)) {
             return 0;
         }
@@ -91,15 +139,23 @@ final class MixedScalingCatalog {
         }
     }
 
-    private static int allocate(String actor, String kind, int cap) {
+    private static int allocate(Track track, String actor, String kind, int cap, WriteScope scope) {
         if (!BaselineCatalog.isSessionActor(actor)) {
-            throw new IllegalArgumentException("Actor must be A, B, C, D or E");
+            throw new IllegalArgumentException("Actor must be A through T");
         }
-        Path root = reportRoot();
-        Path global = root.resolve("global-" + kind + "-count.txt");
-        Path perActor = root.resolve("seq-" + kind + "-" + actor + ".txt");
+        Path counterRoot = scope == null || scope.counterRoot() == null
+                ? track.reportRoot()
+                : scope.counterRoot();
+        Path sequenceRoot = scope == null || scope.sequenceRoot() == null
+                ? counterRoot
+                : scope.sequenceRoot();
+        Path global = counterRoot.resolve("global-" + kind + "-count.txt");
+        Path perActor = sequenceRoot.resolve("seq-" + kind + "-" + actor + ".txt");
         try {
             Files.createDirectories(BaselineCatalog.requireParent(global));
+            if (scope != null && scope.budgetRoot() != null) {
+                bumpBudget(scope.budgetRoot(), kind, scope.budgetCap(kind));
+            }
             try (FileChannel globalChannel = FileChannel.open(
                     global,
                     StandardOpenOption.CREATE,
@@ -134,11 +190,85 @@ final class MixedScalingCatalog {
         }
     }
 
-    private static List<OrderImportSpecificationLine> specificationLines() {
+    private static void bumpBudget(Path budgetRoot, String kind, int budgetCap) throws IOException {
+        Path budget = budgetRoot.resolve("global-" + kind + "-count.txt");
+        Files.createDirectories(BaselineCatalog.requireParent(budget));
+        try (FileChannel channel = FileChannel.open(
+                budget,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.READ,
+                StandardOpenOption.WRITE);
+                FileLock lock = channel.lock()) {
+            int current = readSequence(channel);
+            if (current >= budgetCap) {
+                throw new MixedScalingCapException(kind, budgetCap);
+            }
+            writeSequence(channel, current + 1);
+        }
+    }
+
+    static WriteScope readWriteScope(Path scopeFile) {
+        if (scopeFile == null || !Files.isRegularFile(scopeFile)) {
+            return null;
+        }
+        Path file = BaselineCatalog.requireUnder(
+                BaselineCatalog.reportsRoot(), scopeFile, "Write scope");
+        Map<String, String> values = ConcurrencyVerdict.readMap(file);
+        return writeScope(
+                Path.of(required(values, "counterRoot")),
+                Path.of(required(values, "sequenceRoot")),
+                Path.of(required(values, "budgetRoot")),
+                Integer.parseInt(required(values, "scopeOrderCap")),
+                Integer.parseInt(required(values, "scopeReceiptCap")),
+                Integer.parseInt(required(values, "budgetOrderCap")),
+                Integer.parseInt(required(values, "budgetReceiptCap")));
+    }
+
+    private static String required(Map<String, String> values, String key) {
+        String value = values.get(key);
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException("Write scope is missing " + key);
+        }
+        return value.trim();
+    }
+
+    static WriteScope writeScope(
+            Path counterRoot,
+            Path sequenceRoot,
+            Path budgetRoot,
+            int scopeOrderCap,
+            int scopeReceiptCap,
+            int budgetOrderCap,
+            int budgetReceiptCap) {
+        return new WriteScope(
+                counterRoot,
+                sequenceRoot,
+                budgetRoot,
+                scopeOrderCap,
+                scopeReceiptCap,
+                budgetOrderCap,
+                budgetReceiptCap);
+    }
+
+    record WriteScope(
+            Path counterRoot,
+            Path sequenceRoot,
+            Path budgetRoot,
+            int orderCap,
+            int receiptCap,
+            int budgetOrderCap,
+            int budgetReceiptCap) {
+
+        int budgetCap(String kind) {
+            return "receipt".equals(kind) ? budgetReceiptCap : budgetOrderCap;
+        }
+    }
+
+    private static List<OrderImportSpecificationLine> specificationLines(Track track) {
         return List.of(
-                line("L9READA", "LOAD-009 material A"),
-                line("L9READB", "LOAD-009 material B"),
-                line("L9READC", "LOAD-009 material C"));
+                line(track.specCode("A"), track.id() + " material A"),
+                line(track.specCode("B"), track.id() + " material B"),
+                line(track.specCode("C"), track.id() + " material C"));
     }
 
     private static OrderImportSpecificationLine line(String code, String name) {
@@ -179,6 +309,138 @@ final class MixedScalingCatalog {
     private static void requireSequence(int sequence) {
         if (sequence < 1 || sequence > SEQUENCE_CAP) {
             throw new IllegalArgumentException("Write sequence is out of range");
+        }
+    }
+
+    enum Track {
+        LOAD_009("LOAD-009", "L9X", "L9W", "L9", "l9", 1_500, 1_500),
+        LOAD_010("LOAD-010", "L10X", "L10W", "L10", "l10", 3_000, 3_000),
+        LOAD_011(
+                "LOAD-011",
+                "L11X",
+                "L11W",
+                "L11",
+                "l11",
+                8_000,
+                8_000,
+                "[A-T]");
+
+        private final String actorClass;
+
+        private final String id;
+        private final String orderPrefix;
+        private final String articlePrefix;
+        private final String token;
+        private final String factPrefix;
+        private final int orderCap;
+        private final int receiptCap;
+
+        Track(
+                String id,
+                String orderPrefix,
+                String articlePrefix,
+                String token,
+                String factPrefix,
+                int orderCap,
+                int receiptCap) {
+            this(id, orderPrefix, articlePrefix, token, factPrefix, orderCap, receiptCap, "[ABCDE]");
+        }
+
+        Track(
+                String id,
+                String orderPrefix,
+                String articlePrefix,
+                String token,
+                String factPrefix,
+                int orderCap,
+                int receiptCap,
+                String actorClass) {
+            this.id = id;
+            this.orderPrefix = orderPrefix;
+            this.articlePrefix = articlePrefix;
+            this.token = token;
+            this.factPrefix = factPrefix;
+            this.orderCap = orderCap;
+            this.receiptCap = receiptCap;
+            this.actorClass = actorClass;
+        }
+
+        static Track tryParse(String writeTrack) {
+            if ("LOAD-009".equals(writeTrack)) {
+                return LOAD_009;
+            }
+            if ("LOAD-010".equals(writeTrack)) {
+                return LOAD_010;
+            }
+            if ("LOAD-011".equals(writeTrack)) {
+                return LOAD_011;
+            }
+            return null;
+        }
+
+        String id() {
+            return id;
+        }
+
+        String orderPrefix() {
+            return orderPrefix;
+        }
+
+        String articlePrefix() {
+            return articlePrefix;
+        }
+
+        String factPrefix() {
+            return factPrefix;
+        }
+
+        int orderCap() {
+            return orderCap;
+        }
+
+        int receiptCap() {
+            return receiptCap;
+        }
+
+        String orderPattern() {
+            return "^" + orderPrefix + actorClass + "[0-9]{6}$";
+        }
+
+        String articlePattern() {
+            return "^" + articlePrefix + actorClass + "[0-9]{6}$";
+        }
+
+        String itemCode() {
+            return token + "-ITEM";
+        }
+
+        String specCode(String suffix) {
+            return token + "READ" + suffix;
+        }
+
+        String importSuffix() {
+            if (this == LOAD_009) {
+                return ".load009";
+            }
+            if (this == LOAD_010) {
+                return ".load010";
+            }
+            return ".load011";
+        }
+
+        Path reportRoot() {
+            return BaselineCatalog.loadRoot().resolve("reports").resolve(id);
+        }
+
+        Path secretRoot() {
+            if (this == LOAD_009) {
+                return BaselineCatalog.secretRoot();
+            }
+            return BaselineCatalog.secretsRoot().resolve(id);
+        }
+
+        int maxActors() {
+            return "[A-T]".equals(actorClass) ? 20 : 5;
         }
     }
 

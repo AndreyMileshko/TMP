@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -85,15 +86,34 @@ final class BaselineCatalog {
     }
 
     static Path secretRoot() {
-        return loadRoot().resolve("secrets").resolve("LOAD-007");
+        return secretsRoot().resolve("LOAD-007");
     }
+
+    static Path secretsRoot() {
+        return loadRoot().resolve("secrets");
+    }
+
+    private static final String SESSION_ACTOR_LETTERS = "ABCDEFGHIJKLMNOPQRST";
 
     static boolean isScalingActor(String actor) {
         return "C".equals(actor) || "D".equals(actor) || "E".equals(actor);
     }
 
     static boolean isSessionActor(String actor) {
-        return "A".equals(actor) || "B".equals(actor) || isScalingActor(actor);
+        return actor != null
+                && actor.length() == 1
+                && SESSION_ACTOR_LETTERS.indexOf(actor.charAt(0)) >= 0;
+    }
+
+    static List<String> sessionActorsUpTo(int count) {
+        if (count < 1 || count > SESSION_ACTOR_LETTERS.length()) {
+            throw new IllegalArgumentException("Session actor count is out of range");
+        }
+        List<String> actors = new ArrayList<>(count);
+        for (int index = 0; index < count; index++) {
+            actors.add(String.valueOf(SESSION_ACTOR_LETTERS.charAt(index)));
+        }
+        return List.copyOf(actors);
     }
 
     static boolean isAllowedReportPath(Path file) {
