@@ -23,6 +23,7 @@ import com.tmp.production.application.port.WarehouseAvailabilityQueryPort.Wareho
 import com.tmp.production.domain.ProductionFoundation;
 import com.tmp.production.domain.ProductionItemState;
 import com.tmp.production.domain.ProductionQuantity;
+import com.tmp.production.domain.ProductionQuantityMode;
 import com.tmp.production.domain.ProductionStatus;
 import com.tmp.production.domain.ReleaseProductsException;
 import com.tmp.production.domain.SourceOrderId;
@@ -31,6 +32,7 @@ import com.tmp.production.domain.SpecificationId;
 import com.tmp.production.domain.repository.ProductionItemStateRepository;
 import com.tmp.production.persistence.JdbcProductionCancellationRepository;
 import com.tmp.production.persistence.JdbcProductionHistoryRepository;
+import com.tmp.production.persistence.JdbcOrderQuantityModeRepository;
 import com.tmp.production.persistence.JdbcProductionItemStateRepository;
 import com.tmp.production.persistence.JdbcProductionReleaseRepository;
 import com.tmp.security.api.AuthorizationService;
@@ -417,6 +419,7 @@ class ReleaseCancelOverlapPostgresIT {
                 new ProductionDestinationWarehouse(PROD),
                 releaseDocumentService,
                 orderId -> java.util.Optional.of("26106082"),
+                new JdbcOrderQuantityModeRepository(jdbc, CLOCK),
                 txManager,
                 CLOCK);
     }
@@ -447,6 +450,8 @@ class ReleaseCancelOverlapPostgresIT {
                         ProductionFoundation.freeze(orderId, itemId, specId, T0),
                         ProductionQuantity.positive(10),
                         T0));
+        new JdbcOrderQuantityModeRepository(jdbc, CLOCK)
+                .save(orderId, ProductionQuantityMode.FLEXIBLE, 0L);
         specificationQuery.byIdSpec =
                 Optional.of(
                         new ResolvedSpecification(

@@ -1218,6 +1218,12 @@ class MaterialRequirementServiceTest {
         }
 
         @Override
+        public OrderQuantityModeSetting lockForRelease(SourceOrderId sourceOrderId) {
+            return findBySourceOrderId(sourceOrderId)
+                    .orElseGet(() -> OrderQuantityModeSetting.defaultFor(sourceOrderId));
+        }
+
+        @Override
         public Map<SourceOrderId, OrderQuantityModeSetting> findBySourceOrderIds(
                 Collection<SourceOrderId> sourceOrderIds) {
             Map<SourceOrderId, OrderQuantityModeSetting> result = new LinkedHashMap<>();

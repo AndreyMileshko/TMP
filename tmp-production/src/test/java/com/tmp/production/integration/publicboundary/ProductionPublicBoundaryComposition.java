@@ -229,6 +229,7 @@ final class ProductionPublicBoundaryComposition {
                         destination,
                         releaseDocumentService,
                         new DefaultCustomerOrderNumberQueryAdapter(orderQueryService),
+                        new JdbcOrderQuantityModeRepository(jdbc, clock),
                         txManager,
                         clock);
         ProductionCancellationDocumentService cancellationDocumentService =

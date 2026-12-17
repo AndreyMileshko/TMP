@@ -15,6 +15,14 @@ public interface OrderQuantityModeRepository {
     Optional<OrderQuantityModeSetting> findBySourceOrderId(SourceOrderId sourceOrderId);
 
     /**
+     * Mode observed by product release. Holds a transaction-scoped advisory lock for {@code
+     * sourceOrderId} until the caller's transaction ends, so a concurrent {@link #save} cannot
+     * commit a different mode while release validation and stock consumption are in progress.
+     * A missing row is {@link OrderQuantityModeSetting#defaultFor} and is not inserted.
+     */
+    OrderQuantityModeSetting lockForRelease(SourceOrderId sourceOrderId);
+
+    /**
      * Batch load stored modes. Missing ids are omitted (caller applies default STANDARD /
      * version 0).
      */

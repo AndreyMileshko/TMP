@@ -1922,6 +1922,39 @@ Read-only аудит COL-000 (HEAD `d29a4fcdc9299758fecfb4dbc3bcee9aaedfeaa1`) �
 
 ---
 
+# ADR-040
+
+## Название
+
+Режимы выпуска STANDARD / FLEXIBLE и отказ от автоматической отмены складской потребности.
+
+### Статус
+
+Accepted (DB-ARCH-004, 2026-12-17)
+
+### Контекст
+
+DB-ARCH-003 зафиксировал F-02: описание `ProductionQuantityMode.STANDARD` требовало выпуска всего активного остатка, а `ReleaseProductsService` режим не проверял. F-01 (отмена производства не закрывает warehouse demand) вынесен на решение PO.
+
+### Решение
+
+1. При выпуске изделий сервер проверяет режим заказа внутри транзакции выпуска, после блокировки `production_item_states` и до складского списания. Нет строки режима — STANDARD. STANDARD: количество выпуска каждой включённой позиции равно её текущему `active_production_quantity`. FLEXIBLE: любое положительное количество не выше этого остатка. Один документ выпуска относится к одному заказу и может содержать несколько позиций; правило применяется к каждой позиции. Повтор строки одной позиции по-прежнему запрещён.
+2. Смена режима не меняет выпущенные количества, производственные состояния и историю и не создаёт ревизию. Режим, уже захваченный выпуском (`pg_advisory_xact_lock` на заказ вместе с чтением строки режима), не меняется до конца этой транзакции. Отсутствующая строка не создаётся выпуском.
+3. Отмена производства не отменяет складские потребности и не сторнирует движения. Черновик потребности или перемещения пользователь удаляет сам. Отправленные материалы возвращаются штатным механизмом склада. Принятые материалы остаются на производственном складе либо перемещаются пользователем. Уже списанные при выпуске материалы автоматически не возвращаются. `ProductionCancellationProcessor` не вызывает Warehouse API.
+
+### Последствия
+
+- Частичный выпуск остатка в STANDARD отклоняется до списания и проведения документа.
+- F-01 — принятое поведение, не дефект.
+- Схема PostgreSQL и права смены режима не меняются.
+
+### Связанные документы
+
+- Production-Specification.md (правило 17)
+- DB-ARCH-003, DB-ARCH-004
+
+---
+
 # 5. Матрица соответствия спецификациям
 
 Данный раздел показывает, в какой спецификации подробно раскрывается каждое архитектурное решение.
@@ -1967,6 +2000,7 @@ Read-only аудит COL-000 (HEAD `d29a4fcdc9299758fecfb4dbc3bcee9aaedfeaa1`) �
 | ADR-037 | Warehouse-Specification.md, Production-Specification.md, TMP-UI-Standard.md |
 | ADR-038 | Warehouse-Specification.md, Production-Specification.md |
 | ADR-039 | TMP-Reference-Data-Colors-Specification.md (TMP-SPEC-015), Order-Management-Specification.md, Warehouse-Specification.md |
+| ADR-040 | Production-Specification.md |
 
 > **Architecture Rule**  
 > Настоящий документ фиксирует только архитектурные решения. Подробная реализация и бизнес-логика описываются в соответствующих спецификациях.
@@ -2043,6 +2077,7 @@ Read-only аудит COL-000 (HEAD `d29a4fcdc9299758fecfb4dbc3bcee9aaedfeaa1`) �
 | 1.22 | ADR-038 amendment B3-MA-FIX1: MaterialReference human fields on Transfer read model; Demand/Transfer order composition; «Создать перемещение» UX wording; no migration. |
 | 1.23 | ADR-038 amendment: optional resupply waiver after full Transfer receipt reject — checkbox default CHECKED; link-attributed `linked_quantity` waiver ledger; `remaining = required − received − waived`; derived `RESUPPLY_WAIVED`; reject-TX atomic; return separate; no Production coverage / no new permission. |
 | 1.24 | ADR-039 (COL-005): Reference Data Capability `reference` / `tmp-reference-data` / схема `reference`; цвета, соответствия СО7 и общесистемный переключатель принадлежат Reference Data; изменение справочных данных через авторизованные application-сервисы без новых типов документов; нет зависимости OM → Reference Data; сопоставление после разбора STXT и до OM preview; глобальные соответствия — отдельной TX после успешного confirm; итоговый цвет — immutable строка; без ретроспективы; уточнение ADR-032 §4 / ADR-038 п.6 без пересмотра. |
+| 1.25 | ADR-040: выпуск соблюдает STANDARD (весь активный остаток позиции) и FLEXIBLE (1..остаток) внутри транзакции выпуска; отсутствие строки режима — STANDARD. Отмена производства не сторнирует склад (принятое решение F-01). |
 
 ---
 

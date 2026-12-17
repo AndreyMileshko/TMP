@@ -48,12 +48,14 @@ import com.tmp.production.domain.CancellationItemAction;
 import com.tmp.production.domain.ProductionFoundation;
 import com.tmp.production.domain.ProductionItemState;
 import com.tmp.production.domain.ProductionQuantity;
+import com.tmp.production.domain.ProductionQuantityMode;
 import com.tmp.production.domain.ProductionStatus;
 import com.tmp.production.domain.SourceOrderId;
 import com.tmp.production.domain.SourceOrderItemId;
 import com.tmp.production.domain.SpecificationId;
 import com.tmp.production.persistence.JdbcProductionCancellationRepository;
 import com.tmp.production.persistence.JdbcProductionHistoryRepository;
+import com.tmp.production.persistence.JdbcOrderQuantityModeRepository;
 import com.tmp.production.persistence.JdbcProductionItemStateRepository;
 import com.tmp.production.persistence.JdbcProductionReleaseRepository;
 import com.tmp.production.testsupport.CollectingAfterCommitEventPublisher;
@@ -521,6 +523,7 @@ class ProductionDomainEventsPostgresIT {
                 new ProductionDestinationWarehouse(PROD),
                 documentService,
                 orderId -> java.util.Optional.of("26106082"),
+                new JdbcOrderQuantityModeRepository(jdbc, CLOCK),
                 txManager,
                 CLOCK);
     }
@@ -571,6 +574,8 @@ class ProductionDomainEventsPostgresIT {
                         ProductionFoundation.freeze(orderId, itemId, specId, T0),
                         ProductionQuantity.positive(orderedQuantity),
                         T0));
+        new JdbcOrderQuantityModeRepository(jdbc, CLOCK)
+                .save(orderId, ProductionQuantityMode.FLEXIBLE, 0L);
         specificationQuery.byIdSpec =
                 Optional.of(
                         new ResolvedSpecification(
@@ -627,6 +632,8 @@ class ProductionDomainEventsPostgresIT {
                                 orderId, inProductionItemId, inProductionSpecId, T0),
                         ProductionQuantity.positive(8),
                         T0));
+        new JdbcOrderQuantityModeRepository(jdbc, CLOCK)
+                .save(orderId, ProductionQuantityMode.FLEXIBLE, 0L);
 
         configureSpecification(releasedSpecId, releasedItemId, "MAT-R");
         stockPositions.create(

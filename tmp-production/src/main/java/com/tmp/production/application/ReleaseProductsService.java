@@ -22,10 +22,12 @@ import com.tmp.production.domain.OrderProductionViewCalculator;
 import com.tmp.production.domain.OrderProductionViewCalculator.Context;
 import com.tmp.production.domain.OrderProductionViewStatus;
 import com.tmp.production.domain.ProductionItemState;
+import com.tmp.production.domain.ProductionQuantityMode;
 import com.tmp.production.domain.ProductionStatus;
 import com.tmp.production.domain.ReleaseProductsException;
 import com.tmp.production.domain.SourceOrderId;
 import com.tmp.production.domain.SourceOrderItemId;
+import com.tmp.production.domain.repository.OrderQuantityModeRepository;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import com.tmp.warehouse.api.WarehouseApi.ConsumptionCommand;
 import com.tmp.warehouse.api.WarehouseApi.ConsumptionOrigin;
@@ -72,6 +74,7 @@ public final class ReleaseProductsService {
     private final ProductionReleaseDocumentService releaseDocumentService;
     private final CustomerOrderNumberQueryPort customerOrderNumberQuery;
     private final ProductionOrderStateLockService stateLockService;
+    private final OrderQuantityModeRepository quantityModeRepository;
     private final ReleaseMaterialPlanBuilder planBuilder;
     private final OrderProductionViewCalculator viewCalculator;
     private final TransactionTemplate transactionTemplate;
@@ -86,6 +89,7 @@ public final class ReleaseProductsService {
             ProductionDestinationWarehouse destinationWarehouse,
             ProductionReleaseDocumentService releaseDocumentService,
             CustomerOrderNumberQueryPort customerOrderNumberQuery,
+            OrderQuantityModeRepository quantityModeRepository,
             PlatformTransactionManager transactionManager,
             Clock clock) {
         this(
@@ -97,6 +101,7 @@ public final class ReleaseProductsService {
                 releaseDocumentService,
                 customerOrderNumberQuery,
                 new ProductionOrderStateLockService(orderViewService),
+                quantityModeRepository,
                 new ReleaseMaterialPlanBuilder(),
                 new OrderProductionViewCalculator(),
                 transactionManager,
@@ -112,6 +117,7 @@ public final class ReleaseProductsService {
             ProductionReleaseDocumentService releaseDocumentService,
             CustomerOrderNumberQueryPort customerOrderNumberQuery,
             ProductionOrderStateLockService stateLockService,
+            OrderQuantityModeRepository quantityModeRepository,
             ReleaseMaterialPlanBuilder planBuilder,
             OrderProductionViewCalculator viewCalculator,
             PlatformTransactionManager transactionManager,
@@ -129,6 +135,8 @@ public final class ReleaseProductsService {
         this.customerOrderNumberQuery =
                 Objects.requireNonNull(customerOrderNumberQuery, "customerOrderNumberQuery");
         this.stateLockService = Objects.requireNonNull(stateLockService, "stateLockService");
+        this.quantityModeRepository =
+                Objects.requireNonNull(quantityModeRepository, "quantityModeRepository");
         this.planBuilder = Objects.requireNonNull(planBuilder, "planBuilder");
         this.viewCalculator = Objects.requireNonNull(viewCalculator, "viewCalculator");
         this.transactionTemplate =
@@ -147,7 +155,7 @@ public final class ReleaseProductsService {
         List<ProductionItemState> states = stateLockService.readAllItemStates(sourceOrderId);
         requireInProduction(sourceOrderId, states);
         rejectDuplicateItems(command.itemReleases());
-        PlanSnapshot snapshot = computePlanSnapshot(command.itemReleases(), states);
+        PlanSnapshot snapshot = computePlanSnapshot(command.itemReleases(), states, null);
         List<MaterialResult> defaultActuals =
                 snapshot.plannedLines().stream()
                         .map(
@@ -180,12 +188,16 @@ public final class ReleaseProductsService {
                                     stateLockService.lockAllItemStates(sourceOrderId);
                             requireInProduction(sourceOrderId, lockedStates);
                             rejectDuplicateItems(command.itemReleases());
+                            ProductionQuantityMode quantityMode =
+                                    quantityModeRepository
+                                            .lockForRelease(sourceOrderId)
+                                            .quantityMode();
                             Map<UUID, StorageCellView> productionCells =
                                     indexActiveProductionCells(
                                             destinationWarehouse.productionWarehouseId());
                             PreparedRelease prepared =
                                     prepareConfirmRelease(
-                                            command, lockedStates, productionCells);
+                                            command, lockedStates, productionCells, quantityMode);
                             return executeRelease(command, prepared);
                         });
         if (result == null) {
@@ -251,8 +263,10 @@ public final class ReleaseProductsService {
     private PreparedRelease prepareConfirmRelease(
             ReleaseProductsCommand command,
             List<ProductionItemState> lockedStates,
-            Map<UUID, StorageCellView> productionCells) {
-        PlanSnapshot snapshot = computePlanSnapshot(command.itemReleases(), lockedStates);
+            Map<UUID, StorageCellView> productionCells,
+            ProductionQuantityMode quantityMode) {
+        PlanSnapshot snapshot =
+                computePlanSnapshot(command.itemReleases(), lockedStates, quantityMode);
         Map<String, PlannedMaterialLine> plannedByKey = indexPlannedLines(snapshot.plannedLines());
         Map<String, MaterialActualUsage> actualByKey = indexActualUsages(command, plannedByKey);
 
@@ -387,7 +401,9 @@ public final class ReleaseProductsService {
     }
 
     private PlanSnapshot computePlanSnapshot(
-            List<ItemRelease> itemReleases, List<ProductionItemState> states) {
+            List<ItemRelease> itemReleases,
+            List<ProductionItemState> states,
+            ProductionQuantityMode quantityMode) {
         List<MaterialReferenceEntry> materialCatalog =
                 warehouseAvailabilityQuery.listMaterialReferences();
         Map<SourceOrderItemId, ProductionItemState> stateByItem = indexStatesByItem(states);
@@ -399,7 +415,8 @@ public final class ReleaseProductsService {
         for (ItemRelease itemRelease : itemReleases) {
             SourceOrderItemId itemId = SourceOrderItemId.of(itemRelease.sourceOrderItemId());
             ProductionItemState state =
-                    requireReleasableItem(stateByItem, itemId, itemRelease.releaseQuantity());
+                    requireReleasableItem(
+                            stateByItem, itemId, itemRelease.releaseQuantity(), quantityMode);
             List<ResolvedMaterialLine> specLines = foundationQuery.materialLines(state);
             List<PlannedMaterialLine> itemPlans =
                     planBuilder.buildPlannedLines(
@@ -449,7 +466,8 @@ public final class ReleaseProductsService {
     private ProductionItemState requireReleasableItem(
             Map<SourceOrderItemId, ProductionItemState> stateByItem,
             SourceOrderItemId itemId,
-            long releaseQuantity) {
+            long releaseQuantity,
+            ProductionQuantityMode quantityMode) {
         ProductionItemState state = stateByItem.get(itemId);
         if (state == null) {
             throw new ReleaseProductsException(
@@ -460,10 +478,20 @@ public final class ReleaseProductsService {
             throw new ReleaseProductsException(
                     "Release rejected for item status " + state.status() + ": " + itemId.value());
         }
-        if (state.activeProductionQuantity().value().longValueExact() < releaseQuantity) {
+        long active = state.activeProductionQuantity().value().longValueExact();
+        if (active < releaseQuantity) {
             throw new ReleaseProductsException(
                     "Release quantity exceeds active production quantity for item "
                             + itemId.value());
+        }
+        if (quantityMode == ProductionQuantityMode.STANDARD && releaseQuantity != active) {
+            throw new ReleaseProductsException(
+                    "STANDARD quantity mode requires releasing the full active remainder for item "
+                            + itemId.value()
+                            + ": active="
+                            + active
+                            + ", requested="
+                            + releaseQuantity);
         }
         try {
             foundationQuery.materialLines(state);

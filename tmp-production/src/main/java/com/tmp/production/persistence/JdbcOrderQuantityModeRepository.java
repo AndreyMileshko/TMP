@@ -46,6 +46,25 @@ public final class JdbcOrderQuantityModeRepository implements OrderQuantityModeR
     }
 
     @Override
+    public OrderQuantityModeSetting lockForRelease(SourceOrderId sourceOrderId) {
+        Objects.requireNonNull(sourceOrderId, "sourceOrderId");
+        lockOrder(sourceOrderId);
+        return findBySourceOrderId(sourceOrderId)
+                .orElseGet(() -> OrderQuantityModeSetting.defaultFor(sourceOrderId));
+    }
+
+    private void lockOrder(SourceOrderId sourceOrderId) {
+        jdbcTemplate.query(
+                "SELECT pg_advisory_xact_lock(?)",
+                rs -> {},
+                advisoryKey(sourceOrderId));
+    }
+
+    private static long advisoryKey(SourceOrderId sourceOrderId) {
+        return sourceOrderId.value().getMostSignificantBits();
+    }
+
+    @Override
     public Map<SourceOrderId, OrderQuantityModeSetting> findBySourceOrderIds(
             Collection<SourceOrderId> sourceOrderIds) {
         Objects.requireNonNull(sourceOrderIds, "sourceOrderIds");
@@ -99,23 +118,28 @@ public final class JdbcOrderQuantityModeRepository implements OrderQuantityModeR
                 expectedVersion == 0L
                         ? jdbcTemplate.update(
                                 """
+                                WITH lock AS (SELECT pg_advisory_xact_lock(?))
                                 INSERT INTO production.order_quantity_modes (
                                     source_order_id, quantity_mode, version, created_at, updated_at)
-                                VALUES (?, ?, 1, ?, ?)
+                                SELECT ?, ?, 1, ?, ?
+                                FROM lock
                                 ON CONFLICT (source_order_id) DO NOTHING
                                 """,
+                                advisoryKey(sourceOrderId),
                                 sourceOrderId.value(),
                                 quantityMode.name(),
                                 now,
                                 now)
                         : jdbcTemplate.update(
                                 """
+                                WITH lock AS (SELECT pg_advisory_xact_lock(?))
                                 UPDATE production.order_quantity_modes
                                 SET quantity_mode = ?,
                                     version = version + 1,
                                     updated_at = ?
                                 WHERE source_order_id = ? AND version = ?
                                 """,
+                                advisoryKey(sourceOrderId),
                                 quantityMode.name(),
                                 now,
                                 sourceOrderId.value(),

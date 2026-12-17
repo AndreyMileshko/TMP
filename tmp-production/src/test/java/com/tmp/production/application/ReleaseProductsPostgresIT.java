@@ -35,11 +35,13 @@ import com.tmp.production.application.port.WarehouseAvailabilityQueryPort.Wareho
 import com.tmp.production.domain.ProductionFoundation;
 import com.tmp.production.domain.ProductionItemState;
 import com.tmp.production.domain.ProductionQuantity;
+import com.tmp.production.domain.ProductionQuantityMode;
 import com.tmp.production.domain.ProductionStatus;
 import com.tmp.production.domain.SourceOrderId;
 import com.tmp.production.domain.SourceOrderItemId;
 import com.tmp.production.domain.SpecificationId;
 import com.tmp.production.persistence.JdbcProductionHistoryRepository;
+import com.tmp.production.persistence.JdbcOrderQuantityModeRepository;
 import com.tmp.production.persistence.JdbcProductionItemStateRepository;
 import com.tmp.production.persistence.JdbcProductionReleaseRepository;
 import com.tmp.security.api.AuthorizationService;
@@ -371,6 +373,39 @@ class ReleaseProductsPostgresIT {
     }
 
     @Test
+    void standardPartialReleaseDoesNotChangeStock() {
+        ReleaseScenario scenario = prepareScenario(bd(20));
+        jdbc.update(
+                "DELETE FROM production.order_quantity_modes WHERE source_order_id = ?",
+                scenario.orderId().value());
+        BigDecimal stockBefore = availableProductionStock(scenario.material());
+
+        ReleaseProductsException ex =
+                assertThrows(
+                        ReleaseProductsException.class,
+                        () ->
+                                newService(warehouseApi, releaseDocumentService)
+                                        .releaseProducts(
+                                                releaseCommand(
+                                                        scenario,
+                                                        3,
+                                                        bd("5.100000"),
+                                                        List.of(
+                                                                new CellAllocation(
+                                                                        PROD_CELL, bd("5.100000"))))));
+
+        assertTrue(ex.getMessage().contains("STANDARD"));
+        assertEquals(0, availableProductionStock(scenario.material()).compareTo(stockBefore));
+        assertEquals(
+                ProductionStatus.IN_PRODUCTION,
+                itemRepository
+                        .findByIdentity(
+                                scenario.orderId(), scenario.itemId(), scenario.specId())
+                        .orElseThrow()
+                        .status());
+    }
+
+    @Test
     void concurrentOverReleaseOnlyOneSucceeds() throws Exception {
         ReleaseScenario scenario = prepareScenarioWithQuantity(bd(200), 5);
         ReleaseProductsService service = newService(warehouseApi, releaseDocumentService);
@@ -679,6 +714,7 @@ class ReleaseProductsPostgresIT {
                 new ProductionDestinationWarehouse(PROD),
                 documentService,
                 orderId -> Optional.of("26106082"),
+                new JdbcOrderQuantityModeRepository(jdbc, CLOCK),
                 txManager,
                 CLOCK);
     }
@@ -698,6 +734,8 @@ class ReleaseProductsPostgresIT {
                         ProductionFoundation.freeze(orderId, itemId, specId, T0),
                         ProductionQuantity.positive(orderedQuantity),
                         T0));
+        new JdbcOrderQuantityModeRepository(jdbc, CLOCK)
+                .save(orderId, ProductionQuantityMode.FLEXIBLE, 0L);
         specificationQuery.byIdSpec =
                 Optional.of(
                         new ResolvedSpecification(

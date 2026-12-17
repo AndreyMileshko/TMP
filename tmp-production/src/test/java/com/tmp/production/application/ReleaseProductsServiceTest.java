@@ -28,7 +28,10 @@ import com.tmp.production.application.port.WarehouseAvailabilityQueryPort.Materi
 import com.tmp.production.application.port.WarehouseAvailabilityQueryPort.WarehouseCatalogEntry;
 import com.tmp.production.domain.ProductionFoundation;
 import com.tmp.production.domain.ProductionItemState;
+import com.tmp.production.domain.OrderQuantityModeSetting;
 import com.tmp.production.domain.ProductionQuantity;
+import com.tmp.production.domain.ProductionQuantityMode;
+import com.tmp.production.domain.repository.OrderQuantityModeRepository;
 import com.tmp.production.domain.ProductionRelease;
 import com.tmp.production.domain.ProductionReleaseImmutableException;
 import com.tmp.production.domain.ProductionStatus;
@@ -90,6 +93,7 @@ class ReleaseProductsServiceTest {
     private StubWarehouseQueryApi warehouseQueries;
     private InMemoryReleaseRepository releaseRepository;
     private ReleaseProductsService service;
+    private InMemoryQuantityModeRepository quantityModes;
 
     @BeforeEach
     void setUp() {
@@ -107,6 +111,7 @@ class ReleaseProductsServiceTest {
                         new StorageCellView(PROD_CELL, PROD, "P-01", true),
                         new StorageCellView(PROD_CELL_B, PROD, "P-02", true));
         releaseRepository = new InMemoryReleaseRepository();
+        quantityModes = new InMemoryQuantityModeRepository();
         InMemoryProductionHistoryRepository historyRepository =
                 new InMemoryProductionHistoryRepository();
         ProductionHistoryService historyService =
@@ -129,6 +134,7 @@ class ReleaseProductsServiceTest {
                         new ProductionDestinationWarehouse(PROD),
                         releaseDocumentService,
                         orderId -> java.util.Optional.of("26106082"),
+                        quantityModes,
                         new PassthroughTransactionManager(),
                         Clock.fixed(T0, ZoneOffset.UTC));
     }
@@ -157,12 +163,148 @@ class ReleaseProductsServiceTest {
     }
 
     @Test
+    void missingModeRejectsPartialReleaseWithoutConsumption() {
+        SourceOrderId orderId = SourceOrderId.generate();
+        SourceOrderItemId itemId = SourceOrderItemId.generate();
+        SpecificationId specId = SpecificationId.generate();
+        UUID materialId = UUID.randomUUID();
+        launchItem(orderId, itemId, specId, 10);
+        bindFrozenSpec(specId, itemId, bd("1"), materialId, "MAT-STD");
+        warehouseQueries.setStock(materialId, PROD, PROD_CELL, bd(100));
+
+        ReleaseProductsException ex =
+                assertThrows(
+                        ReleaseProductsException.class,
+                        () -> service.releaseProducts(standardCommand(orderId, itemId, 4, materialId, bd(4))));
+
+        assertTrue(ex.getMessage().contains("STANDARD"));
+        assertEquals(0, warehouseCommands.consumeCalls.size());
+        assertEquals(0L, state(orderId, itemId, specId).releasedQuantity().value().longValueExact());
+    }
+
+    @Test
+    void explicitStandardRejectsPartialRelease() {
+        SourceOrderId orderId = SourceOrderId.generate();
+        SourceOrderItemId itemId = SourceOrderItemId.generate();
+        SpecificationId specId = SpecificationId.generate();
+        UUID materialId = UUID.randomUUID();
+        launchItem(orderId, itemId, specId, 10);
+        quantityModes.save(orderId, ProductionQuantityMode.STANDARD, 0L);
+        bindFrozenSpec(specId, itemId, bd("1"), materialId, "MAT-STD");
+
+        ReleaseProductsException ex =
+                assertThrows(
+                        ReleaseProductsException.class,
+                        () -> service.releaseProducts(standardCommand(orderId, itemId, 9, materialId, bd(9))));
+        assertTrue(ex.getMessage().contains("STANDARD"));
+        assertEquals(0, warehouseCommands.consumeCalls.size());
+    }
+
+    @Test
+    void standardReleasesFullActiveRemainder() {
+        SourceOrderId orderId = SourceOrderId.generate();
+        SourceOrderItemId itemId = SourceOrderItemId.generate();
+        SpecificationId specId = SpecificationId.generate();
+        UUID materialId = UUID.randomUUID();
+        launchItem(orderId, itemId, specId, 10);
+        bindFrozenSpec(specId, itemId, bd("1"), materialId, "MAT-STD");
+        warehouseQueries.setStock(materialId, PROD, PROD_CELL, bd(100));
+
+        service.releaseProducts(standardCommand(orderId, itemId, 10, materialId, bd(10)));
+
+        assertEquals(10L, state(orderId, itemId, specId).releasedQuantity().value().longValueExact());
+        assertEquals(ProductionStatus.RELEASED, state(orderId, itemId, specId).status());
+    }
+
+    @Test
+    void switchToStandardAfterFlexiblePartialRequiresFullRemainder() {
+        SourceOrderId orderId = SourceOrderId.generate();
+        SourceOrderItemId itemId = SourceOrderItemId.generate();
+        SpecificationId specId = SpecificationId.generate();
+        UUID materialId = UUID.randomUUID();
+        launchItem(orderId, itemId, specId, 10);
+        bindFrozenSpec(specId, itemId, bd("1"), materialId, "MAT-SW");
+        warehouseQueries.setStock(materialId, PROD, PROD_CELL, bd(100));
+
+        service.releaseProducts(releaseCommand(orderId, itemId, 6, materialId, bd(6)));
+        assertEquals(6L, state(orderId, itemId, specId).releasedQuantity().value().longValueExact());
+
+        OrderQuantityModeSetting flexible = quantityModes.lockForRelease(orderId);
+        quantityModes.save(orderId, ProductionQuantityMode.STANDARD, flexible.version());
+        assertEquals(6L, state(orderId, itemId, specId).releasedQuantity().value().longValueExact());
+
+        assertThrows(
+                ReleaseProductsException.class,
+                () -> service.releaseProducts(standardCommand(orderId, itemId, 2, materialId, bd(2))));
+        assertEquals(6L, state(orderId, itemId, specId).releasedQuantity().value().longValueExact());
+
+        service.releaseProducts(standardCommand(orderId, itemId, 4, materialId, bd(4)));
+        assertEquals(10L, state(orderId, itemId, specId).releasedQuantity().value().longValueExact());
+    }
+
+    @Test
+    void flexibleAllowsPartialThenRemainderAndRejectsOverRelease() {
+        SourceOrderId orderId = SourceOrderId.generate();
+        SourceOrderItemId itemId = SourceOrderItemId.generate();
+        SpecificationId specId = SpecificationId.generate();
+        UUID materialId = UUID.randomUUID();
+        launchItem(orderId, itemId, specId, 10);
+        bindFrozenSpec(specId, itemId, bd("1"), materialId, "MAT-FLX");
+        warehouseQueries.setStock(materialId, PROD, PROD_CELL, bd(100));
+
+        service.releaseProducts(releaseCommand(orderId, itemId, 3, materialId, bd(3)));
+        service.releaseProducts(releaseCommand(orderId, itemId, 4, materialId, bd(4)));
+        assertThrows(
+                ReleaseProductsException.class,
+                () -> service.releaseProducts(releaseCommand(orderId, itemId, 4, materialId, bd(4))));
+        service.releaseProducts(releaseCommand(orderId, itemId, 3, materialId, bd(3)));
+        assertEquals(10L, state(orderId, itemId, specId).releasedQuantity().value().longValueExact());
+    }
+
+    @Test
+    void standardAppliesToEachItemInOneDocument() {
+        SourceOrderId orderId = SourceOrderId.generate();
+        SourceOrderItemId item1 = SourceOrderItemId.generate();
+        SourceOrderItemId item2 = SourceOrderItemId.generate();
+        SpecificationId spec1 = SpecificationId.generate();
+        SpecificationId spec2 = SpecificationId.generate();
+        UUID materialId = UUID.randomUUID();
+        launchItem(orderId, item1, spec1, 10);
+        launchItem(orderId, item2, spec2, 10);
+        specificationQuery.byIdSpecs =
+                Map.of(
+                        spec1,
+                        spec(spec1, item1, List.of(materialLine("MAT-M", bd(1)))),
+                        spec2,
+                        spec(spec2, item2, List.of(materialLine("MAT-M", bd(1)))));
+        warehouseAvailabilityQuery.materialReferences = List.of(reference(materialId, "MAT-M"));
+        warehouseQueries.setStock(materialId, PROD, PROD_CELL, bd(100));
+
+        assertThrows(
+                ReleaseProductsException.class,
+                () ->
+                        service.releaseProducts(
+                                new ReleaseProductsCommand(
+                                        orderId.value(),
+                                        List.of(
+                                                new ItemRelease(item1.value(), 10),
+                                                new ItemRelease(item2.value(), 4)),
+                                        List.of(
+                                                new MaterialActualUsage(item1.value(), materialId, bd(10), List.of()),
+                                                new MaterialActualUsage(item2.value(), materialId, bd(4), List.of())))));
+        assertEquals(0, warehouseCommands.consumeCalls.size());
+        assertEquals(0L, state(orderId, item1, spec1).releasedQuantity().value().longValueExact());
+        assertEquals(0L, state(orderId, item2, spec2).releasedQuantity().value().longValueExact());
+    }
+
+    @Test
     void confirmRecalculatesPlanAfterConcurrentStateChange() {
         SourceOrderId orderId = SourceOrderId.generate();
         SourceOrderItemId itemId = SourceOrderItemId.generate();
         SpecificationId specId = SpecificationId.generate();
         UUID materialId = UUID.randomUUID();
         launchItem(orderId, itemId, specId, 10);
+        useFlexible(orderId);
         bindFrozenSpec(specId, itemId, bd("1.7"), materialId, "MAT-RECALC");
         warehouseQueries.setStock(materialId, PROD, PROD_CELL, bd(100));
 
@@ -439,6 +581,7 @@ class ReleaseProductsServiceTest {
         SpecificationId specId = SpecificationId.generate();
         UUID materialId = UUID.randomUUID();
         launchItem(orderId, itemId, specId, 10);
+        useFlexible(orderId);
         bindFrozenSpec(specId, itemId, bd("1.7"), materialId, "MAT-ZERO");
 
         ReleaseProductsResult result =
@@ -466,6 +609,7 @@ class ReleaseProductsServiceTest {
         UUID materialId = UUID.randomUUID();
         UUID extraMaterialId = UUID.randomUUID();
         launchItem(orderId, itemId, specId, 10);
+        useFlexible(orderId);
         bindFrozenSpec(specId, itemId, bd("1.7"), materialId, "MAT-PLAN");
         warehouseAvailabilityQuery.materialReferences =
                 List.of(
@@ -505,6 +649,7 @@ class ReleaseProductsServiceTest {
         SpecificationId specId = SpecificationId.generate();
         UUID materialId = UUID.randomUUID();
         launchItem(orderId, itemId, specId, 10);
+        useFlexible(orderId);
         bindFrozenSpec(specId, itemId, bd("1.7"), materialId, "MAT-DUP");
 
         assertThrows(
@@ -663,6 +808,7 @@ class ReleaseProductsServiceTest {
         UUID materialId = UUID.randomUUID();
         launchItem(orderId, item1, spec1, 10);
         launchItem(orderId, item2, spec2, 10);
+        useFlexible(orderId);
         specificationQuery.byIdSpecs =
                 Map.of(
                         spec1,
@@ -705,6 +851,7 @@ class ReleaseProductsServiceTest {
         SpecificationId spec2 = SpecificationId.generate();
         UUID materialId = UUID.randomUUID();
         launchItem(orderId, item1, spec1, 5);
+        useFlexible(orderId);
         launchItem(orderId, item2, spec2, 5);
         specificationQuery.byIdSpecs =
                 Map.of(
@@ -821,7 +968,27 @@ class ReleaseProductsServiceTest {
         warehouseAvailabilityQuery.materialReferences = List.of(reference(materialId, materialCode));
     }
 
-    private static ReleaseProductsCommand releaseCommand(
+    private ReleaseProductsCommand standardCommand(
+            SourceOrderId orderId,
+            SourceOrderItemId itemId,
+            long releaseQuantity,
+            UUID materialId,
+            BigDecimal actual) {
+        return new ReleaseProductsCommand(
+                orderId.value(),
+                List.of(new ItemRelease(itemId.value(), releaseQuantity)),
+                List.of(new MaterialActualUsage(itemId.value(), materialId, actual, List.of())));
+    }
+
+    private void useFlexible(SourceOrderId orderId) {
+        OrderQuantityModeSetting current =
+                quantityModes.lockForRelease(orderId);
+        if (current.quantityMode() != ProductionQuantityMode.FLEXIBLE) {
+            quantityModes.save(orderId, ProductionQuantityMode.FLEXIBLE, current.version());
+        }
+    }
+
+    private ReleaseProductsCommand releaseCommand(
             SourceOrderId orderId,
             SourceOrderItemId itemId,
             long releaseQuantity,
@@ -830,13 +997,14 @@ class ReleaseProductsServiceTest {
         return releaseCommand(orderId, itemId, releaseQuantity, materialId, actual, List.of());
     }
 
-    private static ReleaseProductsCommand releaseCommand(
+    private ReleaseProductsCommand releaseCommand(
             SourceOrderId orderId,
             SourceOrderItemId itemId,
             long releaseQuantity,
             UUID materialId,
             BigDecimal actual,
             List<CellAllocation> allocations) {
+        useFlexible(orderId);
         return new ReleaseProductsCommand(
                 orderId.value(),
                 List.of(new ItemRelease(itemId.value(), releaseQuantity)),
@@ -1380,5 +1548,49 @@ class ReleaseProductsServiceTest {
         @Override
         public void rollback(org.springframework.transaction.TransactionStatus status)
                 throws TransactionException {}
+    }
+
+    private static final class InMemoryQuantityModeRepository implements OrderQuantityModeRepository {
+        private final Map<SourceOrderId, OrderQuantityModeSetting> store = new ConcurrentHashMap<>();
+
+        @Override
+        public Optional<OrderQuantityModeSetting> findBySourceOrderId(SourceOrderId sourceOrderId) {
+            return Optional.ofNullable(store.get(sourceOrderId));
+        }
+
+        @Override
+        public OrderQuantityModeSetting lockForRelease(SourceOrderId sourceOrderId) {
+            return findBySourceOrderId(sourceOrderId)
+                    .orElseGet(() -> OrderQuantityModeSetting.defaultFor(sourceOrderId));
+        }
+
+        @Override
+        public Map<SourceOrderId, OrderQuantityModeSetting> findBySourceOrderIds(
+                java.util.Collection<SourceOrderId> sourceOrderIds) {
+            Map<SourceOrderId, OrderQuantityModeSetting> result = new java.util.LinkedHashMap<>();
+            for (SourceOrderId id : sourceOrderIds) {
+                OrderQuantityModeSetting setting = store.get(id);
+                if (setting != null) {
+                    result.put(id, setting);
+                }
+            }
+            return Map.copyOf(result);
+        }
+
+        @Override
+        public OrderQuantityModeSetting save(
+                SourceOrderId sourceOrderId,
+                ProductionQuantityMode quantityMode,
+                long expectedVersion) {
+            OrderQuantityModeSetting existing = store.get(sourceOrderId);
+            long currentVersion = existing == null ? 0L : existing.version();
+            if (currentVersion != expectedVersion) {
+                throw new IllegalStateException("stale quantity mode version");
+            }
+            OrderQuantityModeSetting saved =
+                    new OrderQuantityModeSetting(sourceOrderId, quantityMode, expectedVersion + 1);
+            store.put(sourceOrderId, saved);
+            return saved;
+        }
     }
 }

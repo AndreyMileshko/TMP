@@ -347,6 +347,7 @@ public class ProductionAutoConfiguration {
             DocumentEngine documentEngine,
             ProductionReleaseRepository releaseRepository,
             CustomerOrderNumberQueryPort customerOrderNumberQueryPort,
+            OrderQuantityModeRepository orderQuantityModeRepository,
             PlatformTransactionManager transactionManager,
             Clock clock) {
         ProductionReleaseDocumentService releaseDocumentService =
@@ -360,6 +361,7 @@ public class ProductionAutoConfiguration {
                 destinationWarehouse,
                 releaseDocumentService,
                 customerOrderNumberQueryPort,
+                orderQuantityModeRepository,
                 transactionManager,
                 clock);
     }
