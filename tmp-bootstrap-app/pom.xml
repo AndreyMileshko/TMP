@@ -193,6 +193,35 @@
                     </plugin>
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <executions>
+                            <execution>
+                                <id>copy-jpackage-launchers</id>
+                                <phase>pre-integration-test</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <copy todir="${project.basedir}/../dist/jpackage/TMP" overwrite="true" failonerror="true">
+                                            <fileset dir="${project.basedir}/../scripts/deployment/jpackage-overlay">
+                                                <include name="Start-TMP.cmd"/>
+                                                <include name="Start-TMP-Host.ps1"/>
+                                            </fileset>
+                                        </copy>
+                                        <delete file="${project.basedir}/../dist/jpackage/TMP/Setup-TMP-Remote-Test.ps1" quiet="true" failonerror="false"/>
+                                        <delete file="${project.basedir}/../dist/jpackage/TMP/Start-TMP-Remote-Test.cmd" quiet="true" failonerror="false"/>
+                                        <delete file="${project.basedir}/../dist/jpackage/TMP/Start-TMP-Remote-Test.ps1" quiet="true" failonerror="false"/>
+                                        <delete file="${project.basedir}/../dist/jpackage/TMP/Start-TMP-Pilot.cmd" quiet="true" failonerror="false"/>
+                                        <delete file="${project.basedir}/../dist/jpackage/TMP/Start-TMP-Test.cmd" quiet="true" failonerror="false"/>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <configuration>
                             <includes>
