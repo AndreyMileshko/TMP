@@ -9860,3 +9860,102 @@ Per Production Spec §127–134 and OM Spec v1.10: specifications addressed by `
 
 - `mvn verify` — BUILD SUCCESS (all modules).
 
+---
+
+## STAGE-3.5.16 — 1C Supplier Order XLSX Parser (Warehouse Receipt)
+
+**Date:** 2026-12-21
+**Status:** **CLOSED**
+
+### Summary
+
+- Standalone parser in `tmp-ui-shell` for 1C «Заказ поставщику» XLSX (Apache POI); maps rows to `SupplierOrderXlsxImportLine` without Warehouse API, UI or DB access.
+- Column detection by headers («Артикул», «Товары (работы, услуги)», «Количество») and merged-cell span for quantity/unit; no hardcoded column letters.
+- Name/color split from trailing parenthesized suffix; `UnitOfMeasure.requireCode` and `DecimalQuantityParser.parsePositive`; Russian `IllegalArgumentException` messages with Excel row numbers.
+
+### Files
+
+- `pom.xml` — `poi.version` 5.3.0 + `dependencyManagement` `poi-ooxml`
+- `tmp-ui-shell/pom.xml` — `poi-ooxml`
+- `OneCSupplierOrderXlsxParser.java`, `SupplierOrderXlsxImportLine.java`
+- `OneCSupplierOrderXlsxParserTest.java`, `onec-supplier-order-fixture.xlsx` (synthetic)
+
+### Verification
+
+- `mvn -pl :tmp-ui-shell -Dtest=OneCSupplierOrderXlsxParserTest test` — PASS (10 tests)
+- `git diff --check` — PASS (after WORK-QUEUE whitespace cleanup)
+
+### Product acceptance (closure)
+
+- PO принимает **STAGE-3.5.16** (2026-12-21) как часть сквозного импорта вместе с **STAGE-3.5.17** (GUI **PASS**).
+
+### Git
+
+- Branch `master`, HEAD `f63b08663d9587c669d30d82549b864df2f661be` (uncommitted working tree). No commit / no push.
+
+---
+
+## STAGE-3.5.17 — Receipt Dialog Excel Import (Warehouse Receipt)
+
+**Date:** 2026-12-21
+**Status:** **CLOSED** — automated DONE + **ручная GUI-приёмка PO PASS** (2026-12-21)
+
+### Summary
+
+- Secondary button **«Импорт из Excel»** next to **«Добавить строку»** in `WarehouseReceiptDialogSupport`; `FileChooser` filter `*.xlsx`; test hook `setExcelFileChooserOpenerForTest`.
+- Full-file parse via `OneCSupplierOrderXlsxParser` before any table mutation; placeholder row replaced when alone and empty; otherwise append; warehouse/cell left unset; `requireSubmission` / `executeReceipt` unchanged (import only from dialog support).
+
+### Files
+
+- `WarehouseReceiptDialogSupport.java` — UI button, import pipeline, `ReceiptDialogRow.isInitialPlaceholder()`
+- `WarehouseReceiptDialogSupportTest.java` — import mapping, append, errors, cancel, validation
+
+### Verification
+
+- `mvn -pl :tmp-ui-shell -Dtest=WarehouseReceiptDialogSupportTest,OneCSupplierOrderXlsxParserTest test` — PASS (16 + 14 tests)
+- `git diff --check` — PASS
+- Packaging: `mvn -pl :tmp-bootstrap-app -am install -DskipTests` PASS; `pre-integration-test -Ppackage` blocked by existing `dist/jpackage/TMP` after `copy-jpackage-launchers` ordering — **manual `jpackage` + overlay** refreshed `dist/jpackage/TMP/TMP.exe` (453632 bytes)
+- Pilot launch `scripts/pilot/run-tmp-pilot.ps1` — PID started; Flyway disabled; DB `tmp_pilot` @ `localhost:55432`
+
+### Product acceptance
+
+- PO **PASS** по полному ручному GUI-чеклисту (2026-12-21): кнопка «Импорт из Excel», импорт/append, ошибки и отмена FileChooser, редактирование, валидация склад/ячейка.
+
+### Follow-up (not started)
+
+- (none — **PKG-JPACKAGE-001** DONE 2026-12-21)
+
+### Git
+
+- Branch `master`, HEAD `f63b08663d9587c669d30d82549b864df2f661be` (uncommitted). No commit / no push.
+
+---
+
+## PKG-JPACKAGE-001 — `-Ppackage` jpackage lifecycle ordering
+
+**Date:** 2026-12-21
+**Status:** **DONE**
+
+### Summary
+
+- Устранён дефект: при двух объявлениях `maven-antrun-plugin` в profile `package` Maven выполнял `copy-jpackage-launchers` **до** `jpackage-app-image`, создавая `dist/jpackage/TMP` и ломая повторную сборку.
+- Один `maven-antrun-plugin`: `clean-jpackage-output` (@ `package`) + атомарный `jpackage-app-image` (@ `pre-integration-test`: очистка `dist/jpackage` → staging fat JAR → `jpackage` → overlay лаунчеров → prune legacy scripts).
+- Удалён `taskkill` из prepare (автозавершение TMP не используется).
+- Удалён `exec-maven-plugin` для jpackage (порядок шагов в одном ant-target).
+
+### Files
+
+- `tmp-bootstrap-app/pom.xml` (profile `package` only)
+
+### Verification
+
+- `mvn -pl :tmp-bootstrap-app -am install -DskipTests` — PASS
+- `mvn -pl :tmp-bootstrap-app pre-integration-test -Ppackage -DskipTests` — PASS (run 1 + run 2 при существующем `dist/jpackage/TMP`)
+- `git diff --check` (pom) — PASS
+- `dist/jpackage/TMP/TMP.exe` 453632 bytes; overlay `Start-TMP.cmd` / `Start-TMP-Host.ps1`; `app/` fat JAR ~47.6 MB; `runtime/` present
+- Pilot: `Start-TMP.cmd` → Hikari sessions к `tmp_pilot` @ `localhost:55432` (11 connections `tmp_pilot_app`); TMP оставлен запущенным PO
+
+### Git
+
+- Branch `master`, HEAD `f63b08663d9587c669d30d82549b864df2f661be` (uncommitted). No commit / no push.
+

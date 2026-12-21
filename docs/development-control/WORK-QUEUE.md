@@ -13278,3 +13278,241 @@ git diff --check
 **GUI:** да. **DB:** только тестовые данные приёмки в подготовленной БД.
 
 **COL-060B (DONE):** Final Review Gate **PASS** 2026-11-30. `mvn clean verify` **BUILD SUCCESS** — 13/13 reactor, **3342** tests, 0 failures, 0 errors, 2 skipped, ~35:26; ArchUnit **144/144**; Checkstyle 0; SpotBugs 0; `PlatformCoreIntegrationIT` PASS. Packaging: `mvn -pl :tmp-bootstrap-app -am pre-integration-test -Ppackage -DskipTests` **SUCCESS**; `TMP.exe` SHA-256 `AFF58A34EAF0E0246EF9F4C3D716CA3EC7D1AC0C78150A78C5DC98186C1805B7`; bootstrap fat JAR SHA-256 `102675497EC69558173054A541F4748F5BB644C94A6E246C54D93A4284FDC043`; 10 TMP modules in `BOOT-INF/lib`. Packaged runtime: `scripts/pilot/run-tmp-pilot.ps1` **SUCCESS** (`tmp_pilot`, Flyway disabled, profile `package`). **COL-AC-24 PASS** (GUI + DB): orders `9900419906`, `9900419924`; immutable specs after global mapping change (`COL041B_TEST_PAIR_01` v1); pilot orders **2**, mappings **246/246/0**, Matching **ON v11**. **COL-AC matrix:** **30 PASS / 3 PARTIAL / 0 PENDING** (PARTIAL: 01, 02, 33). **COL track:** **19/19 DONE**. **Следующая задача (вне COL):** **UI-NAV-001 PLANNED**. См. `VERIFICATION-LOG` / `IMPLEMENTATION-LOG` 2026-11-30.
+
+---
+
+# Stage 3.5.16–3.5.17 — Warehouse Receipt: 1C Supplier Order XLSX Import
+
+**Track:** Stage 3.5 Warehouse (post-3.5.15 UX extension)
+**Scope authorized:** product owner (2026-12-21) — parser + JavaFX integration only
+**Execution:** **STAGE-3.5.16 CLOSED** (2026-12-21); **STAGE-3.5.17 CLOSED** (2026-12-21; automated verify PASS; **ручная GUI-приёмка PO PASS**); follow-up **PKG-JPACKAGE-001 PLANNED** (packaging only; не блокирует приёмку 3.5.16–3.5.17)
+**Read-only audit:** Warehouse Receipt supplier-order XLSX (2026-12-21)
+**Git registration baseline:** `f63b08663d9587c669d30d82549b864df2f661be`
+
+## STAGE-3.5.16 — 1C Supplier Order XLSX Parser (Warehouse Receipt)
+
+**Status:** CLOSED
+**Stage:** 3.5.16
+**Depends on:** none (read-only audit complete)
+**Module:** `tmp-ui-shell` (+ version pin in root `pom.xml` при необходимости)
+
+### Goal
+
+Чистый UI-слойный парсер `.xlsx` «Заказ поставщику» 1С для заполнения строк поступления: артикул, наименование, цвет, количество, ЕИ; размер всегда пустой; без цен/сумм/итогов; без каталога цветов и без вызовов Warehouse API.
+
+### Required documents
+
+- `Warehouse-Specification.md` (§ material identity, цвет — точная строка после trim);
+- `TMP-UI-Standard.md` (кнопки/диалоги — для согласованности сообщений об ошибках парсера);
+- `STAGE-3.5-WAREHOUSE.md` (сохранение Receipt foundation);
+- read-only audit 2026-12-21 (колонки F/N/CR/CX образца ЦБ-5802).
+
+### Required code context
+
+- `com.tmp.warehouse.domain.UnitOfMeasure`;
+- `WarehouseReceiptDialogSupport.ReceiptLineSubmission` (полевой контракт submit);
+- `DecimalQuantityParser` / `DecimalUiFormat` (согласование количества с UI).
+
+### Allowed code scope
+
+- `pom.xml` — только `poi.version` + `dependencyManagement` для `org.apache.poi:poi-ooxml`;
+- `tmp-ui-shell/pom.xml` — зависимость `poi-ooxml`;
+- **новые** `tmp-ui-shell/src/main/java/com/tmp/ui/shell/screen/warehouse/OneCSupplierOrderXlsxParser.java` (имя допускается уточнить при реализации);
+- **новые** `tmp-ui-shell/src/main/java/com/tmp/ui/shell/screen/warehouse/SupplierOrderXlsxImportLine.java` (record/DTO строки парсера);
+- **новые** тесты `tmp-ui-shell/src/test/java/com/tmp/ui/shell/screen/warehouse/OneCSupplierOrderXlsxParserTest.java`;
+- **новый** минимальный fixture `tmp-ui-shell/src/test/resources/warehouse/onec-supplier-order-fixture.xlsx` (структура как ЦБ-5802, без сетевых путей).
+
+### Forbidden
+
+- любые изменения `tmp-warehouse/**`, `WarehouseApi`, домена, Flyway, публичных контрактов;
+- Reference Data / `ColorImportResolution` / каталог цветов;
+- автоматический submit поступления;
+- `WarehouseReceiptDialogSupport` / FXML / контроллеры (задача B);
+- полный reactor / packaging в рамках задачи A.
+
+### Implementation requirements
+
+- Поддержка **только** согласованного формата 1С «Заказ поставщику» (лист 1, шапка таблицы с «Артикул» / «Товары (работы, услуги)» / «Количество», данные ниже шапки).
+- Определение колонок по заголовкам и merged-cell metadata (`xl/worksheets` + `xl/mergeCells`), не по жёстким индексам без проверки заголовка.
+- Поля: article ← «Артикул»; name ← наименование **без** финального фрагмента в круглых скобках; color ← текст **последних** круглых скобок в наименовании (после trim); size ← `""`; quantity; unit ← `UnitOfMeasure.requireCode` / resolveCanonical.
+- Для суффикса `(Без цвета)` цвет = литерал **`Без цвета`** (как STXT/Warehouse), **не** пустая строка.
+- Игнорировать цену, сумму, шапку докуента, пустые строки.
+- Ошибки файла — понятные `IllegalArgumentException` / отдельный тип parse-result с русским текстом (без JavaFX).
+
+### Acceptance criteria
+
+- [x] Fixture (и при необходимости копия структуры ЦБ-5802) парсится в ≥1 строку с ожидаемыми article/name/color/qty/unit.
+- [x] Пример: `… (RAL9005)` → color `RAL9005`; `… (Без цвета)` → color `Без цвета`; size всегда `""`.
+- [x] Единицы `шт`, `м` → канонические `шт.`, `м.`; неподдерживаемая ЕИ — ошибка парсера.
+- [x] Цены/суммы/итоги не попадают в результат.
+- [x] Нет зависимостей от Reference Data; нет изменений вне Allowed scope.
+- [x] `OneCSupplierOrderXlsxParserTest` PASS.
+
+### Required tests
+
+- unit-тесты парсера на fixture + негативные кейсы (пустой лист, нет «Артикул», bad UoM).
+
+### Verification commands
+
+```powershell
+mvn -pl :tmp-ui-shell -Dtest=OneCSupplierOrderXlsxParserTest test
+git diff --check
+```
+
+### Start Gate (PLANNED → READY)
+
+- Явная авторизация PO на **старт STAGE-3.5.16**;
+- нет активных blockers по Warehouse Receipt;
+- dependency POI согласована с Code Quality Standards (version в parent при добавлении).
+
+### Documentation updates (on DONE)
+
+- WORK-QUEUE; STATUS; IMPLEMENTATION-LOG; VERIFICATION-LOG.
+
+### Product acceptance (closure)
+
+- PO принимает **STAGE-3.5.16** (2026-12-21) в составе закрытия сквозного импорта **STAGE-3.5.17** (parser + GUI).
+
+**Next on success:** STAGE-3.5.17 (выполнено).
+
+---
+
+## STAGE-3.5.17 — Receipt Dialog Excel Import (Warehouse Receipt)
+
+**Status:** CLOSED
+**Stage:** 3.5.17
+**Depends on:** **STAGE-3.5.16 DONE**
+**Module:** `tmp-ui-shell`
+
+### Goal
+
+Кнопка **«Импорт из Excel»** в существующем диалоге «Поступление материалов»: загрузка строк в `ReceiptDialogRow`, без изменения валидации и `executeReceipt`.
+
+### Required documents
+
+- `TMP-UI-Standard.md` §кнопки (primary/secondary), диалоги;
+- `Warehouse-Specification.md` (Receipt UX не меняет операцию);
+- read-only audit 2026-12-21.
+
+### Required code context
+
+- `WarehouseReceiptDialogSupport`, `ReceiptDialogRow`, `ReceiptDialogSession`;
+- `WarehouseWorkspaceController.openReceiptDialog()`;
+- `OneCSupplierOrderXlsxParser` (STAGE-3.5.16);
+- паттерн `FileChooser` из `OrderImportController` (test hook opener).
+
+### Allowed code scope
+
+- `tmp-ui-shell/src/main/java/com/tmp/ui/shell/screen/warehouse/WarehouseReceiptDialogSupport.java`;
+- опционально `tmp-ui-shell/src/main/java/com/tmp/ui/shell/screen/warehouse/WarehouseWorkspaceController.java` (owner `Stage` / opener hook);
+- `tmp-ui-shell/src/test/java/com/tmp/ui/shell/screen/warehouse/WarehouseReceiptDialogSupportTest.java`;
+- **новый** при необходимости `tmp-ui-shell/src/test/java/com/tmp/ui/shell/screen/warehouse/WarehouseReceiptExcelImportFxTest.java` (узкий FX-тест кнопки/заполнения).
+
+### Forbidden
+
+- `tmp-warehouse/**`, `WarehouseWorkspaceViewModel.executeReceipt`, API, схема БД;
+- автоматический submit / `executeWarehouseOperation` при импорте;
+- предзаполнение склада/ячейки из Excel;
+- изменение правил `requireSubmission` и доменной Receipt-логики;
+- использование каталога цветов.
+
+### Implementation requirements
+
+- Кнопка secondary **«Импорт из Excel»** рядом с «Добавить строку»; `FileChooser` фильтр `*.xlsx`.
+- После успешного парсера: **удалить** только начальную пустую placeholder-строку (если она одна и пуста); **добавить** импортированные строки **к** уже заполненным (не удалять существующие).
+- Заполнить: material, name, color, size (`""`), quantity (формат `DecimalUiFormat`), unit (канонический код из ComboBox списка); warehouse/cell не трогать.
+- Ошибки парсера — `errorLabel` диалога; диалог остаётся открытым.
+- Test hook для FileChooser (как Order Import), без блокировки headless-тестов.
+- Submit по-прежнему только вручную; `WarehouseWorkspaceController` не вызывает `executeReceipt` при импорте.
+
+### Acceptance criteria
+
+- [x] Импорт на пустом диалоге заменяет placeholder одной или N строками; на частично заполненном — **append** без удаления пользовательских строк.
+- [x] Склад/ячейка остаются пустыми до выбора пользователя; `requireSubmission` без изменений.
+- [x] Успешный импорт не вызывает `executeReceipt` / Warehouse API.
+- [x] `WarehouseReceiptDialogSupportTest` (+ новые тесты) PASS.
+- [x] Соответствие TMP UI Standard для кнопки и сообщений об ошибке.
+- [x] Ручная GUI-приёмка PO по чеклисту (pilot `tmp_pilot`, импорт Excel в диалоге поступления) — **PASS** (2026-12-21).
+
+### Required tests
+
+- FX/unit: импорт в таблицу, append, placeholder removal, ошибка парсера visible, no auto-submit (mock/spy на ViewModel не требуется — отсутствие вызова API в тесте диалога).
+
+### Verification commands
+
+```powershell
+mvn -pl :tmp-ui-shell -Dtest=WarehouseReceiptDialogSupportTest,OneCSupplierOrderXlsxParserTest test
+git diff --check
+```
+
+### Start Gate (PLANNED → READY)
+
+- **STAGE-3.5.16** = **DONE**;
+- явная авторизация PO на **старт STAGE-3.5.17**;
+- нет регрессионных blockers по Receipt dialog.
+
+### Documentation updates (on DONE)
+
+- WORK-QUEUE; STATUS; IMPLEMENTATION-LOG; VERIFICATION-LOG; при необходимости строка в `STAGE-3.5-WAREHOUSE.md` (substages 3.5.16–3.5.17).
+
+### Product acceptance (closure)
+
+- PO **PASS** (2026-12-21): все пункты ручного GUI-чеклиста (кнопка импорта, placeholder/append, ошибки, отмена FileChooser, редактирование строк, валидация склада/ячейки; оформление поступления — по сценарию PO).
+
+**Next on success:** нет обязательного follow-up в Warehouse Receipt track; packaging defect → **PKG-JPACKAGE-001**.
+
+---
+
+## PKG-JPACKAGE-001 — tmp-bootstrap-app `-Ppackage` jpackage destination ordering
+
+**Status:** DONE
+**Track:** Build / packaging (infrastructure)
+**Discovered:** STAGE-3.5.17 verification (2026-12-21)
+**Depends on:** none
+**Module:** `tmp-bootstrap-app`
+
+### Problem
+
+`mvn -pl :tmp-bootstrap-app pre-integration-test -Ppackage -DskipTests` завершается ошибкой jpackage:
+
+`Application destination directory .../dist/jpackage/TMP already exists`
+
+Наблюдаемый порядок в `pre-integration-test`: execution `copy-jpackage-launchers` создаёт/заполняет `dist/jpackage/TMP` **до** `jpackage-app-image`, тогда как `prepare-jpackage-input` должен очищать `dist/jpackage` перед сборкой. Дополнительно в POM profile `-Ppackage` задублирован `maven-antrun-plugin` (Maven warning: duplicate plugin declaration).
+
+### Goal
+
+Один согласованный pipeline package profile: гарантированное удаление `dist/jpackage` (или `TMP`) перед `jpackage`, overlay launchers **после** успешного `jpackage-app-image`, без ручного обхода.
+
+### Allowed code scope
+
+- `tmp-bootstrap-app/pom.xml` (profile `package` only)
+
+### Forbidden
+
+- изменения application modules (`tmp-ui-shell`, `tmp-warehouse`, …) в рамках этой задачи;
+- изменение pilot scripts / credentials;
+- принудительный `taskkill` TMP без явного согласования PO (если потребуется — отдельная оговорка в задаче).
+
+### Acceptance criteria
+
+- [x] Повторный запуск `mvn -pl :tmp-bootstrap-app pre-integration-test -Ppackage -DskipTests` при существующем `dist/jpackage/TMP` завершается **SUCCESS**.
+- [x] `dist/jpackage/TMP/TMP.exe` и overlay `Start-TMP.cmd` / `Start-TMP-Host.ps1` присутствуют после сборки.
+- [x] Нет duplicate `maven-antrun-plugin` warning в effective model для profile `package` (или документированное исключение).
+- [x] Документация сборки (при наличии ссылки на `-Ppackage`) согласована.
+
+### Verification commands
+
+```powershell
+mvn -pl :tmp-bootstrap-app -am install -DskipTests
+mvn -pl :tmp-bootstrap-app pre-integration-test -Ppackage -DskipTests
+git diff --check
+```
+
+### Start Gate (PLANNED → READY)
+
+- явная авторизация PO на старт packaging corrective;
+- нет конфликта с активной ручной приёмкой другого Stage.
+
+### Documentation updates (on DONE)
+
+- WORK-QUEUE; STATUS; IMPLEMENTATION-LOG; VERIFICATION-LOG.

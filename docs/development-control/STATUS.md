@@ -5,7 +5,11 @@
 **Current Stage:** Stage 7 - DONE / 100% (Start Gate PASSED; Closure Audit PASS; post-closure corrective pass 2026-08-31 PASS)
 **Post-closure Warehouse Demand / Production MA:** **B3-MA-13-02-FIX1 PARTIAL** (2026-10-20 — V54 applied to stage+pilot; pilot backfill of 3 orders DONE; pilot app started; manual Order List/Details GUI PENDING); **B3-MA-13-01 PARTIAL** (2026-10-16 pilot DB/backup/launch; awaiting manual GUI smoke); prior **B3-MA-12-CLEANUP DONE**; **B3-MA-05 DONE**; Warehouse Tasks visual standards / UX polish / B3-MA-09 DONE. No commit.
 **UI Modernization:** Stage 3.4 Orders IMPLEMENTED + Stage 3.4.1–3.4.6 + Orders/Roles corrective (2026-09-04) + Customer DESC nulls-last / Roles read-only tree / Assignment USERS_VIEW gating (2026-09-07) — FINAL MANUAL UI ACCEPTANCE PENDING; **Stage 3.5 Warehouse IN PROGRESS** (3.5.0–3.5.14 COMPLETE; **3.5.15 IN PROGRESS** — Final Regression & Checkpoint PASS 2026-09-28; awaiting manual confirmation; Write-off deferred)
-**Current Task:** none registered READY (**COL stage CLOSED** 2026-12-01; **UI-NAV-001 DONE** 2026-12-01).
+**Current Task:** none READY.
+**Last completed (packaging):** **PKG-JPACKAGE-001** — `-Ppackage` jpackage lifecycle ordering (**DONE** 2026-12-21; двойная `pre-integration-test -Ppackage` PASS; pilot relaunch PASS).
+**Last completed (Stage 3.5 track):** **STAGE-3.5.17** — Receipt Dialog Excel Import (**CLOSED** 2026-12-21; automated 16+14 tests PASS; **ручная GUI-приёмка PO PASS** по полному чеклисту).
+**Prior (Stage 3.5 track):** **STAGE-3.5.16** — 1C Supplier Order XLSX Parser (**CLOSED** 2026-12-21; PO acceptance в составе сквозного импорта 3.5.17).
+**Registration baseline:** `f63b08663d9587c669d30d82549b864df2f661be` (2026-12-21).
 **Last completed (DONE) task:** **UI-NAV-001** disabled shell history arrows (GUI PO **3/3 PASS** 2026-12-01; `MainWindowControllerFxTest` 10/10; packaged fat JAR SHA `3907226D…`; baseline HEAD `b8a0b49551b5d98192c7ced6672d09b82ef59749`).
 **Prior completed:** **COL-060B** packaged acceptance (Final Review Gate PASS 2026-11-30; HEAD `8e1047e00fda675183668faa8ea3d2da163d8ba9`).
 **Reference Data / Colors (COL track):** **`CLOSED WITH ACCEPTED QUALIFICATIONS` (2026-12-01)** — **19/19 DONE**; COL-AC **30/3/0** (PARTIAL **01, 02, 33** only; не дефекты); Final Review Gate COL-060B **PASS**; audit `COL-STAGE-CLOSURE-AUDIT.md`; ComboBox `b8a0b495` GUI **7/7 PASS** (post-stage).

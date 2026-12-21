@@ -37,6 +37,8 @@
 | 3.5.13 | Warehouse Settings | **COMPLETE** |
 | 3.5.14 | Warehouse UI Polish | **COMPLETE** |
 | 3.5.15 | Manual Warehouse acceptance | **IN PROGRESS** (Final UX Corrective COMPLETE; Move dialog runtime wiring + responsive layout COMPLETE — TableView fills dialog width / sane column mins; Write-off deferred; Manual acceptance READY TO VERIFY wide TableView from Склад → Остатки; Full reactor NOT YET RUN) |
+| 3.5.16 | 1C Supplier Order XLSX Parser (Receipt) | **COMPLETE** (2026-12-21) |
+| 3.5.17 | Receipt Dialog Excel Import | **COMPLETE** (2026-12-21; PO GUI **PASS**) |
 
 **Locked business decision (3.5.8.3 DONE):** Full reject MUST NOT automatically create a continuation. Full reject → accepted=0, rejection reason required, RETURN_PENDING, sender return task only.
 

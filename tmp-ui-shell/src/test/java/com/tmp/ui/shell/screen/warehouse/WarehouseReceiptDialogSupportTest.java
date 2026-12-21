@@ -11,7 +11,9 @@ import com.tmp.ui.shell.JavaFxTestSupport;
 import com.tmp.ui.shell.screen.warehouse.WarehouseReceiptDialogSupport.ReceiptDialogRow;
 import com.tmp.ui.shell.screen.warehouse.WarehouseReceiptDialogSupport.ReceiptDialogSession;
 import com.tmp.ui.shell.screen.warehouse.WarehouseReceiptDialogSupport.ReceiptLineSubmission;
+import java.io.File;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -205,7 +207,7 @@ class WarehouseReceiptDialogSupportTest {
                     ReceiptDialogSession session =
                             WarehouseReceiptDialogSupport.createReceiptDialog(
                                     List.of(mainWarehouse(), secondWarehouse()),
-                                    List.of("шт.", "м"),
+                                    List.of("шт.", "м."),
                                     id -> {
                                         loaderCalls.incrementAndGet();
                                         return cellsFor(id);
@@ -356,6 +358,149 @@ class WarehouseReceiptDialogSupportTest {
                 });
     }
 
+    private static final Path ONEC_FIXTURE =
+            Path.of("src/test/resources/warehouse/onec-supplier-order-fixture.xlsx");
+
+    @Test
+    void excelImportReplacesInitialPlaceholder() throws Exception {
+        JavaFxTestSupport.runOnFxThread(
+                () -> {
+                    ReceiptDialogSession session = createSession();
+                    assertEquals(1, session.rows().size());
+                    assertTrue(session.rows().get(0).isInitialPlaceholder());
+
+                    session.performExcelImport(ONEC_FIXTURE.toFile());
+                    assertFalse(session.isErrorVisible());
+                    assertEquals(5, session.rows().size());
+                    ReceiptDialogRow first = session.rows().get(0);
+                    assertEquals("101.208", first.materialTextProperty().get());
+                    assertEquals("Рама 67/70 SL", first.nameTextProperty().get());
+                    assertEquals("Белый", first.colorTextProperty().get());
+                    assertEquals("", first.sizeTextProperty().get());
+                    assertEquals("м.", first.unitOfMeasure());
+                    assertNull(first.warehouse());
+                    assertNull(first.cell());
+                });
+    }
+
+    @Test
+    void excelImportMapsCanonicalUnitsAndQuantityFormat() throws Exception {
+        JavaFxTestSupport.runOnFxThread(
+                () -> {
+                    ReceiptDialogSession session =
+                            WarehouseReceiptDialogSupport.createReceiptDialog(
+                                    List.of(mainWarehouse()),
+                                    List.of("шт.", "м.", "кв.м."),
+                                    WarehouseReceiptDialogSupportTest::cellsFor);
+                    session.performExcelImport(ONEC_FIXTURE.toFile());
+
+                    ReceiptDialogRow second = session.rows().get(1);
+                    assertEquals("3008.00", second.materialTextProperty().get());
+                    assertEquals("RAL9005", second.colorTextProperty().get());
+                    assertEquals("м.", second.unitOfMeasure());
+                    assertEquals("12,5", second.quantityTextProperty().get());
+
+                    ReceiptDialogRow duplicate = session.rows().get(4);
+                    assertEquals("ART-1", duplicate.materialTextProperty().get());
+                    assertEquals("3", duplicate.quantityTextProperty().get());
+                });
+    }
+
+    @Test
+    void excelImportAppendsWithoutRemovingExistingRows() throws Exception {
+        JavaFxTestSupport.runOnFxThread(
+                () -> {
+                    ReceiptDialogSession session = createSession();
+                    ReceiptDialogRow existing = session.rows().get(0);
+                    existing.materialTextProperty().set("USER-ART");
+                    existing.nameTextProperty().set("Пользовательская строка");
+                    existing.quantityTextProperty().set("7");
+                    existing.setUnitOfMeasure("шт.");
+                    existing.applyWarehouseSelection(mainWarehouse());
+
+                    session.performExcelImport(ONEC_FIXTURE.toFile());
+                    assertEquals(6, session.rows().size());
+                    assertEquals("USER-ART", session.rows().get(0).materialTextProperty().get());
+                    assertEquals(
+                            "Пользовательская строка",
+                            session.rows().get(0).nameTextProperty().get());
+                    assertEquals(mainWarehouse(), session.rows().get(0).warehouse());
+                    assertEquals("101.208", session.rows().get(1).materialTextProperty().get());
+                });
+    }
+
+    @Test
+    void excelImportKeepsImportedRowsEditable() throws Exception {
+        JavaFxTestSupport.runOnFxThread(
+                () -> {
+                    ReceiptDialogSession session = createSession();
+                    session.performExcelImport(ONEC_FIXTURE.toFile());
+                    forceLayout(session);
+
+                    TextField material =
+                            requireTextField(
+                                    session.table(),
+                                    0,
+                                    WarehouseReceiptDialogSupport.MATERIAL_COLUMN);
+                    material.setText("CHANGED");
+                    assertEquals("CHANGED", session.rows().get(0).materialTextProperty().get());
+                    assertFalse(material.isDisabled());
+                    assertTrue(material.isEditable());
+                });
+    }
+
+    @Test
+    void excelImportFailureDoesNotModifyRows() throws Exception {
+        JavaFxTestSupport.runOnFxThread(
+                () -> {
+                    ReceiptDialogSession session = createSession();
+                    ReceiptDialogRow row = session.rows().get(0);
+                    row.materialTextProperty().set("KEEP");
+                    row.nameTextProperty().set("Наименование");
+                    row.quantityTextProperty().set("2");
+                    row.setUnitOfMeasure("шт.");
+
+                    File invalid = Path.of("src/test/resources/warehouse").resolve("not-a-real.xlsx").toFile();
+                    session.performExcelImport(invalid);
+
+                    assertTrue(session.isErrorVisible());
+                    assertFalse(session.errorText().isBlank());
+                    assertEquals(1, session.rows().size());
+                    assertEquals("KEEP", row.materialTextProperty().get());
+                    assertEquals("Наименование", row.nameTextProperty().get());
+                });
+    }
+
+    @Test
+    void canceledExcelImportLeavesTableUnchanged() throws Exception {
+        JavaFxTestSupport.runOnFxThread(
+                () -> {
+                    ReceiptDialogSession session = createSession();
+                    session.setExcelFileChooserOpenerForTest(() -> null);
+                    session.performExcelImportFromUser();
+                    assertEquals(1, session.rows().size());
+                    assertTrue(session.rows().get(0).isInitialPlaceholder());
+                    assertFalse(session.isErrorVisible());
+                });
+    }
+
+    @Test
+    void requireSubmissionStillRequiresWarehouseAfterImport() throws Exception {
+        AtomicReference<ReceiptDialogSession> sessionRef = new AtomicReference<>();
+        JavaFxTestSupport.runOnFxThread(
+                () -> {
+                    ReceiptDialogSession session = createSession();
+                    session.performExcelImport(ONEC_FIXTURE.toFile());
+                    sessionRef.set(session);
+                });
+
+        IllegalArgumentException ex =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> sessionRef.get().requireSubmission());
+        assertEquals("Укажите склад.", ex.getMessage());
+    }
+
     @Test
     void requireSubmissionKeepsArticleAndNameSeparate() throws Exception {
         AtomicReference<ReceiptDialogSession> sessionRef = new AtomicReference<>();
@@ -390,7 +535,7 @@ class WarehouseReceiptDialogSupportTest {
     private static ReceiptDialogSession createSession() {
         return WarehouseReceiptDialogSupport.createReceiptDialog(
                 List.of(mainWarehouse(), secondWarehouse()),
-                List.of("шт.", "м"),
+                List.of("шт.", "м."),
                 WarehouseReceiptDialogSupportTest::cellsFor);
     }
 

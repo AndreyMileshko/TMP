@@ -3,11 +3,14 @@ package com.tmp.ui.shell.screen.warehouse;
 import com.tmp.ui.shell.order.DecimalQuantityParser;
 import com.tmp.ui.shell.order.DecimalUiFormat;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.io.File;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -31,7 +34,9 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 import javafx.stage.Screen;
+import javafx.stage.Window;
 
 /**
  * Table-style receipt dialog for Warehouse Workspace (Поступление). Does not require stock row
@@ -43,6 +48,7 @@ public final class WarehouseReceiptDialogSupport {
     public static final String CANCEL_BUTTON = "Отмена";
     public static final String SUBMIT_BUTTON = "Оформить поступление";
     public static final String ADD_LINE_BUTTON = "Добавить строку";
+    public static final String IMPORT_EXCEL_BUTTON = "Импорт из Excel";
 
     public static final List<String> COLUMN_HEADERS =
             List.of(
@@ -198,13 +204,21 @@ public final class WarehouseReceiptDialogSupport {
         errorLabel.setVisible(false);
         errorLabel.setManaged(false);
 
-        VBox root = new VBox(10, table, new HBox(addLine), errorLabel);
+        ReceiptDialogSession session =
+                new ReceiptDialogSession(
+                        dialog, submitType, rows, table, errorLabel, unitsOfMeasure);
+
+        Button importExcel = new Button(IMPORT_EXCEL_BUTTON);
+        importExcel.getStyleClass().add("tmp-button-secondary");
+        importExcel.setOnAction(e -> session.performExcelImportFromUser());
+
+        HBox actions = new HBox(8, addLine, importExcel);
+
+        VBox root = new VBox(10, table, actions, errorLabel);
         root.setPadding(new Insets(12));
         VBox.setVgrow(table, Priority.ALWAYS);
         dialog.getDialogPane().setContent(root);
 
-        ReceiptDialogSession session =
-                new ReceiptDialogSession(dialog, submitType, rows, table, errorLabel);
         dialog.setOnShown(
                 e -> {
                     Button submit = (Button) dialog.getDialogPane().lookupButton(submitType);
@@ -229,6 +243,59 @@ public final class WarehouseReceiptDialogSupport {
                 });
 
         return session;
+    }
+
+    private static File openXlsxFileChooser(Dialog<?> dialog) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Импорт заказа поставщику");
+        chooser.getExtensionFilters()
+                .add(new FileChooser.ExtensionFilter("Книга Excel (*.xlsx)", "*.xlsx"));
+        Window window =
+                dialog.getDialogPane().getScene() != null
+                        ? dialog.getDialogPane().getScene().getWindow()
+                        : null;
+        return chooser.showOpenDialog(window);
+    }
+
+    static List<ReceiptDialogRow> buildRowsFromImportLines(
+            List<SupplierOrderXlsxImportLine> lines, List<String> unitsOfMeasure) {
+        List<ReceiptDialogRow> built = new ArrayList<>(lines.size());
+        for (SupplierOrderXlsxImportLine line : lines) {
+            built.add(rowFromImportLine(line, unitsOfMeasure));
+        }
+        return built;
+    }
+
+    static void mergeImportedRows(
+            ObservableList<ReceiptDialogRow> rows, List<ReceiptDialogRow> imported) {
+        if (rows.size() == 1 && rows.get(0).isInitialPlaceholder()) {
+            rows.setAll(imported);
+        } else {
+            rows.addAll(imported);
+        }
+    }
+
+    private static ReceiptDialogRow rowFromImportLine(
+            SupplierOrderXlsxImportLine line, List<String> unitsOfMeasure) {
+        ReceiptDialogRow row = new ReceiptDialogRow();
+        row.materialTextProperty().set(line.article());
+        row.nameTextProperty().set(line.name());
+        row.colorTextProperty().set(line.color());
+        row.sizeTextProperty().set(line.size());
+        row.quantityTextProperty().set(DecimalUiFormat.formatRu(line.quantity()));
+        row.setUnitOfMeasure(resolveImportedUnit(line.unitOfMeasure(), unitsOfMeasure));
+        return row;
+    }
+
+    private static String resolveImportedUnit(String canonicalUnit, List<String> unitsOfMeasure) {
+        Objects.requireNonNull(canonicalUnit, "canonicalUnit");
+        if (unitsOfMeasure.contains(canonicalUnit)) {
+            return canonicalUnit;
+        }
+        throw new IllegalArgumentException(
+                "Единица измерения «"
+                        + canonicalUnit
+                        + "» недоступна для поступления.");
     }
 
     /**
@@ -498,18 +565,64 @@ public final class WarehouseReceiptDialogSupport {
         private final ObservableList<ReceiptDialogRow> rows;
         private final TableView<ReceiptDialogRow> table;
         private final Label errorLabel;
+        private final List<String> unitsOfMeasure;
+        private Supplier<File> excelFileChooserOpener;
 
         ReceiptDialogSession(
                 Dialog<ButtonType> dialog,
                 ButtonType submitType,
                 ObservableList<ReceiptDialogRow> rows,
                 TableView<ReceiptDialogRow> table,
-                Label errorLabel) {
+                Label errorLabel,
+                List<String> unitsOfMeasure) {
             this.dialog = dialog;
             this.submitType = submitType;
             this.rows = rows;
             this.table = table;
             this.errorLabel = errorLabel;
+            this.unitsOfMeasure = List.copyOf(unitsOfMeasure);
+        }
+
+        /** Test hook: replaces native FileChooser. Cancel is simulated by returning {@code null}. */
+        void setExcelFileChooserOpenerForTest(Supplier<File> opener) {
+            this.excelFileChooserOpener = Objects.requireNonNull(opener, "opener");
+        }
+
+        void performExcelImportFromUser() {
+            File chosen =
+                    excelFileChooserOpener != null
+                            ? excelFileChooserOpener.get()
+                            : openXlsxFileChooser(dialog);
+            if (chosen == null) {
+                return;
+            }
+            performExcelImport(chosen);
+        }
+
+        void performExcelImport(File file) {
+            Objects.requireNonNull(file, "file");
+            final List<SupplierOrderXlsxImportLine> parsed;
+            try {
+                parsed = new OneCSupplierOrderXlsxParser().parse(file.toPath());
+            } catch (RuntimeException ex) {
+                showImportParseError(ex);
+                return;
+            }
+            try {
+                List<ReceiptDialogRow> imported = buildRowsFromImportLines(parsed, unitsOfMeasure);
+                mergeImportedRows(rows, imported);
+                clearError();
+            } catch (IllegalArgumentException ex) {
+                showError(ex.getMessage());
+            }
+        }
+
+        private void showImportParseError(RuntimeException ex) {
+            String message = ex.getMessage();
+            if (message == null || message.isBlank()) {
+                message = "Не удалось импортировать файл Excel.";
+            }
+            showError(message);
         }
 
         public Dialog<ButtonType> dialog() {
@@ -687,6 +800,23 @@ public final class WarehouseReceiptDialogSupport {
 
         void setCell(StorageCellChoice cell) {
             this.cell.set(cell);
+        }
+
+        /** True for the default single row shown when the dialog opens. */
+        boolean isInitialPlaceholder() {
+            return isBlank(materialText.get())
+                    && isBlank(nameText.get())
+                    && isBlank(colorText.get())
+                    && isBlank(sizeText.get())
+                    && unitOfMeasure == null
+                    && warehouse.get() == null
+                    && cell.get() == null
+                    && Objects.equals(
+                            quantityText.get(), DecimalUiFormat.formatRu(BigDecimal.ONE));
+        }
+
+        private static boolean isBlank(String value) {
+            return value == null || value.isBlank();
         }
     }
 

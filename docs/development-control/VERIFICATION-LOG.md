@@ -8339,3 +8339,55 @@ These tasks (password / role / permission-override / audit application services 
 ### Failures
 
 - None.
+
+---
+
+## 2026-12-21 — STAGE-3.5.16 1C Supplier Order XLSX Parser
+
+| Verification | Command | Result |
+|---|---|---|
+| Parser unit tests | `mvn -pl :tmp-ui-shell -Dtest=OneCSupplierOrderXlsxParserTest test` | PASS (10/10) |
+| Whitespace / conflict markers | `git diff --check` | PASS |
+| Full reactor | not run (per task scope) | N/A |
+| STAGE-3.5.16 | WORK-QUEUE | DONE → **CLOSED** 2026-12-21 (см. GUI closure 3.5.17) |
+| STAGE-3.5.17 | WORK-QUEUE | PLANNED (Start Gate pending) → superseded same day |
+| Git commit / push | — | NOT EXECUTED |
+
+### Failures
+
+- None.
+
+---
+
+## 2026-12-21 — STAGE-3.5.17 Receipt Dialog Excel Import
+
+| Verification | Command / action | Result |
+|---|---|---|
+| Receipt + parser unit tests | `mvn -pl :tmp-ui-shell -Dtest=WarehouseReceiptDialogSupportTest,OneCSupplierOrderXlsxParserTest test` | PASS (16/16 + 14/14) |
+| Whitespace / conflict markers | `git diff --check` | PASS |
+| Module install (package prep) | `mvn -pl :tmp-bootstrap-app -am install -DskipTests` | PASS |
+| jpackage `TMP.exe` | manual `jpackage` after `copy-jpackage-launchers`/`jpackage` ordering conflict with existing `dist/jpackage/TMP` | PASS — `dist/jpackage/TMP/TMP.exe` 453632 bytes |
+| Pilot launch | `scripts/pilot/run-tmp-pilot.ps1` (Flyway off) | PASS — app started, Hikari `tmp-package-pool` |
+| STAGE-3.5.17 | WORK-QUEUE | **CLOSED** |
+| STAGE-3.5.16 | WORK-QUEUE | **CLOSED** (PO acceptance via 3.5.17) |
+| Ручная GUI-приёмка PO | чеклист STAGE-3.5.17 (pilot) | **PASS** (2026-12-21) |
+| PKG-JPACKAGE-001 | WORK-QUEUE | **DONE** (2026-12-21) |
+| Git commit / push | — | NOT EXECUTED |
+
+---
+
+## 2026-12-21 — PKG-JPACKAGE-001 jpackage lifecycle (`-Ppackage`)
+
+| Verification | Command / action | Result |
+|---|---|---|
+| Module install | `mvn -pl :tmp-bootstrap-app -am install -DskipTests` | PASS |
+| Package (1st) | `mvn -pl :tmp-bootstrap-app pre-integration-test -Ppackage -DskipTests` | PASS |
+| Package (2nd, `dist/jpackage/TMP` exists) | same command | PASS |
+| Whitespace | `git diff --check` (`tmp-bootstrap-app/pom.xml`) | PASS |
+| Artifacts | `dist/jpackage/TMP/TMP.exe`, overlay launchers, `app/*.jar`, `runtime/` | PASS — `TMP.exe` 453632 bytes |
+| Pilot relaunch | `dist/jpackage/TMP/Start-TMP.cmd` → `tmp_pilot` | PASS — 11 `tmp_pilot_app` sessions |
+| Duplicate antrun warning | `mvn -Ppackage validate` (grep duplicate) | PASS — no warning |
+
+### Failures
+
+- None.

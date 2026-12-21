@@ -131,79 +131,52 @@
                         <version>3.1.0</version>
                         <executions>
                             <execution>
-                                <id>prepare-jpackage-input</id>
+                                <id>clean-jpackage-output</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <delete dir="${project.basedir}/../dist/jpackage" quiet="true" failonerror="false"/>
+                                        <delete dir="${project.basedir}/../dist/jpackage" quiet="true"/>
+                                    </target>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>jpackage-app-image</id>
                                 <phase>pre-integration-test</phase>
                                 <goals>
                                     <goal>run</goal>
                                 </goals>
                                 <configuration>
                                     <target>
-                                        <exec executable="cmd" failonerror="false" osfamily="windows">
-                                            <arg value="/c"/>
-                                            <arg value="taskkill /F /IM TMP.exe /T &gt;NUL 2&gt;&amp;1"/>
-                                        </exec>
-                                        <sleep seconds="1"/>
                                         <delete dir="${project.basedir}/../dist/jpackage" quiet="true" failonerror="false"/>
                                         <delete dir="${project.basedir}/../dist/jpackage" quiet="true"/>
                                         <mkdir dir="${project.build.directory}/jpackage-input"/>
                                         <copy file="${project.build.directory}/${project.build.finalName}.jar"
                                               tofile="${project.build.directory}/jpackage-input/${project.build.finalName}.jar"
                                               overwrite="true"/>
-                                    </target>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                    <plugin>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>exec-maven-plugin</artifactId>
-                        <version>3.5.0</version>
-                        <executions>
-                            <execution>
-                                <id>jpackage-app-image</id>
-                                <phase>pre-integration-test</phase>
-                                <goals>
-                                    <goal>exec</goal>
-                                </goals>
-                                <configuration>
-                                    <executable>${java.home}/bin/jpackage</executable>
-                                    <arguments>
-                                        <argument>--type</argument>
-                                        <argument>app-image</argument>
-                                        <argument>--name</argument>
-                                        <argument>TMP</argument>
-                                        <argument>--input</argument>
-                                        <argument>${project.build.directory}/jpackage-input</argument>
-                                        <argument>--main-jar</argument>
-                                        <argument>${project.build.finalName}.jar</argument>
-                                        <argument>--main-class</argument>
-                                        <argument>org.springframework.boot.loader.launch.JarLauncher</argument>
-                                        <argument>--dest</argument>
-                                        <argument>${project.basedir}/../dist/jpackage</argument>
-                                        <argument>--java-options</argument>
-                                        <argument>-Dspring.profiles.active=package</argument>
-                                        <argument>--java-options</argument>
-                                        <argument>-Djava.awt.headless=false</argument>
-                                        <argument>--java-options</argument>
-                                        <argument>-XX:+ShowCodeDetailsInExceptionMessages</argument>
-                                    </arguments>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-antrun-plugin</artifactId>
-                        <version>3.1.0</version>
-                        <executions>
-                            <execution>
-                                <id>copy-jpackage-launchers</id>
-                                <phase>pre-integration-test</phase>
-                                <goals>
-                                    <goal>run</goal>
-                                </goals>
-                                <configuration>
-                                    <target>
+                                        <exec executable="${java.home}/bin/jpackage" failonerror="true">
+                                            <arg value="--type"/>
+                                            <arg value="app-image"/>
+                                            <arg value="--name"/>
+                                            <arg value="TMP"/>
+                                            <arg value="--input"/>
+                                            <arg value="${project.build.directory}/jpackage-input"/>
+                                            <arg value="--main-jar"/>
+                                            <arg value="${project.build.finalName}.jar"/>
+                                            <arg value="--main-class"/>
+                                            <arg value="org.springframework.boot.loader.launch.JarLauncher"/>
+                                            <arg value="--dest"/>
+                                            <arg value="${project.basedir}/../dist/jpackage"/>
+                                            <arg value="--java-options"/>
+                                            <arg value="-Dspring.profiles.active=package"/>
+                                            <arg value="--java-options"/>
+                                            <arg value="-Djava.awt.headless=false"/>
+                                            <arg value="--java-options"/>
+                                            <arg value="-XX:+ShowCodeDetailsInExceptionMessages"/>
+                                        </exec>
                                         <copy todir="${project.basedir}/../dist/jpackage/TMP" overwrite="true" failonerror="true">
                                             <fileset dir="${project.basedir}/../scripts/deployment/jpackage-overlay">
                                                 <include name="Start-TMP.cmd"/>
