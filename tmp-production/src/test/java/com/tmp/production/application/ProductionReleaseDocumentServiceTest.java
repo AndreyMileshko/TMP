@@ -20,6 +20,7 @@ import com.tmp.production.application.document.ProductionReleaseProcessor;
 import com.tmp.production.domain.MaterialPlanningSource;
 import com.tmp.production.domain.ProductionFoundation;
 import com.tmp.production.domain.ProductionItemState;
+import com.tmp.production.domain.PostedReleaseMaterialConsumptionAggregate;
 import com.tmp.production.domain.ProductionQuantity;
 import com.tmp.production.domain.ProductionRelease;
 import com.tmp.production.domain.ProductionReleaseImmutableException;
@@ -379,6 +380,12 @@ class ProductionReleaseDocumentServiceTest {
         @Override
         public Optional<ProductionRelease> findByDocumentId(UUID documentId) {
             return Optional.ofNullable(store.get(documentId));
+        }
+
+        @Override
+        public List<PostedReleaseMaterialConsumptionAggregate> sumPostedActualQuantitiesByMaterial(
+                SourceOrderId sourceOrderId) {
+            return List.of();
         }
     }
 }

@@ -7,6 +7,7 @@ import com.tmp.production.api.ProductionApplicationApi;
 import com.tmp.production.api.ProductionQueryApi;
 import com.tmp.production.application.CancelOrderProductionService;
 import com.tmp.production.application.CheckMaterialAvailabilityService;
+import com.tmp.production.application.ConsumedMaterialsQueryService;
 import com.tmp.production.application.CurrentMaterialAvailabilityQueryService;
 import com.tmp.production.application.DefaultProductionApplicationApi;
 import com.tmp.production.application.DefaultProductionQueryApi;
@@ -385,13 +386,25 @@ public class ProductionAutoConfiguration {
     }
 
     @Bean
+    ConsumedMaterialsQueryService consumedMaterialsQueryService(
+            ProductionReleaseRepository releaseRepository,
+            WarehouseReferenceQueryPort warehouseReferenceQueryPort) {
+        return new ConsumedMaterialsQueryService(releaseRepository, warehouseReferenceQueryPort);
+    }
+
+    @Bean
     ProductionQueryApi productionQueryApi(
             AuthorizationService authorizationService,
             ProductionOrderViewService orderViewService,
             CurrentMaterialAvailabilityQueryService materialAvailabilityQueryService,
-            ProductionHistoryService historyService) {
+            ProductionHistoryService historyService,
+            ConsumedMaterialsQueryService consumedMaterialsQueryService) {
         return new DefaultProductionQueryApi(
-                authorizationService, orderViewService, materialAvailabilityQueryService, historyService);
+                authorizationService,
+                orderViewService,
+                materialAvailabilityQueryService,
+                historyService,
+                consumedMaterialsQueryService);
     }
 
     @Bean

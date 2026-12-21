@@ -586,5 +586,24 @@ class MaterialRequirementPostgresIT {
                                             && entry.unitOfMeasure().trim().equals(unitKey))
                     .toList();
         }
+
+        @Override
+        public java.util.Map<UUID, MaterialReferenceEntry> getMaterialReferencesByIds(
+                java.util.Collection<UUID> materialReferenceIds) {
+            if (materialReferenceIds == null || materialReferenceIds.isEmpty()) {
+                return java.util.Map.of();
+            }
+            java.util.Map<UUID, MaterialReferenceEntry> result = new java.util.LinkedHashMap<>();
+            for (UUID id : materialReferenceIds) {
+                if (id == null) {
+                    continue;
+                }
+                materialReferences.stream()
+                        .filter(entry -> entry.materialReferenceId().equals(id))
+                        .findFirst()
+                        .ifPresent(entry -> result.put(id, entry));
+            }
+            return java.util.Map.copyOf(result);
+        }
     }
 }

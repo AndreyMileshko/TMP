@@ -63,6 +63,34 @@ public interface ProductionQueryApi {
 
     List<ProductionHistoryEntryView> listProductionHistory(UUID orderId);
 
+    /**
+     * Aggregated actually consumed materials from posted Production Releases (Production Spec
+     * §15.4).
+     *
+     * <p>Default returns an empty list for test doubles; the production adapter MUST override.
+     */
+    default List<ConsumedMaterialLineView> listConsumedMaterials(UUID orderId) {
+        Objects.requireNonNull(orderId, "orderId");
+        return List.of();
+    }
+
+    record ConsumedMaterialLineView(
+            UUID materialReferenceId,
+            String article,
+            String name,
+            String color,
+            String unitOfMeasure,
+            BigDecimal consumedQuantity) {
+        public ConsumedMaterialLineView {
+            Objects.requireNonNull(materialReferenceId, "materialReferenceId");
+            Objects.requireNonNull(article, "article");
+            Objects.requireNonNull(name, "name");
+            Objects.requireNonNull(color, "color");
+            Objects.requireNonNull(unitOfMeasure, "unitOfMeasure");
+            Objects.requireNonNull(consumedQuantity, "consumedQuantity");
+        }
+    }
+
     enum OrderProductionViewStatus {
         NOT_ACCEPTED,
         IN_PRODUCTION,

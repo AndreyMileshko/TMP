@@ -17,7 +17,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.io.File;
+import java.time.Clock;
+import java.time.ZoneId;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -53,6 +57,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
+import javafx.stage.Window;
 import javafx.util.StringConverter;
 
 /**
@@ -130,6 +136,34 @@ public final class ProductionWorkbenchController
 
     @FXML
     private Tab positionsTab;
+
+    @FXML
+    private Tab consumedMaterialsTab;
+
+    @FXML
+    private TableView<ConsumedMaterialRow> consumedMaterialsTable;
+
+    @FXML
+    private TableColumn<ConsumedMaterialRow, String> consumedArticleColumn;
+
+    @FXML
+    private TableColumn<ConsumedMaterialRow, String> consumedNameColumn;
+
+    @FXML
+    private TableColumn<ConsumedMaterialRow, String> consumedColorColumn;
+
+    @FXML
+    private TableColumn<ConsumedMaterialRow, String> consumedUnitColumn;
+
+    @FXML
+    private TableColumn<ConsumedMaterialRow, String> consumedQuantityColumn;
+
+    @FXML
+    private Button exportConsumedMaterialsButton;
+
+    private Supplier<File> consumedMaterialsExportFileChooserOpener;
+    private Clock consumedMaterialsExportClock = Clock.systemDefaultZone();
+    private ZoneId consumedMaterialsExportZoneId = ZoneId.systemDefault();
 
     @FXML
     private TreeTableView<ProductionTreeNode> productionTree;
@@ -400,6 +434,8 @@ public final class ProductionWorkbenchController
         bindHistoryBlock();
         bindProductionTree();
         bindItemsTable();
+        bindConsumedMaterialsTable();
+        wireConsumedMaterialsExport();
     }
 
     private void bindHistoryBlock() {
@@ -891,6 +927,97 @@ public final class ProductionWorkbenchController
             orderCardTabs.getSelectionModel().select(overviewTab);
         }
         productionTree.setPlaceholder(new Label("Нет данных"));
+    }
+
+    private void bindConsumedMaterialsTable() {
+        if (consumedMaterialsTable == null) {
+            return;
+        }
+        consumedMaterialsTable.setEditable(false);
+        updateConsumedMaterialsPlaceholder(viewModel.consumedMaterialsPlaceholderProperty().get());
+        viewModel
+                .consumedMaterialsPlaceholderProperty()
+                .addListener(
+                        (obs, oldValue, newValue) ->
+                                updateConsumedMaterialsPlaceholder(newValue));
+        consumedArticleColumn.setCellValueFactory(
+                c -> new SimpleStringProperty(c.getValue().articleLabel()));
+        consumedNameColumn.setCellValueFactory(
+                c -> new SimpleStringProperty(c.getValue().nameLabel()));
+        consumedColorColumn.setCellValueFactory(
+                c -> new SimpleStringProperty(c.getValue().colorLabel()));
+        consumedUnitColumn.setCellValueFactory(
+                c -> new SimpleStringProperty(c.getValue().unitOfMeasureLabel()));
+        consumedQuantityColumn.setCellValueFactory(
+                c -> new SimpleStringProperty(c.getValue().consumedQuantityLabel()));
+        consumedMaterialsTable.setItems(viewModel.consumedMaterialRows());
+    }
+
+    private void updateConsumedMaterialsPlaceholder(String text) {
+        if (consumedMaterialsTable == null) {
+            return;
+        }
+        String message = text == null || text.isBlank() ? "Нет данных" : text;
+        consumedMaterialsTable.setPlaceholder(new Label(message));
+    }
+
+    private void wireConsumedMaterialsExport() {
+        if (exportConsumedMaterialsButton == null || viewModel == null) {
+            return;
+        }
+        exportConsumedMaterialsButton
+                .disableProperty()
+                .bind(viewModel.consumedMaterialsExportReadyProperty().not());
+        exportConsumedMaterialsButton.setOnAction(e -> performConsumedMaterialsExport());
+    }
+
+    private void performConsumedMaterialsExport() {
+        if (viewModel == null) {
+            return;
+        }
+        if (!viewModel.consumedMaterialsExportReadyProperty().get()) {
+            viewModel.publishStatusMessage(ProductionUiErrorMapper.CONSUMED_MATERIALS_EXPORT_NOT_READY);
+            return;
+        }
+        File target =
+                consumedMaterialsExportFileChooserOpener != null
+                        ? consumedMaterialsExportFileChooserOpener.get()
+                        : chooseConsumedMaterialsExportFile();
+        if (target == null) {
+            return;
+        }
+        String error =
+                viewModel.writeConsumedMaterialsExport(
+                        target.toPath(), consumedMaterialsExportClock, consumedMaterialsExportZoneId);
+        if (error != null) {
+            viewModel.publishStatusMessage(error);
+        } else {
+            viewModel.publishStatusMessage("");
+        }
+    }
+
+    private File chooseConsumedMaterialsExportFile() {
+        Window owner =
+                exportConsumedMaterialsButton != null && exportConsumedMaterialsButton.getScene() != null
+                        ? exportConsumedMaterialsButton.getScene().getWindow()
+                        : null;
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Сохранить списанные материалы");
+        chooser
+                .getExtensionFilters()
+                .add(new FileChooser.ExtensionFilter("Книга Excel (*.xlsx)", "*.xlsx"));
+        chooser.setInitialFileName(viewModel.suggestedConsumedMaterialsExportFileName());
+        return chooser.showSaveDialog(owner);
+    }
+
+    /** Test hook: replaces native save FileChooser. Cancel is simulated by returning {@code null}. */
+    void setConsumedMaterialsExportFileChooserOpenerForTest(Supplier<File> opener) {
+        this.consumedMaterialsExportFileChooserOpener = Objects.requireNonNull(opener, "opener");
+    }
+
+    void setConsumedMaterialsExportClockForTest(Clock clock, ZoneId zoneId) {
+        this.consumedMaterialsExportClock = Objects.requireNonNull(clock, "clock");
+        this.consumedMaterialsExportZoneId = Objects.requireNonNull(zoneId, "zoneId");
     }
 
     private void updatePositionsTabLabel() {

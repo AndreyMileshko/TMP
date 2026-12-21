@@ -2,14 +2,18 @@ package com.tmp.ui.shell.screen.production;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.tmp.order.api.OrderId;
 import com.tmp.production.api.ProductionApplicationApi.QuantityModeView;
+import com.tmp.production.api.ProductionApplicationApi.ReleaseResultView;
+import com.tmp.production.api.ProductionQueryApi.ConsumedMaterialLineView;
 import com.tmp.production.api.ProductionQueryApi.ItemProductionStateStatus;
 import com.tmp.production.api.ProductionQueryApi.ItemProductionStateView;
 import com.tmp.production.api.ProductionQueryApi.OrderProductionView;
 import com.tmp.production.api.ProductionQueryApi.OrderProductionViewStatus;
+import java.math.BigDecimal;
 import com.tmp.ui.shell.JavaFxTestSupport;
 import com.tmp.ui.shell.UiShellScreens;
 import com.tmp.ui.shell.screen.production.ProductionWorkbenchUiTestSupport.AllowAllAuthorization;
@@ -20,6 +24,7 @@ import com.tmp.ui.shell.screen.production.ProductionWorkbenchUiTestSupport.StubQ
 import com.tmp.ui.shell.screen.production.ProductionWorkbenchUiTestSupport.StubWorklistQuery;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -548,6 +553,302 @@ class ProductionWorkbenchViewModelTest {
         viewModel.openForOrder(OrderId.of(ORDER_ID));
 
         assertEquals("—", viewModel.historyRows().get(0).actorLabel());
+    }
+
+    @Test
+    void consumedMaterialsLoadsFromProductionQueryApi() {
+        seedDetailOrder(OrderProductionViewStatus.IN_PRODUCTION);
+        UUID materialId = UUID.fromString("55555555-5555-4555-8555-555555555555");
+        queryApi.consumedMaterialsByOrder.put(
+                ORDER_ID,
+                List.of(
+                        new ConsumedMaterialLineView(
+                                materialId,
+                                "ART-1",
+                                "Профиль",
+                                "Белый",
+                                "м",
+                                new BigDecimal("2.500000"))));
+
+        viewModel.openForOrder(OrderId.of(ORDER_ID));
+
+        assertEquals(1, queryApi.listConsumedMaterialsCalls);
+        assertEquals(1, viewModel.consumedMaterialRows().size());
+        ConsumedMaterialRow row = viewModel.consumedMaterialRows().getFirst();
+        assertEquals("ART-1", row.articleLabel());
+        assertEquals("Профиль", row.nameLabel());
+        assertEquals("Белый", row.colorLabel());
+        assertEquals("м", row.unitOfMeasureLabel());
+        assertEquals("2,5", row.consumedQuantityLabel());
+        assertEquals("Нет данных", viewModel.consumedMaterialsPlaceholderProperty().get());
+    }
+
+    @Test
+    void consumedMaterialsEmptyWhenNoPostedConsumption() {
+        seedDetailOrder(OrderProductionViewStatus.NOT_ACCEPTED);
+        viewModel.openForOrder(OrderId.of(ORDER_ID));
+
+        assertTrue(viewModel.consumedMaterialRows().isEmpty());
+        assertEquals("Нет данных", viewModel.consumedMaterialsPlaceholderProperty().get());
+    }
+
+    @Test
+    void consumedMaterialsRefreshReloadsAggregate() {
+        seedDetailOrder(OrderProductionViewStatus.IN_PRODUCTION);
+        viewModel.openForOrder(OrderId.of(ORDER_ID));
+        assertEquals(1, queryApi.listConsumedMaterialsCalls);
+
+        UUID materialId = UUID.fromString("55555555-5555-4555-8555-555555555555");
+        queryApi.consumedMaterialsByOrder.put(
+                ORDER_ID,
+                List.of(
+                        new ConsumedMaterialLineView(
+                                materialId,
+                                "ART-2",
+                                "Лист",
+                                "Серый",
+                                "шт",
+                                new BigDecimal("0.000001"))));
+        viewModel.refresh();
+
+        assertEquals(2, queryApi.listConsumedMaterialsCalls);
+        assertEquals(1, viewModel.consumedMaterialRows().size());
+        assertEquals("0,000001", viewModel.consumedMaterialRows().getFirst().consumedQuantityLabel());
+    }
+
+    @Test
+    void switchingOrdersReplacesConsumedMaterialsRows() {
+        UUID orderB = UUID.fromString("22222222-2222-4222-8222-222222222222");
+        seedDetailOrder(OrderProductionViewStatus.IN_PRODUCTION);
+        UUID materialA = UUID.fromString("55555555-5555-4555-8555-555555555501");
+        queryApi.consumedMaterialsByOrder.put(
+                ORDER_ID,
+                List.of(
+                        new ConsumedMaterialLineView(
+                                materialA,
+                                "A-ONLY",
+                                "One",
+                                "—",
+                                "м",
+                                BigDecimal.ONE)));
+        viewModel.openForOrder(OrderId.of(ORDER_ID));
+        assertEquals("A-ONLY", viewModel.consumedMaterialRows().getFirst().articleLabel());
+
+        orderQuery.orders.put(
+                OrderId.of(orderB), ProductionWorkbenchUiTestSupport.order(orderB, "ORD-2"));
+        queryApi.view =
+                new OrderProductionView(orderB, OrderProductionViewStatus.IN_PRODUCTION, 0, 0, 0, 0, 0);
+        queryApi.statesByOrder.put(orderB, Map.of());
+        UUID materialB = UUID.fromString("55555555-5555-4555-8555-555555555502");
+        queryApi.consumedMaterialsByOrder.put(
+                orderB,
+                List.of(
+                        new ConsumedMaterialLineView(
+                                materialB,
+                                "B-ONLY",
+                                "Two",
+                                "—",
+                                "шт",
+                                BigDecimal.TEN)));
+
+        viewModel.openForOrder(OrderId.of(orderB));
+
+        assertEquals("B-ONLY", viewModel.consumedMaterialRows().getFirst().articleLabel());
+        assertEquals(1, viewModel.consumedMaterialRows().size());
+    }
+
+    @Test
+    void consumedMaterialsLoadFailureDoesNotMasqueradeAsEmpty() {
+        seedDetailOrder(OrderProductionViewStatus.IN_PRODUCTION);
+        queryApi.consumedMaterialsFailure = new RuntimeException("backend down");
+
+        viewModel.openForOrder(OrderId.of(ORDER_ID));
+
+        assertTrue(viewModel.consumedMaterialRows().isEmpty());
+        assertEquals(
+                ProductionUiErrorMapper.CONSUMED_MATERIALS_LOAD_FAILED,
+                viewModel.consumedMaterialsPlaceholderProperty().get());
+    }
+
+    @Test
+    void successfulReleaseReloadsOpenOrderCardIncludingConsumedMaterials() {
+        seedDetailOrder(OrderProductionViewStatus.IN_PRODUCTION);
+        viewModel.openForOrder(OrderId.of(ORDER_ID));
+        assertEquals(1, queryApi.listConsumedMaterialsCalls);
+        assertTrue(viewModel.consumedMaterialRows().isEmpty());
+
+        UUID materialId = UUID.fromString("55555555-5555-4555-8555-555555555555");
+        queryApi.consumedMaterialsByOrder.put(
+                ORDER_ID,
+                List.of(
+                        new ConsumedMaterialLineView(
+                                materialId,
+                                "POST-REL",
+                                "После выпуска",
+                                "—",
+                                "м",
+                                BigDecimal.ONE)));
+        var releaseResult =
+                new ProductionWorkbenchViewModel.MultiOrderReleaseResult(
+                        List.of(
+                                ProductionWorkbenchViewModel.OrderReleaseOutcome.succeeded(
+                                        ORDER_ID,
+                                        "ORD-1",
+                                        1L,
+                                        false,
+                                        new ReleaseResultView(
+                                                UUID.randomUUID(), ORDER_ID, Instant.now()))));
+        viewModel.afterSuccessfulRelease(releaseResult, List.of());
+
+        assertTrue(viewModel.detailVisibleProperty().get());
+        assertEquals(2, queryApi.listConsumedMaterialsCalls);
+        assertEquals(1, viewModel.consumedMaterialRows().size());
+        assertEquals("POST-REL", viewModel.consumedMaterialRows().getFirst().articleLabel());
+    }
+
+    @Test
+    void successfulReleaseDoesNotReloadOpenCardForOtherOrder() {
+        UUID orderB = UUID.fromString("22222222-2222-4222-8222-222222222222");
+        seedDetailOrder(OrderProductionViewStatus.IN_PRODUCTION);
+        viewModel.openForOrder(OrderId.of(ORDER_ID));
+        assertEquals(1, queryApi.listConsumedMaterialsCalls);
+
+        queryApi.consumedMaterialsByOrder.put(
+                orderB,
+                List.of(
+                        new ConsumedMaterialLineView(
+                                UUID.randomUUID(),
+                                "OTHER",
+                                "X",
+                                "—",
+                                "шт",
+                                BigDecimal.TEN)));
+
+        var releaseResult =
+                new ProductionWorkbenchViewModel.MultiOrderReleaseResult(
+                        List.of(
+                                ProductionWorkbenchViewModel.OrderReleaseOutcome.succeeded(
+                                        orderB,
+                                        "ORD-2",
+                                        1L,
+                                        false,
+                                        new ReleaseResultView(
+                                                UUID.randomUUID(), orderB, Instant.now()))));
+        viewModel.afterSuccessfulRelease(releaseResult, List.of());
+
+        assertEquals(1, queryApi.listConsumedMaterialsCalls);
+        assertTrue(viewModel.consumedMaterialRows().isEmpty());
+    }
+
+    @Test
+    void failedReleaseDoesNotReloadOpenOrderConsumedMaterials() {
+        seedDetailOrder(OrderProductionViewStatus.IN_PRODUCTION);
+        UUID materialId = UUID.fromString("55555555-5555-4555-8555-555555555555");
+        queryApi.consumedMaterialsByOrder.put(
+                ORDER_ID,
+                List.of(
+                        new ConsumedMaterialLineView(
+                                materialId,
+                                "EXISTING",
+                                "Старое",
+                                "—",
+                                "м",
+                                BigDecimal.ONE)));
+        viewModel.openForOrder(OrderId.of(ORDER_ID));
+        assertEquals(1, queryApi.listConsumedMaterialsCalls);
+        assertEquals("EXISTING", viewModel.consumedMaterialRows().getFirst().articleLabel());
+
+        queryApi.consumedMaterialsByOrder.put(
+                ORDER_ID,
+                List.of(
+                        new ConsumedMaterialLineView(
+                                materialId,
+                                "PHANTOM",
+                                "Не должно появиться",
+                                "—",
+                                "м",
+                                new BigDecimal("99"))));
+
+        var releaseResult =
+                new ProductionWorkbenchViewModel.MultiOrderReleaseResult(
+                        List.of(
+                                ProductionWorkbenchViewModel.OrderReleaseOutcome.failed(
+                                        ORDER_ID, "ORD-1", "Недостаточно материала")));
+        viewModel.afterFailedRelease(releaseResult, List.of());
+
+        assertEquals(1, queryApi.listConsumedMaterialsCalls);
+        assertEquals("EXISTING", viewModel.consumedMaterialRows().getFirst().articleLabel());
+    }
+
+    @Test
+    void consumedMaterialsExportReadyOnlyAfterSuccessfulLoad() {
+        seedDetailOrder(OrderProductionViewStatus.IN_PRODUCTION);
+        viewModel.openForOrder(OrderId.of(ORDER_ID));
+        assertTrue(viewModel.consumedMaterialsExportReadyProperty().get());
+
+        queryApi.consumedMaterialsFailure = new RuntimeException("db");
+        viewModel.refresh();
+        assertFalse(viewModel.consumedMaterialsExportReadyProperty().get());
+    }
+
+    @Test
+    void consumedMaterialsExportUsesCachedAggregateWithoutExtraQuery(@org.junit.jupiter.api.io.TempDir
+                    java.nio.file.Path tempDir)
+            throws Exception {
+        seedDetailOrder(OrderProductionViewStatus.IN_PRODUCTION);
+        UUID materialId = UUID.fromString("55555555-5555-4555-8555-555555555555");
+        queryApi.consumedMaterialsByOrder.put(
+                ORDER_ID,
+                List.of(
+                        new ConsumedMaterialLineView(
+                                materialId,
+                                "ART-1",
+                                "Профиль",
+                                "Белый",
+                                "м",
+                                new BigDecimal("2.5"))));
+        viewModel.openForOrder(OrderId.of(ORDER_ID));
+        assertEquals(1, queryApi.listConsumedMaterialsCalls);
+
+        java.nio.file.Path target = tempDir.resolve("export.xlsx");
+        assertNull(
+                viewModel.writeConsumedMaterialsExport(
+                        target,
+                        java.time.Clock.fixed(
+                                java.time.Instant.parse("2026-12-21T12:00:00Z"),
+                                java.time.ZoneId.of("UTC")),
+                        java.time.ZoneId.of("UTC")));
+        assertEquals(1, queryApi.listConsumedMaterialsCalls);
+        assertTrue(java.nio.file.Files.isRegularFile(target));
+        assertEquals(
+                "Списанные материалы - ORD-1.xlsx",
+                viewModel.suggestedConsumedMaterialsExportFileName());
+    }
+
+    @Test
+    void consumedMaterialsExportNotAllowedWhenLoadFailed() {
+        seedDetailOrder(OrderProductionViewStatus.IN_PRODUCTION);
+        queryApi.consumedMaterialsFailure = new RuntimeException("fail");
+        viewModel.openForOrder(OrderId.of(ORDER_ID));
+        assertEquals(
+                ProductionUiErrorMapper.CONSUMED_MATERIALS_EXPORT_NOT_READY,
+                viewModel.writeConsumedMaterialsExport(
+                        java.nio.file.Path.of("ignored.xlsx"),
+                        java.time.Clock.systemUTC(),
+                        java.time.ZoneId.of("UTC")));
+    }
+
+    @Test
+    void consumedMaterialsExportWriteFailureReturnsUserMessage(@org.junit.jupiter.api.io.TempDir
+                    java.nio.file.Path tempDir) {
+        seedDetailOrder(OrderProductionViewStatus.IN_PRODUCTION);
+        viewModel.openForOrder(OrderId.of(ORDER_ID));
+        assertEquals(
+                ProductionUiErrorMapper.CONSUMED_MATERIALS_EXPORT_WRITE_FAILED,
+                viewModel.writeConsumedMaterialsExport(
+                        tempDir,
+                        java.time.Clock.systemUTC(),
+                        java.time.ZoneId.of("UTC")));
     }
 
     private void seedDetailOrder(OrderProductionViewStatus status) {

@@ -13516,3 +13516,440 @@ git diff --check
 ### Documentation updates (on DONE)
 
 - WORK-QUEUE; STATUS; IMPLEMENTATION-LOG; VERIFICATION-LOG.
+
+---
+
+# PROD-CONSUMPTION — вкладка «Списанные материалы»
+
+**Track status:** **CLOSED** (2026-12-22) — **PROD-CONSUMPTION-000…004** **DONE**; pilot GUI **6/6 PASS** PO (заказ №26127337 + empty №26095229 + Excel).
+**Track:** Production order card (post Stage 7)
+**Audit:** ACCEPTED by PO (2026-12-21)
+**PO decisions:** зафиксированы 2026-12-21 (источник = `production.production_release_material_lines.actual_quantity` проведённых Release)
+**Git baseline:** `04083844219f1a8d5ac70d6d031ab03e6e5cf541`
+**Production Specification:** v2.10 §15.4 / §18.1 / §23
+**Pilot control scenario:** заказ №26127337 — `101.208белый` 5,984 м.; `103.232белый` 5,680 м.
+**Out of scope for this track:** исправление `JdbcWarehouseHistoryReadQuery` (отдельный дефект `DEFECT-WH-HISTORY-CONSUMPTION-DELTA`)
+
+### Утверждённые технические решения
+
+1. Источник — только `actual_quantity` проведённых Production Release выбранного `source_order_id`.
+2. Агрегация по `material_reference_id`, `BigDecimal`.
+3. Все проведённые частичные и повторные выпуски.
+4. Нулевые итоги не отображать.
+5. Возвраты, сторно, standalone Warehouse Consumption, перемещения, резервирования — не учитывать.
+6. Отмена после частичного выпуска сохраняет ранее выполненные списания в отчёте.
+7. Запрещены `warehouse_operations.quantity`, SQL истории склада, временная корреляция движений.
+8. Без новых таблиц, регистров, миграций и хранилищ агрегатов.
+9. Read-only `ProductionQueryApi.listConsumedMaterials(orderId)`.
+10. Право `production.order.view`.
+11. Справочник материалов: расширить существующий trusted backend `WarehouseReferenceQueryApi` lookup по `material_reference_id`. Не вызывать user-facing `WarehouseQueryApi.listMaterialReferences()`. Не расширять складские права пользователя производства. UI не вызывает `WarehouseReferenceQueryApi` (существующий ArchUnit). `ProductionQueryApi` проверяет `production.order.view` до чтения.
+12. Вкладка доступна при любом состоянии заказа.
+13. Столбцы: артикул, наименование, цвет, ЕИ, фактически списанное количество.
+14. `size` в идентичности `material_reference_id`, без отдельного столбца; разные id не объединять. Визуально одинаковые строки с разными id — принятое ограничение.
+15. Сортировка: артикул, цвет, ЕИ, `material_reference_id`.
+16. Excel строится на том же агрегате, что GUI.
+17. XLSX через имеющийся Apache POI.
+18. Шапка Excel: номер заказа, заказчик, дата формирования `ДД.ММ.ГГГГ ЧЧ:ММ` в `ZoneId` карточки Production.
+19. Пустой заказчик — «—».
+20. Количество в Excel — числовой формат без необоснованного округления; учесть IEEE-754 ограничение Excel (~15 значащих цифр) при `NUMERIC(19,6)`.
+21. Имя файла: `Списанные материалы - {номер заказа}.xlsx`.
+
+Неразрешённый display reference (`material_reference_id` отсутствует в Warehouse) — fail-closed ошибка чтения, без подстановки вымышленных артикула/наименования.
+
+---
+
+## PROD-CONSUMPTION-000 — фиксация решений и подготовка задач
+
+**Status:** DONE
+**Stage:** PROD-CONSUMPTION
+**Depends on:** принятый PO аудит PROD-CONSUMPTION (2026-12-21)
+**Module:** documentation only
+
+### Goal
+
+Зафиксировать решения PO, обновить Production Specification и зарегистрировать подзадачи реализации без изменения кода и БД.
+
+### Required documents
+
+- Production Specification v2.10 §15.4 / §18.1 / §23;
+- решения PO 2026-12-21;
+- `TASK-TEMPLATE.md`.
+
+### Allowed code scope
+
+- нет. Только документы development-control и Production Specification.
+
+### Forbidden
+
+- исходный код приложения;
+- БД / миграции;
+- старт PROD-CONSUMPTION-001;
+- commit / push;
+- исправление `DEFECT-WH-HISTORY-CONSUMPTION-DELTA`.
+
+### Acceptance criteria
+
+- [x] Аудит зафиксирован как принятый PO.
+- [x] Решения PO записаны в WORK-QUEUE и Production Specification v2.10.
+- [x] Подзадачи 000–004 и отдельный дефект истории склада зарегистрированы с зависимостями и AC.
+- [x] Контрольный сценарий пилота №26127337 зафиксирован.
+- [x] Приёмка PO пакета документации PROD-CONSUMPTION-000 (2026-12-22).
+
+### Verification commands
+
+```powershell
+git diff --check
+```
+
+### Documentation updates
+
+- WORK-QUEUE; STATUS; IMPLEMENTATION-LOG; VERIFICATION-LOG; Production Specification; CONTEXT-MAP (только версия Production Spec для Stage 7).
+
+**Next on success:** после приёмки PO — PROD-CONSUMPTION-001 (не стартовать до явного разрешения).
+
+---
+
+## PROD-CONSUMPTION-001 — Backend query списанных материалов
+
+**Status:** DONE
+**Stage:** PROD-CONSUMPTION
+**Depends on:** PROD-CONSUMPTION-000 PO acceptance
+**Module:** `tmp-production` (+ минимальное расширение `WarehouseReferenceQueryApi` в `tmp-warehouse`)
+
+### Goal
+
+Read-only агрегат фактически списанных материалов заказа по `orderId`.
+
+### Required documents
+
+- Production Specification v2.10 §15.4 / §18.1 / §20;
+- Constitution принцип 28;
+- ADR-035 / ADR-036 (Release + Consumption atomicity — только для согласованности тестов).
+
+### Required code context
+
+- `ProductionQueryApi` / `DefaultProductionQueryApi`;
+- `ProductionReleaseRepository` / `JdbcProductionReleaseRepository`;
+- `WarehouseReferenceQueryApi` / `DefaultWarehouseReferenceQueryApi`;
+- `WarehouseReferenceQueryPort`;
+- `ReleaseProductsPostgresIT` (существующие rollback proofs).
+
+### Allowed code scope
+
+- `tmp-production/src/main/java/com/tmp/production/api/ProductionQueryApi.java`;
+- `tmp-production/src/main/java/com/tmp/production/application/DefaultProductionQueryApi.java`;
+- новый query-service агрегации в `tmp-production`;
+- `ProductionReleaseRepository` + JDBC adapter — выборка проведённых Release по `source_order_id`;
+- `WarehouseReferenceQueryApi` + default implementation — lookup по id;
+- Production port/adapter reference lookup;
+- `ProductionAutoConfiguration` wiring;
+- тесты `tmp-production` и узкий тест `WarehouseReferenceQueryApi`;
+- architecture tests только если нужно подтвердить запрет UI на `WarehouseReferenceQueryApi` и запрет `listMaterialReferences` для этого query.
+
+### Forbidden
+
+- GUI / FXML / Excel;
+- чтение `warehouse_operations` / `warehouse_movements` / History SQL;
+- `WarehouseQueryApi.listMaterialReferences()`;
+- новые таблицы, миграции, регистры;
+- изменение release/consumption posting;
+- исправление `JdbcWarehouseHistoryReadQuery`;
+- PROD-CONSUMPTION-002+.
+
+### Implementation requirements
+
+- `production.order.view` до любых чтений;
+- только `posted = TRUE` Release выбранного заказа;
+- сумма `actual_quantity` по `material_reference_id`;
+- нулевые итоги исключить;
+- сортировка: артикул, цвет, ЕИ, id;
+- display через `WarehouseReferenceQueryApi` lookup по id;
+- отсутствующий reference — fail-closed;
+- без записи в БД.
+
+### Acceptance criteria
+
+- [x] `listConsumedMaterials(orderId)` возвращает агрегат по проведённым Release.
+- [x] Частичные и повторные выпуски суммируются; одинаковый `material_reference_id` объединяется.
+- [x] Разные `material_reference_id` не объединяются.
+- [x] Нулевые итоги отсутствуют.
+- [x] DRAFT Release, чужой заказ, transfer/reservation/standalone consumption не влияют.
+- [x] После отмены производства ранее проведённые списания остаются в результате (posted Release не изменяется; агрегат read-only).
+- [x] Нет права `production.order.view` → отказ; складские права пользователя не требуются.
+- [x] Согласованность: агрегат следует posted `actual_quantity`; rollback Release+Consumption не создаёт posted строк (существующие IT ReleaseProductsPostgresIT).
+- [x] Нет изменений схемы БД.
+
+### Required tests
+
+- unit агрегации (partial + repeated + zero skip + sort + distinct ids);
+- permission test;
+- PostgreSQL IT: successful release updates aggregate; partial release; repeated release; consumption/release failure rollback leaves aggregate unchanged;
+- Warehouse reference lookup by id.
+
+### Verification commands
+
+```powershell
+mvn -pl :tmp-production -am test
+mvn -pl :tmp-warehouse -Dtest=DefaultWarehouseReferenceQueryApiTest test
+git diff --check
+```
+
+### Start Gate (PLANNED → READY)
+
+- PO принял PROD-CONSUMPTION-000;
+- явная авторизация PO на старт 001.
+
+### Documentation updates (on DONE)
+
+- WORK-QUEUE; STATUS; IMPLEMENTATION-LOG; VERIFICATION-LOG.
+
+**Next on success:** PROD-CONSUMPTION-002.
+
+---
+
+## PROD-CONSUMPTION-002 — вкладка «Списанные материалы»
+
+**Status:** DONE
+**Stage:** PROD-CONSUMPTION
+**Depends on:** PROD-CONSUMPTION-001 DONE
+**Module:** `tmp-ui-shell`
+
+### Goal
+
+Вкладка карточки производственного заказа с read-only таблицей списанных материалов.
+
+### Required documents
+
+- Production Specification v2.10 §15.4 / §23;
+- TMP UI Standard (TableView).
+
+### Required code context
+
+- `ProductionWorkbenchScreen.fxml` (`orderCardTabs`);
+- `ProductionWorkbenchController` / `ProductionWorkbenchViewModel`;
+- `ProductionQueryApi.listConsumedMaterials`.
+
+### Allowed code scope
+
+- `tmp-ui-shell/src/main/resources/com/tmp/ui/shell/screen/production/ProductionWorkbenchScreen.fxml`;
+- `tmp-ui-shell/src/main/java/com/tmp/ui/shell/screen/production/ProductionWorkbenchController.java`;
+- `tmp-ui-shell/src/main/java/com/tmp/ui/shell/screen/production/ProductionWorkbenchViewModel.java`;
+- новая row-модель вкладки;
+- тесты Production workbench (FX/ViewModel).
+
+### Forbidden
+
+- Excel export (задача 003);
+- прямые вызовы `WarehouseReferenceQueryApi` / `WarehouseQueryApi` из UI;
+- редактирование таблицы;
+- изменение release/consumption;
+- исправление истории склада.
+
+### Implementation requirements
+
+- вкладка рядом с «Обзор» и «Позиции»;
+- доступна при любом состоянии заказа;
+- пустая таблица без списаний;
+- столбцы PO;
+- загрузка в том же цикле, что `reloadCurrentOrder` / «Обновить» / открытие карточки;
+- количество через существующий decimal UI format.
+
+### Acceptance criteria
+
+- [x] Три вкладки: «Обзор», «Позиции», «Списанные материалы».
+- [x] Таблица read-only, столбцы PO, сортировка backend.
+- [x] Пустое состояние без списаний.
+- [x] После выпуска / обновления карточки таблица перечитывается.
+- [x] UI не вызывает Warehouse API.
+- [x] FX/ViewModel tests PASS.
+
+### Required tests
+
+- FX: наличие вкладки и колонок;
+- ViewModel: загрузка агрегата, пустой список, refresh.
+
+### Verification commands
+
+```powershell
+mvn -pl :tmp-ui-shell -Dtest=ProductionWorkbenchControllerFxTest,ProductionWorkbenchViewModelTest test
+git diff --check
+```
+
+### Start Gate (PLANNED → READY)
+
+- PROD-CONSUMPTION-001 = DONE;
+- явная авторизация PO на старт 002.
+
+### Documentation updates (on DONE)
+
+- WORK-QUEUE; STATUS; IMPLEMENTATION-LOG; VERIFICATION-LOG.
+
+**Next on success:** PROD-CONSUMPTION-003.
+
+---
+
+## PROD-CONSUMPTION-003 — выгрузка XLSX списанных материалов
+
+**Status:** DONE
+**Stage:** PROD-CONSUMPTION
+**Depends on:** PROD-CONSUMPTION-002 DONE
+**Module:** `tmp-ui-shell`
+
+### Goal
+
+Выгрузка `.xlsx` того же агрегата, что отображается на вкладке.
+
+### Required documents
+
+- Production Specification v2.10 §15.4;
+- решения PO по шапке, имени файла, пустому заказчику, числовому количеству.
+
+### Required code context
+
+- агрегат вкладки PROD-CONSUMPTION-002;
+- `OrderQueryService` / уже загруженные номер и заказчик карточки;
+- Apache POI (`poi-ooxml` уже в `tmp-ui-shell`);
+- `FileChooser` pattern (`WarehouseReceiptDialogSupport` / Order Import).
+
+### Allowed code scope
+
+- новый XLSX writer в `tmp-ui-shell`;
+- кнопка выгрузки на вкладке «Списанные материалы»;
+- controller/viewmodel hooks FileChooser;
+- unit-тесты writer.
+
+### Forbidden
+
+- новая Maven-зависимость;
+- повторный расчёт агрегата из другого источника;
+- изменение Backend query кроме использования уже готового контракта;
+- запись в БД.
+
+### Implementation requirements
+
+- шапка: номер заказа, заказчик («—» если пусто), дата `ДД.ММ.ГГГГ ЧЧ:ММ`;
+- таблица = текущий агрегат GUI;
+- количество — числовая ячейка без необоснованного округления;
+- проверить ограничения точности Excel (IEEE-754); зафиксировать результат проверки в VERIFICATION-LOG;
+- имя файла `Списанные материалы - {номер заказа}.xlsx`;
+- отмена FileChooser ничего не пишет.
+
+### Acceptance criteria
+
+- [x] Файл XLSX содержит шапку PO и строки вкладки.
+- [x] Пустой заказчик → «—».
+- [x] Имя файла по шаблону PO.
+- [x] Количество числовое; проверка точности Excel выполнена и задокументирована.
+- [x] Нет новой зависимости.
+- [x] Writer tests PASS.
+- [x] Ручная/automated verification closure PO (2026-12-22).
+
+### Required tests
+
+- unit: шапка, «—», строки, numeric quantity, filename;
+- отмена chooser.
+
+### Verification commands
+
+```powershell
+mvn -pl :tmp-ui-shell -Dtest=ProductionConsumedMaterialsXlsxWriterTest test
+git diff --check
+```
+
+Имя тестового класса допускается уточнить при реализации.
+
+### Start Gate (PLANNED → READY)
+
+- PROD-CONSUMPTION-002 = DONE;
+- явная авторизация PO на старт 003.
+
+### Documentation updates (on DONE)
+
+- WORK-QUEUE; STATUS; IMPLEMENTATION-LOG; VERIFICATION-LOG.
+
+**Next on success:** PROD-CONSUMPTION-004.
+
+---
+
+## PROD-CONSUMPTION-004 — пилотная сверка заказа №26127337
+
+**Status:** DONE
+**Stage:** PROD-CONSUMPTION
+**Depends on:** PROD-CONSUMPTION-003 DONE
+**Module:** verification / pilot GUI (без изменения данных)
+
+### Goal
+
+Подтвердить на `tmp_pilot` контрольный сценарий вкладки и Excel для заказа №26127337.
+
+### Required documents
+
+- Production Specification v2.10 §15.4;
+- `docs/pilot/PILOT-ENVIRONMENT.md`.
+
+### Allowed code scope
+
+- нет production code, кроме случая дефекта в scope 001–003 (тогда отдельный corrective, не расширение scope).
+
+### Forbidden
+
+- изменение данных пилота;
+- миграции;
+- исправление истории склада.
+
+### Acceptance criteria
+
+- [x] Карточка Production заказа №26127337, вкладка «Списанные материалы»:
+  - `101.208белый` / Рама 67/70 SL / Белый / м. / 5,984
+  - `103.232белый` / Створка 80/70 SL / Белый / м. / 5,680
+- [x] Excel содержит те же строки, шапку с номером `26127337` и заказчиком `ООО"Статус"`.
+- [x] Read-only DB corroboration допускается без вывода credentials.
+- [x] Ручная GUI-приёмка PO (6/6 PASS, 2026-12-22).
+
+### Verification commands
+
+```powershell
+git diff --check
+```
+
+Ручная проверка GUI/Excel на pilot — PO. Агент TMP.exe не запускает без отдельного разрешения.
+
+### Start Gate (PLANNED → READY)
+
+- PROD-CONSUMPTION-003 = DONE;
+- явная авторизация PO на пилотную сверку.
+
+### Documentation updates (on DONE)
+
+- WORK-QUEUE; STATUS; IMPLEMENTATION-LOG; VERIFICATION-LOG.
+
+---
+
+## DEFECT-WH-HISTORY-CONSUMPTION-DELTA — корреляция движений CONSUMPTION в истории склада
+
+**Status:** PLANNED
+**Stage:** Warehouse History (вне трека PROD-CONSUMPTION)
+**Depends on:** none
+**Module:** `tmp-warehouse`
+
+### Problem
+
+`JdbcWarehouseHistoryReadQuery` для `CONSUMPTION` берёт `quantity_delta` через LATERAL join с окном `created_at … updated_at + 5 seconds` и `ORDER BY wm.id LIMIT 1`. Если несколько списаний одного материала из одной ячейки происходят в пределах 5 секунд, история может показать чужую дельту. `warehouse_operations.quantity` при этом хранит остаток после списания, не величину расхода.
+
+Доказательство аудита PROD-CONSUMPTION (read-only, `tmp_pilot`, 2026-12-21): выпуск заказа 26095471, 17 операций `CONSUMPTION` одной ячейки; окно Истории склеивает дельты. Узкое окно `[created_at, updated_at]` совпало с `actual_quantity` Release.
+
+### Goal
+
+Зарегистрировать дефект. Исправление — отдельной задачей после решения PO. **Не входит в PROD-CONSUMPTION.**
+
+### Forbidden in PROD-CONSUMPTION
+
+- любые правки `JdbcWarehouseHistoryReadQuery` и UI Истории.
+
+### Acceptance criteria (когда задача будет взята отдельно)
+
+- [ ] История `CONSUMPTION` показывает величину именно этой операции.
+- [ ] Несколько последовательных списаний одного материала/ячейки не смешивают дельты.
+- [ ] Production consumed-materials query по-прежнему не использует History SQL.
+
+**Next on success:** не блокирует PROD-CONSUMPTION.

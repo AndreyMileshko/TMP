@@ -29,8 +29,11 @@ import com.tmp.production.application.internal.ProductionReleaseDocumentService;
 import com.tmp.production.application.port.OrderSpecificationQueryPort;
 import com.tmp.production.application.port.OrderSpecificationQueryPort.ResolvedMaterialLine;
 import com.tmp.production.application.port.OrderSpecificationQueryPort.ResolvedSpecification;
+import com.tmp.production.api.ProductionQueryApi;
+import com.tmp.production.application.port.DefaultWarehouseReferenceQueryAdapter;
 import com.tmp.production.application.port.WarehouseAvailabilityQueryPort;
 import com.tmp.production.application.port.WarehouseAvailabilityQueryPort.MaterialReferenceEntry;
+import com.tmp.warehouse.application.DefaultWarehouseReferenceQueryApi;
 import com.tmp.production.application.port.WarehouseAvailabilityQueryPort.WarehouseCatalogEntry;
 import com.tmp.production.domain.ProductionFoundation;
 import com.tmp.production.domain.ProductionItemState;
@@ -104,6 +107,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.mockito.Mockito;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
@@ -570,6 +574,8 @@ class ReleaseProductsPostgresIT {
     @Test
     void consumptionFailureRollsBackNoPostedReleaseNoStockChange() {
         ReleaseScenario scenario = prepareScenario(bd(20));
+        ProductionQueryApi productionQuery = productionQueryApiForConsumedMaterials();
+        assertTrue(productionQuery.listConsumedMaterials(scenario.orderId().value()).isEmpty());
         WarehouseCommandApi failingCommands =
                 new DelegatingCommandApi(warehouseApi) {
                     @Override
@@ -606,6 +612,9 @@ class ReleaseProductsPostgresIT {
                                 scenario.orderId(), scenario.itemId(), scenario.specId())
                         .orElseThrow()
                         .status());
+
+        // PROD-CONSUMPTION-001 AC 11: failed Release+Consumption leaves consumed aggregate empty.
+        assertTrue(productionQuery.listConsumedMaterials(scenario.orderId().value()).isEmpty());
     }
 
     @Test
@@ -701,6 +710,21 @@ class ReleaseProductsPostgresIT {
                         .orElseThrow()
                         .status());
         assertEquals(0, realHistory.listByOrder(scenario.orderId()).size());
+    }
+
+    private ProductionQueryApi productionQueryApiForConsumedMaterials() {
+        ProductionOrderViewService orderView = new ProductionOrderViewService(itemRepository);
+        var warehouseReferences =
+                new DefaultWarehouseReferenceQueryAdapter(
+                        new DefaultWarehouseReferenceQueryApi(catalog, materials));
+        var consumedMaterialsQueryService =
+                new ConsumedMaterialsQueryService(releaseRepository, warehouseReferences);
+        return new DefaultProductionQueryApi(
+                authorizationAllowAll(),
+                orderView,
+                Mockito.mock(CurrentMaterialAvailabilityQueryService.class),
+                Mockito.mock(ProductionHistoryService.class),
+                consumedMaterialsQueryService);
     }
 
     private ReleaseProductsService newService(

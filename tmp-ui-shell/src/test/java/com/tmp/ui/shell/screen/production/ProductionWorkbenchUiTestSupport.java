@@ -53,6 +53,7 @@ import com.tmp.production.api.ProductionQueryApi.ItemProductionStateView;
 import com.tmp.production.api.ProductionQueryApi.MaterialAvailabilityResultView;
 import com.tmp.production.api.ProductionQueryApi.OrderProductionListFacts;
 import com.tmp.production.api.ProductionQueryApi.OrderProductionView;
+import com.tmp.production.api.ProductionQueryApi.ConsumedMaterialLineView;
 import com.tmp.production.api.ProductionQueryApi.OrderProductionViewStatus;
 import com.tmp.production.api.ProductionQueryApi.ProductionHistoryEntryView;
 import com.tmp.security.api.AccessDeniedException;
@@ -188,8 +189,12 @@ final class ProductionWorkbenchUiTestSupport {
         Optional<MaterialAvailabilityResultView> availability = Optional.empty();
         RuntimeException availabilityFailure;
         final List<ProductionHistoryEntryView> history = new ArrayList<>();
+        final Map<UUID, List<ConsumedMaterialLineView>> consumedMaterialsByOrder =
+                new HashMap<>();
+        RuntimeException consumedMaterialsFailure;
         int getOrderProductionViewCalls;
         int getMaterialAvailabilityCalls;
+        int listConsumedMaterialsCalls;
 
         void putItemState(ItemProductionStateView state) {
             itemStates.put(state.sourceOrderItemId(), state);
@@ -239,6 +244,15 @@ final class ProductionWorkbenchUiTestSupport {
         @Override
         public List<ProductionHistoryEntryView> listProductionHistory(UUID orderId) {
             return List.copyOf(history);
+        }
+
+        @Override
+        public List<ConsumedMaterialLineView> listConsumedMaterials(UUID orderId) {
+            listConsumedMaterialsCalls++;
+            if (consumedMaterialsFailure != null) {
+                throw consumedMaterialsFailure;
+            }
+            return List.copyOf(consumedMaterialsByOrder.getOrDefault(orderId, List.of()));
         }
     }
 

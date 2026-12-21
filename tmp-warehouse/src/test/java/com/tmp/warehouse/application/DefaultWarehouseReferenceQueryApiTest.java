@@ -115,4 +115,22 @@ class DefaultWarehouseReferenceQueryApiTest {
 
         assertTrue(api.findMaterialReferencesByIdentity("MAT-001", "White", "м").isEmpty());
     }
+
+    @Test
+    void getMaterialReferencesByIdsReturnsBatchWithoutRbac() {
+        MaterialReference first =
+                MaterialReference.create("MAT-A", "Name A", "WHITE", "", "шт.");
+        MaterialReference second =
+                MaterialReference.create("MAT-B", "Name B", "BLACK", "1000", "м");
+        materials.create(first);
+        materials.create(second);
+
+        var found =
+                api.getMaterialReferencesByIds(
+                        List.of(first.id().value(), second.id().value(), UUID.randomUUID()));
+
+        assertEquals(2, found.size());
+        assertEquals("MAT-A", found.get(first.id().value()).article());
+        assertEquals("MAT-B", found.get(second.id().value()).article());
+    }
 }

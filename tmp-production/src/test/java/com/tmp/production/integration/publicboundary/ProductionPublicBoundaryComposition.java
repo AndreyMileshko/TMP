@@ -7,6 +7,7 @@ import com.tmp.production.api.ProductionApplicationApi;
 import com.tmp.production.api.ProductionQueryApi;
 import com.tmp.production.application.CancelOrderProductionService;
 import com.tmp.production.application.CheckMaterialAvailabilityService;
+import com.tmp.production.application.ConsumedMaterialsQueryService;
 import com.tmp.production.application.CurrentMaterialAvailabilityQueryService;
 import com.tmp.production.application.DefaultProductionApplicationApi;
 import com.tmp.production.application.DefaultProductionQueryApi;
@@ -263,9 +264,15 @@ final class ProductionPublicBoundaryComposition {
                         materialReadinessQueryService,
                         materialRequirementProductionStockQueryService,
                         new JdbcOrderQuantityModeRepository(jdbc, clock));
+        ConsumedMaterialsQueryService consumedMaterialsQueryService =
+                new ConsumedMaterialsQueryService(releaseRepository, warehouseReferenceQuery);
         ProductionQueryApi queryApi =
                 new DefaultProductionQueryApi(
-                        authorizationService, orderViewService, currentAvailability, historyService);
+                        authorizationService,
+                        orderViewService,
+                        currentAvailability,
+                        historyService,
+                        consumedMaterialsQueryService);
 
         return new ProductionPublicBoundaryComposition(
                 itemStates,

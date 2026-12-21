@@ -211,6 +211,24 @@ class WarehouseReceiptServiceTest {
         public List<MaterialReference> findAll() {
             return List.copyOf(byId.values());
         }
+
+        @Override
+        public List<MaterialReference> findByIds(java.util.Collection<MaterialReferenceId> ids) {
+            if (ids == null || ids.isEmpty()) {
+                return List.of();
+            }
+            List<MaterialReference> found = new java.util.ArrayList<>();
+            for (MaterialReferenceId id : ids) {
+                if (id == null) {
+                    continue;
+                }
+                MaterialReference material = byId.get(id);
+                if (material != null) {
+                    found.add(material);
+                }
+            }
+            return List.copyOf(found);
+        }
     }
 
     private static final class InMemoryOperationRepository implements WarehouseOperationRepository {

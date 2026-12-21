@@ -4,6 +4,7 @@ import com.tmp.production.domain.CuttingPlanId;
 import com.tmp.production.domain.MaterialPlanningSource;
 import com.tmp.production.domain.MaterialReferenceId;
 import com.tmp.production.domain.ProductionQuantity;
+import com.tmp.production.domain.PostedReleaseMaterialConsumptionAggregate;
 import com.tmp.production.domain.ProductionRelease;
 import com.tmp.production.domain.ProductionReleaseImmutableException;
 import com.tmp.production.domain.SourceOrderId;
@@ -85,6 +86,28 @@ public final class JdbcProductionReleaseRepository implements ProductionReleaseR
                     "Production Release not found for markPosted: " + release.documentId());
         }
         return findByDocumentId(release.documentId()).orElseThrow();
+    }
+
+    @Override
+    public List<PostedReleaseMaterialConsumptionAggregate> sumPostedActualQuantitiesByMaterial(
+            SourceOrderId sourceOrderId) {
+        Objects.requireNonNull(sourceOrderId, "sourceOrderId");
+        return jdbcTemplate.query(
+                """
+                SELECT ml.material_reference_id, SUM(ml.actual_quantity) AS consumed_quantity
+                  FROM production.production_release_material_lines ml
+                  JOIN production.production_releases r ON r.document_id = ml.document_id
+                 WHERE r.source_order_id = ?
+                   AND r.posted = TRUE
+                 GROUP BY ml.material_reference_id
+                HAVING SUM(ml.actual_quantity) <> 0
+                """,
+                (rs, rowNum) ->
+                        new PostedReleaseMaterialConsumptionAggregate(
+                                MaterialReferenceId.of(
+                                        rs.getObject("material_reference_id", UUID.class)),
+                                rs.getBigDecimal("consumed_quantity")),
+                sourceOrderId.value());
     }
 
     @Override

@@ -1,3 +1,140 @@
+## PROD-CONSUMPTION — track closure — 2026-12-22
+
+**Status:** **CLOSED** — задачи **000…004** **DONE**; full reactor отложен PO.
+**Deliverable:** read-only aggregated consumed materials on Production order card + Excel export; pilot control scenario validated on `tmp_pilot`.
+**Out of scope delivered separately:** `DEFECT-WH-HISTORY-CONSUMPTION-DELTA` (PLANNED, Warehouse History).
+
+---
+
+## PROD-CONSUMPTION-004 — пилот №26127337 / GUI-приёмка — DONE — 2026-12-22
+
+**Status:** DONE (приёмка PO 2026-12-22 — GUI **6/6 PASS**; скриншоты + XLSX проверены)
+**Depends on:** PROD-CONSUMPTION-003 DONE
+**Module:** verification / pilot GUI
+**Commit / push:** не выполнялись
+
+### Summary
+
+- Сборка: `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-bootstrap-app -am install -DskipTests` — **SUCCESS** (~175 s).
+- Упаковка PKG-JPACKAGE-001: двойной `pre-integration-test -Ppackage -DskipTests` — **SUCCESS** (2026-12-22 01:14–01:15 +07).
+- Артефакт: `dist/jpackage/TMP/TMP.exe` — **453632** bytes, SHA-256 `AFF58A34EAF0E0246EF9F4C3D716CA3EC7D1AC0C78150A78C5DC98186C1805B7`, профиль `package`.
+- Pilot launch: `scripts/pilot/run-tmp-pilot.ps1` (без `-ApplyMigrations`) — PID запущен; **tmp_pilot** @ localhost:55432; Flyway **disabled**; Hikari pool **STARTED**.
+- Read-only corroboration `tmp_pilot` (posted Release aggregate): заказ **26127337**, заказчик **ООО"Статус"** — 2 строки **5,984** / **5,680** м. (как контрольный сценарий).
+
+### PO manual acceptance (2026-12-22)
+
+1. Вкладка «Списанные материалы» на заказе №26127337 — PASS.
+2. Две строки 5,984 / 5,680 — PASS.
+3. Excel — PASS (шапка + таблица 1:1).
+4. Пустое состояние №26095229 — PASS.
+5. Переключение заказов — PASS.
+6. Отмена save-диалога — PASS.
+
+### Next
+
+Track **PROD-CONSUMPTION** закрыт. Commit/push — отдельное решение PO.
+
+---
+
+## PROD-CONSUMPTION-003 — Excel-экспорт списанных материалов — DONE — 2026-12-22
+
+**Status:** DONE (приёмка PO 2026-12-22)
+**Depends on:** PROD-CONSUMPTION-002 DONE
+**Module:** `tmp-ui-shell`
+**Commit / push:** не выполнялись
+
+### Summary
+
+- Кнопка «Выгрузить в Excel» на вкладке «Списанные материалы»; `FileChooser` save `*.xlsx`; отмена диалога — без записи.
+- `ConsumedMaterialsExportSnapshot` фиксируется при успешной загрузке вкладки; экспорт без повторного `listConsumedMaterials`.
+- `ProductionConsumedMaterialsXlsxWriter` (Apache POI): шапка (номер, заказчик «—» если пусто, дата `ДД.ММ.ГГГГ ЧЧ:ММ`), таблица 5 столбцов; артикул `@` text; количество numeric; `toExcelNumeric` — `MathContext(15)` + IEEE-754 round-trip (без скрытой потери точности).
+- FX: отмена save-диалога — `exportConsumedMaterialsCancelSkipsFileWrite` (без записи файла / без `writeConsumedMaterialsExport`).
+- Имя файла: `Списанные материалы - {номер заказа}.xlsx`.
+- Тесты: `ProductionConsumedMaterialsXlsxWriterTest`, расширения `ProductionWorkbenchViewModelTest` / `ProductionWorkbenchControllerFxTest`.
+
+### Next
+
+~~Приёмка PO~~ → DONE; PROD-CONSUMPTION-004 стартовал по указанию PO.
+
+---
+
+## PROD-CONSUMPTION-002 — вкладка «Списанные материалы» — DONE — 2026-12-22
+
+**Status:** DONE (приёмка PO 2026-12-22)
+**Depends on:** PROD-CONSUMPTION-001 DONE
+**Module:** `tmp-ui-shell`
+**Commit / push:** не выполнялись
+
+### Summary
+
+- Третья вкладка «Списанные материалы» в `ProductionWorkbenchScreen.fxml` (read-only `TableView`, 5 столбцов PO).
+- Загрузка через `ProductionQueryApi.listConsumedMaterials(orderId)` в `reloadCurrentOrder` (открытие карточки, «Обновить», accept/cancel refresh); после успешного/частично успешного выпуска — `refreshOpenOrderCardAfterSuccessfulRelease` (только открытая карточка того же `orderId`); при неуспешном выпуске карточка не перечитывается.
+- Очистка строк в начале reload / при смене заказа.
+- `ConsumedMaterialRow` + формат количества `DecimalUiFormat.formatRu` без повторной агрегации в GUI.
+- Ошибка загрузки: placeholder «Не удалось загрузить списанные материалы.» (`ProductionUiErrorMapper.CONSUMED_MATERIALS_LOAD_FAILED`), не пустой успех.
+- Тесты: `ProductionWorkbenchControllerFxTest`, `ProductionWorkbenchViewModelTest` (загрузка, пусто, refresh, смена заказа, ошибка, дробные количества).
+
+### Next
+
+~~Приёмка PO~~ → DONE; PROD-CONSUMPTION-003 стартовал по указанию PO.
+
+---
+
+## PROD-CONSUMPTION-001 — backend query списанных материалов — DONE — 2026-12-22
+
+**Status:** DONE (приёмка PO 2026-12-22)
+**Depends on:** PROD-CONSUMPTION-000 DONE
+**Module:** `tmp-production`, `tmp-warehouse` (trusted reference lookup)
+**Code / DB:** read-only query + batch `WarehouseReferenceQueryApi.getMaterialReferencesByIds`; без миграций
+**Commit / push:** не выполнялись
+
+### Summary
+
+- `ProductionQueryApi.listConsumedMaterials(orderId)` + DTO `ConsumedMaterialLineView`.
+- `ConsumedMaterialsQueryService`: SQL-агрегат posted Release → batch lookup справочника → сортировка §15.4.
+- `ProductionReleaseRepository.sumPostedActualQuantitiesByMaterial` (JDBC `SUM(actual_quantity)` / `posted = TRUE`).
+- `WarehouseReferenceQueryApi.getMaterialReferencesByIds` + `MaterialReferenceRepository.findByIds`.
+- Право `production.order.view` до чтений; отсутствующий reference → `ConsumedMaterialReferenceUnresolvedException`.
+- Тесты: `ConsumedMaterialsQueryServiceTest`, `ListConsumedMaterialsPostgresIT`, `JdbcProductionReleaseRepositoryTest#sumPostedActualQuantitiesByMaterialAggregatesPostedOnlyAndSkipsZero`, `DefaultWarehouseReferenceQueryApiTest#getMaterialReferencesByIdsReturnsBatchWithoutRbac`.
+- Доп. приёмка (2026-12-22): прямые вызовы `ProductionQueryApi.listConsumedMaterials` в `CancelOrderProductionPostgresIT` (AC 10) и `ReleaseProductsPostgresIT` (AC 11).
+
+### Next
+
+~~Приёмка PO~~ → DONE; PROD-CONSUMPTION-002 стартовал по указанию PO.
+
+---
+
+## PROD-CONSUMPTION-000 — фиксация решений PO — DONE — 2026-12-22
+
+**Status:** DONE (приёмка PO 2026-12-22)
+**Audit:** ACCEPTED by PO (2026-12-21)
+**Git baseline:** `04083844219f1a8d5ac70d6d031ab03e6e5cf541`
+**Code / DB:** не изменялись
+**Commit / push:** не выполнялись
+
+### Summary
+
+- Зафиксированы 21 решение PO по вкладке «Списанные материалы».
+- Production Specification → **v2.10**: §15.4, `listConsumedMaterials(orderId)` в §18.1, вкладка в §23.
+- Источник данных: `production.production_release_material_lines.actual_quantity` проведённых Release.
+- Справочник материалов: trusted `WarehouseReferenceQueryApi` lookup по `material_reference_id` после `production.order.view`. User-facing `WarehouseQueryApi.listMaterialReferences()` не используется; складские права пользователя производства не расширяются. Текущий `WarehouseReferenceQueryApi` ещё не имеет lookup по id — это scope **PROD-CONSUMPTION-001**, не 000.
+- Зарегистрированы задачи **PROD-CONSUMPTION-000…004**. **001 не стартован**.
+- Дефект корреляции движений Истории склада зарегистрирован отдельно: **DEFECT-WH-HISTORY-CONSUMPTION-DELTA**. В этом треке не исправляется.
+- Контрольный пилот: заказ №26127337 — `101.208белый` 5,984 м.; `103.232белый` 5,680 м.
+
+### Document version drift (listed, not mass-fixed)
+
+- `STATUS.md` ранее указывал Production Spec v2.6 — обновлён до v2.10 вместе с этой задачей.
+- Шапка Production Spec была **v2.7** при changelog **2.8–2.9** — шапка приведена к **v2.10**.
+- `CONTEXT-MAP.md` Stage 7 указывал Production Spec v2.6 — обновлён до v2.10.
+- Не обновлялись как нерелевантные массово: `CONTEXT-MAP.md` Stage 5 boundary всё ещё v2.6; Stage 7 Manifest всё ещё v2.4; Warehouse Spec в STATUS/CONTEXT-MAP (v1.17 / v1.8) при файле v1.20.
+
+### Next
+
+PROD-CONSUMPTION-001 стартовал по явному разрешению PO (2026-12-22).
+
+---
+
 ## COL Stage — Formal closure — DONE — 2026-12-01
 
 **Status:** **`COL STAGE — CLOSED WITH ACCEPTED QUALIFICATIONS`**

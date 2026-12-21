@@ -87,7 +87,8 @@ class ProductionQueryApiCapabilityRegistrationTest {
                             || name.equals("getitemproductionstate")
                             || name.equals("getitemproductionstatesbyorderid")
                             || name.equals("getmaterialavailabilityresult")
-                            || name.equals("listproductionhistory"),
+                            || name.equals("listproductionhistory")
+                            || name.equals("listconsumedmaterials"),
                     "Unexpected Public Query API method: " + method);
             for (String forbidden :
                     List.of(
@@ -105,7 +106,7 @@ class ProductionQueryApiCapabilityRegistrationTest {
                         "Public Query API must not expose mutating method: " + method);
             }
         }
-        assertEquals(6, ProductionQueryApi.class.getDeclaredMethods().length);
+        assertEquals(7, ProductionQueryApi.class.getDeclaredMethods().length);
     }
 
     private static ProductionQueryApi productionQueryApiStub() {

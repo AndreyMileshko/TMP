@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.tmp.production.domain.CuttingPlanId;
 import com.tmp.production.domain.MaterialPlanningSource;
 import com.tmp.production.domain.MaterialReferenceId;
+import com.tmp.production.domain.PostedReleaseMaterialConsumptionAggregate;
 import com.tmp.production.domain.ProductionQuantity;
 import com.tmp.production.domain.ProductionRelease;
 import com.tmp.production.domain.ProductionReleaseImmutableException;
@@ -230,6 +231,71 @@ class JdbcProductionReleaseRepositoryTest {
     }
 
     @Test
+    void sumPostedActualQuantitiesByMaterialAggregatesPostedOnlyAndSkipsZero() {
+        SourceOrderId orderId = SourceOrderId.generate();
+        SourceOrderId otherOrder = SourceOrderId.generate();
+        MaterialReferenceId material = MaterialReferenceId.generate();
+        MaterialReferenceId zeroMaterial = MaterialReferenceId.generate();
+        SourceOrderItemId itemId = SourceOrderItemId.generate();
+        SpecificationId specId = SpecificationId.generate();
+
+        UUID postedFirst = UUID.randomUUID();
+        repository.saveDraft(
+                draftRelease(
+                        postedFirst,
+                        orderId,
+                        itemId,
+                        specId,
+                        material,
+                        new BigDecimal("2.5")));
+        repository.markPosted(repository.findByDocumentId(postedFirst).orElseThrow().markPosted());
+
+        UUID postedSecond = UUID.randomUUID();
+        repository.saveDraft(
+                ProductionRelease.draft(
+                        postedSecond,
+                        orderId,
+                        T0,
+                        List.of(
+                                new ProductionRelease.ItemLine(
+                                        itemId, specId, ProductionQuantity.positive(1))),
+                        List.of(
+                                new ProductionRelease.MaterialLine(
+                                        material,
+                                        BigDecimal.ONE,
+                                        new BigDecimal("1.5"),
+                                        MaterialPlanningSource.SPECIFICATION,
+                                        Optional.empty(),
+                                        Optional.empty(),
+                                        Optional.empty()),
+                                new ProductionRelease.MaterialLine(
+                                        zeroMaterial,
+                                        BigDecimal.ONE,
+                                        BigDecimal.ZERO,
+                                        MaterialPlanningSource.SPECIFICATION,
+                                        Optional.empty(),
+                                        Optional.empty(),
+                                        Optional.empty()))));
+        repository.markPosted(repository.findByDocumentId(postedSecond).orElseThrow().markPosted());
+
+        UUID draftOnly = UUID.randomUUID();
+        repository.saveDraft(
+                draftRelease(draftOnly, orderId, itemId, specId, material, new BigDecimal("99")));
+
+        UUID otherOrderDoc = UUID.randomUUID();
+        repository.saveDraft(
+                draftRelease(otherOrderDoc, otherOrder, itemId, specId, material, new BigDecimal("99")));
+        repository.markPosted(repository.findByDocumentId(otherOrderDoc).orElseThrow().markPosted());
+
+        List<PostedReleaseMaterialConsumptionAggregate> aggregates =
+                repository.sumPostedActualQuantitiesByMaterial(orderId);
+
+        assertEquals(1, aggregates.size());
+        assertEquals(material, aggregates.getFirst().materialReferenceId());
+        assertEquals(0, new BigDecimal("4.0").compareTo(aggregates.getFirst().consumedQuantity()));
+    }
+
+    @Test
     void noCrossCapabilityForeignKeys() {
         Integer foreignFks =
                 jdbc.queryForObject(
@@ -246,6 +312,31 @@ class JdbcProductionReleaseRepositoryTest {
                         """,
                         Integer.class);
         assertEquals(0, foreignFks);
+    }
+
+    private static ProductionRelease draftRelease(
+            UUID documentId,
+            SourceOrderId orderId,
+            SourceOrderItemId itemId,
+            SpecificationId specId,
+            MaterialReferenceId material,
+            BigDecimal actual) {
+        return ProductionRelease.draft(
+                documentId,
+                orderId,
+                T0,
+                List.of(
+                        new ProductionRelease.ItemLine(
+                                itemId, specId, ProductionQuantity.positive(1))),
+                List.of(
+                        new ProductionRelease.MaterialLine(
+                                material,
+                                BigDecimal.ONE,
+                                actual,
+                                MaterialPlanningSource.SPECIFICATION,
+                                Optional.empty(),
+                                Optional.empty(),
+                                Optional.empty())));
     }
 
     private static ProductionRelease.MaterialLine material(long plan, long fact) {

@@ -1,6 +1,8 @@
 package com.tmp.production.application.port;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +29,9 @@ public interface WarehouseReferenceQueryPort {
      */
     List<MaterialReferenceEntry> findMaterialReferencesByIdentity(
             String article, String color, String unitOfMeasure);
+
+    Map<UUID, MaterialReferenceEntry> getMaterialReferencesByIds(
+            Collection<UUID> materialReferenceIds);
 
     record WarehouseReferenceEntry(UUID warehouseId, String code, String name, boolean active) {
 

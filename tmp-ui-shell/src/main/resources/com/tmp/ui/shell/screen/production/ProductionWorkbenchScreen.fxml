@@ -190,6 +190,25 @@
                     </TableView>
                 </VBox>
             </Tab>
+            <Tab fx:id="consumedMaterialsTab" text="Списанные материалы" closable="false">
+                <VBox spacing="8" VBox.vgrow="ALWAYS">
+                    <padding>
+                        <Insets top="12" right="0" bottom="0" left="0"/>
+                    </padding>
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Button fx:id="exportConsumedMaterialsButton" text="Выгрузить в Excel"/>
+                    </HBox>
+                    <TableView fx:id="consumedMaterialsTable" prefHeight="280" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="consumedArticleColumn" text="Артикул" prefWidth="120"/>
+                            <TableColumn fx:id="consumedNameColumn" text="Наименование" prefWidth="220"/>
+                            <TableColumn fx:id="consumedColorColumn" text="Цвет" prefWidth="120"/>
+                            <TableColumn fx:id="consumedUnitColumn" text="Ед. изм." prefWidth="90"/>
+                            <TableColumn fx:id="consumedQuantityColumn" text="Списано" prefWidth="100"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </Tab>
         </TabPane>
     </VBox>
 </VBox>

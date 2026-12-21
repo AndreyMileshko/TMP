@@ -10,6 +10,8 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -101,6 +103,35 @@ public final class JdbcMaterialReferenceRepository implements MaterialReferenceR
         } catch (EmptyResultDataAccessException ex) {
             return Optional.empty();
         }
+    }
+
+    @Override
+    public List<MaterialReference> findByIds(Collection<MaterialReferenceId> ids) {
+        Objects.requireNonNull(ids, "ids");
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        List<MaterialReferenceId> unique = ids.stream().filter(Objects::nonNull).distinct().toList();
+        if (unique.isEmpty()) {
+            return List.of();
+        }
+        StringBuilder sql =
+                new StringBuilder(
+                        """
+                        SELECT id, article, name, color, size, unit_of_measure
+                        FROM warehouse.material_references
+                        WHERE id IN (
+                        """);
+        List<Object> args = new ArrayList<>();
+        for (int i = 0; i < unique.size(); i++) {
+            if (i > 0) {
+                sql.append(", ");
+            }
+            sql.append("?");
+            args.add(unique.get(i).value());
+        }
+        sql.append(")");
+        return jdbcTemplate.query(sql.toString(), MATERIAL_MAPPER, args.toArray());
     }
 
     @Override

@@ -33,6 +33,7 @@ import com.tmp.production.api.ProductionQueryApi.ItemProductionStateView;
 import com.tmp.production.api.ProductionQueryApi.OrderProductionListFacts;
 import com.tmp.production.api.ProductionQueryApi.OrderProductionView;
 import com.tmp.production.api.ProductionQueryApi.OrderProductionViewStatus;
+import com.tmp.production.api.ProductionQueryApi.ConsumedMaterialLineView;
 import com.tmp.production.api.ProductionQueryApi.ProductionHistoryEntryView;
 import com.tmp.production.api.ProductionQueryApi.ProductionHistoryType;
 import com.tmp.security.api.AccessDeniedException;
@@ -238,6 +239,14 @@ public final class ProductionWorkbenchViewModel {
     private final ObservableList<ProductionItemRow> itemRows = FXCollections.observableArrayList();
     private final ObservableList<ProductionHistoryRow> historyRows =
             FXCollections.observableArrayList();
+    private final ObservableList<ConsumedMaterialRow> consumedMaterialRows =
+            FXCollections.observableArrayList();
+    private final StringProperty consumedMaterialsPlaceholder =
+            new SimpleStringProperty("Нет данных");
+    private final BooleanProperty consumedMaterialsExportReady = new SimpleBooleanProperty(false);
+
+    private ConsumedMaterialsExportSnapshot consumedMaterialsExportSnapshot;
+    private int consumedMaterialsExportWriteAttempts;
 
     private ScreenMode screenMode = ScreenMode.TREE;
     private List<LoadedProductionOrder> authoritativeOrders = List.of();
@@ -247,6 +256,7 @@ public final class ProductionWorkbenchViewModel {
 
     private UUID currentOrderId;
     private String currentOrderNumber = "";
+    private String currentCustomerName = "";
     private OrderProductionViewStatus currentStatus;
     private long currentRemainingQuantity;
     private long currentReleasedQuantity;
@@ -849,6 +859,55 @@ public final class ProductionWorkbenchViewModel {
 
     public ObservableList<ProductionHistoryRow> historyRows() {
         return historyRows;
+    }
+
+    public ObservableList<ConsumedMaterialRow> consumedMaterialRows() {
+        return consumedMaterialRows;
+    }
+
+    public StringProperty consumedMaterialsPlaceholderProperty() {
+        return consumedMaterialsPlaceholder;
+    }
+
+    public BooleanProperty consumedMaterialsExportReadyProperty() {
+        return consumedMaterialsExportReady;
+    }
+
+    public String suggestedConsumedMaterialsExportFileName() {
+        return ProductionConsumedMaterialsXlsxWriter.suggestedFileName(currentOrderNumber);
+    }
+
+    public void publishStatusMessage(String message) {
+        statusMessage.set(message == null ? "" : message);
+    }
+
+    int consumedMaterialsExportWriteAttemptsForTest() {
+        return consumedMaterialsExportWriteAttempts;
+    }
+
+    /**
+     * Writes the last successfully loaded consumed-materials aggregate to {@code target}. Does not
+     * call Production query APIs.
+     *
+     * @return {@code null} on success; otherwise a user-facing Russian error message
+     */
+    public String writeConsumedMaterialsExport(
+            java.nio.file.Path target, java.time.Clock clock, java.time.ZoneId zoneId) {
+        if (consumedMaterialsExportSnapshot == null) {
+            return ProductionUiErrorMapper.CONSUMED_MATERIALS_EXPORT_NOT_READY;
+        }
+        consumedMaterialsExportWriteAttempts++;
+        try {
+            ProductionConsumedMaterialsXlsxWriter.write(
+                    consumedMaterialsExportSnapshot, target, clock, zoneId);
+            return null;
+        } catch (IllegalArgumentException ex) {
+            return ex.getMessage() == null || ex.getMessage().isBlank()
+                    ? ProductionUiErrorMapper.TECHNICAL_FAILURE
+                    : ex.getMessage();
+        } catch (java.io.IOException ex) {
+            return ProductionUiErrorMapper.CONSUMED_MATERIALS_EXPORT_WRITE_FAILED;
+        }
     }
 
     public UUID currentOrderId() {
@@ -1500,6 +1559,7 @@ public final class ProductionWorkbenchViewModel {
         statusMessage.set(result.summaryMessage());
         errorMessage.set("");
         loadTreeInternal();
+        refreshOpenOrderCardAfterSuccessfulRelease(result);
         refreshMaterialRequestActionState();
         refreshReleaseActionState();
     }
@@ -1532,9 +1592,30 @@ public final class ProductionWorkbenchViewModel {
         statusMessage.set("");
         // loadTreeInternal clears errorMessage — set mixed-outcome text after refresh.
         loadTreeInternal();
+        refreshOpenOrderCardAfterSuccessfulRelease(result);
         errorMessage.set(result.summaryMessage());
         refreshMaterialRequestActionState();
         refreshReleaseActionState();
+    }
+
+    /**
+     * When the order card is open in detail mode, reload it only if this batch posted a release for
+     * {@link #currentOrderId}. Does not change the selected tab.
+     */
+    private void refreshOpenOrderCardAfterSuccessfulRelease(MultiOrderReleaseResult result) {
+        Objects.requireNonNull(result, "result");
+        if (!detailMode() || currentOrderId == null) {
+            return;
+        }
+        boolean currentOrderReleased =
+                result.outcomes().stream()
+                        .anyMatch(
+                                outcome ->
+                                        outcome.success()
+                                                && currentOrderId.equals(outcome.orderId()));
+        if (currentOrderReleased) {
+            reloadCurrentOrder(false);
+        }
     }
 
     private void clearSuccessfulReleaseSelection(
@@ -2294,6 +2375,7 @@ public final class ProductionWorkbenchViewModel {
                         .orElseThrow(() -> new IllegalArgumentException("Order not found"));
         currentOrderId = order.orderId().value();
         currentOrderNumber = order.orderNumber();
+        currentCustomerName = order.customerName() == null ? "" : order.customerName();
         orderNumber.set(order.orderNumber());
         orderTitle.set(
                 order.orderNumber().startsWith("№") || order.orderNumber().startsWith("Заказ")
@@ -2314,6 +2396,7 @@ public final class ProductionWorkbenchViewModel {
             clearOrderCardState();
             return;
         }
+        consumedMaterialRows.clear();
         OrderProductionView view = queryApi.getOrderProductionView(currentOrderId);
         currentStatus = view.status();
         statusLabel.set(ProductionPresentationLabels.orderStatus(view.status()));
@@ -2360,7 +2443,54 @@ public final class ProductionWorkbenchViewModel {
         applyQuantityMode(modeView, discardModeDraft);
         loadMaterialReadiness();
         loadHistory();
+        loadConsumedMaterials();
         refreshActionPolicy();
+    }
+
+    private void loadConsumedMaterials() {
+        if (currentOrderId == null) {
+            clearConsumedMaterialsState();
+            return;
+        }
+        try {
+            List<ConsumedMaterialLineView> lines = queryApi.listConsumedMaterials(currentOrderId);
+            List<ConsumedMaterialRow> rows = new ArrayList<>(lines.size());
+            List<ConsumedMaterialsExportSnapshot.Line> exportLines = new ArrayList<>(lines.size());
+            for (ConsumedMaterialLineView line : lines) {
+                rows.add(
+                        new ConsumedMaterialRow(
+                                line.article(),
+                                line.name(),
+                                line.color(),
+                                line.unitOfMeasure(),
+                                DecimalUiFormat.formatRu(line.consumedQuantity())));
+                exportLines.add(
+                        new ConsumedMaterialsExportSnapshot.Line(
+                                line.article(),
+                                line.name(),
+                                line.color(),
+                                line.unitOfMeasure(),
+                                line.consumedQuantity()));
+            }
+            consumedMaterialRows.setAll(rows);
+            consumedMaterialsPlaceholder.set("Нет данных");
+            consumedMaterialsExportSnapshot =
+                    new ConsumedMaterialsExportSnapshot(
+                            currentOrderNumber, currentCustomerName, exportLines);
+            consumedMaterialsExportReady.set(true);
+        } catch (RuntimeException ex) {
+            consumedMaterialRows.clear();
+            consumedMaterialsPlaceholder.set(ProductionUiErrorMapper.CONSUMED_MATERIALS_LOAD_FAILED);
+            consumedMaterialsExportSnapshot = null;
+            consumedMaterialsExportReady.set(false);
+        }
+    }
+
+    private void clearConsumedMaterialsState() {
+        consumedMaterialRows.clear();
+        consumedMaterialsPlaceholder.set("Нет данных");
+        consumedMaterialsExportSnapshot = null;
+        consumedMaterialsExportReady.set(false);
     }
 
     private void loadHistory() {
@@ -2533,6 +2663,7 @@ public final class ProductionWorkbenchViewModel {
     private void clearOrderCardState() {
         currentOrderId = null;
         currentOrderNumber = "";
+        currentCustomerName = "";
         currentStatus = null;
         currentRemainingQuantity = 0L;
         currentReleasedQuantity = 0L;
@@ -2547,6 +2678,7 @@ public final class ProductionWorkbenchViewModel {
         progressLabel.set("—");
         itemRows.clear();
         clearHistoryState();
+        clearConsumedMaterialsState();
         suppressingModeListener = true;
         try {
             selectedQuantityMode.set(QuantityModeView.STANDARD);

@@ -28,9 +28,12 @@ import com.tmp.production.application.internal.ProductionReleaseDocumentService;
 import com.tmp.production.application.port.OrderSpecificationQueryPort;
 import com.tmp.production.application.port.OrderSpecificationQueryPort.ResolvedMaterialLine;
 import com.tmp.production.application.port.OrderSpecificationQueryPort.ResolvedSpecification;
+import com.tmp.production.api.ProductionQueryApi;
+import com.tmp.production.application.port.DefaultWarehouseReferenceQueryAdapter;
 import com.tmp.production.application.port.WarehouseAvailabilityQueryPort;
 import com.tmp.production.application.port.WarehouseAvailabilityQueryPort.MaterialReferenceEntry;
 import com.tmp.production.application.port.WarehouseAvailabilityQueryPort.WarehouseCatalogEntry;
+import com.tmp.warehouse.application.DefaultWarehouseReferenceQueryApi;
 import com.tmp.production.domain.CancelOrderProductionException;
 import com.tmp.production.domain.CuttingPlanId;
 import com.tmp.production.domain.CuttingPlanLinks;
@@ -108,6 +111,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.mockito.Mockito;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /** PostgreSQL integration proofs for whole-order Production Cancellation (STAGE7-014). */
@@ -456,6 +460,14 @@ class CancelOrderProductionPostgresIT {
         assertEquals(
                 OrderProductionViewStatus.CANCELLED,
                 viewService.getOrderProductionView(scenario.orderId()).status());
+
+        // PROD-CONSUMPTION-001 AC 10: posted consumption survives whole-order cancellation.
+        ProductionQueryApi productionQuery = productionQueryApiForConsumedMaterials();
+        var consumedLines =
+                productionQuery.listConsumedMaterials(scenario.orderId().value());
+        assertEquals(1, consumedLines.size());
+        assertEquals(scenario.material().id().value(), consumedLines.getFirst().materialReferenceId());
+        assertEquals(0, bd("5.100000").compareTo(consumedLines.getFirst().consumedQuantity()));
     }
 
     @Test
@@ -529,6 +541,20 @@ class CancelOrderProductionPostgresIT {
                         engine, cancellationRepository, CLOCK);
         return new CancelOrderProductionService(
                 viewService, cancellationRepository, documentService, txManager, CLOCK);
+    }
+
+    private ProductionQueryApi productionQueryApiForConsumedMaterials() {
+        var warehouseReferences =
+                new DefaultWarehouseReferenceQueryAdapter(
+                        new DefaultWarehouseReferenceQueryApi(catalog, materials));
+        var consumedMaterialsQueryService =
+                new ConsumedMaterialsQueryService(releaseRepository, warehouseReferences);
+        return new DefaultProductionQueryApi(
+                authorizationAllowAll(),
+                viewService,
+                Mockito.mock(CurrentMaterialAvailabilityQueryService.class),
+                Mockito.mock(ProductionHistoryService.class),
+                consumedMaterialsQueryService);
     }
 
     private ReleaseProductsService releaseService() {

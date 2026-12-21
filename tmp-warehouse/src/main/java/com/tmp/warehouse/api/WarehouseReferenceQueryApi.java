@@ -1,7 +1,9 @@
 package com.tmp.warehouse.api;
 
 import com.tmp.warehouse.api.WarehouseApi.MaterialReferenceView;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,6 +42,13 @@ public interface WarehouseReferenceQueryApi {
      */
     List<MaterialReferenceView> findMaterialReferencesByIdentity(
             String article, String color, String unitOfMeasure);
+
+    /**
+     * Batch lookup of material references by primary key. Missing ids are omitted (caller
+     * fail-closed). No RBAC check.
+     */
+    Map<UUID, MaterialReferenceView> getMaterialReferencesByIds(
+            Collection<UUID> materialReferenceIds);
 
     /** Minimal warehouse identity snapshot for destination validation. */
     record WarehouseReferenceView(UUID warehouseId, String code, String name, boolean active) {

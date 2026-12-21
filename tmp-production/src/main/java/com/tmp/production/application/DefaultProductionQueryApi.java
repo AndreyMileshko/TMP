@@ -33,16 +33,20 @@ public final class DefaultProductionQueryApi implements ProductionQueryApi {
     private final ProductionOrderViewService orderViewService;
     private final CurrentMaterialAvailabilityQueryService materialAvailabilityQueryService;
     private final ProductionHistoryService historyService;
+    private final ConsumedMaterialsQueryService consumedMaterialsQueryService;
 
     public DefaultProductionQueryApi(
             AuthorizationService authorizationService,
             ProductionOrderViewService orderViewService,
             CurrentMaterialAvailabilityQueryService materialAvailabilityQueryService,
-            ProductionHistoryService historyService) {
+            ProductionHistoryService historyService,
+            ConsumedMaterialsQueryService consumedMaterialsQueryService) {
         this.authorizationService = Objects.requireNonNull(authorizationService, "authorizationService");
         this.orderViewService = Objects.requireNonNull(orderViewService, "orderViewService");
         this.materialAvailabilityQueryService = Objects.requireNonNull(materialAvailabilityQueryService, "materialAvailabilityQueryService");
         this.historyService = Objects.requireNonNull(historyService, "historyService");
+        this.consumedMaterialsQueryService =
+                Objects.requireNonNull(consumedMaterialsQueryService, "consumedMaterialsQueryService");
     }
 
     @Override
@@ -130,6 +134,13 @@ public final class DefaultProductionQueryApi implements ProductionQueryApi {
 
         return List.copyOf(
                 historyService.listByOrder(sourceOrderId).stream().map(this::map).toList());
+    }
+
+    @Override
+    public List<ProductionQueryApi.ConsumedMaterialLineView> listConsumedMaterials(UUID orderId) {
+        authorizationService.requirePermission(ProductionPermissions.PRODUCTION_VIEW);
+        Objects.requireNonNull(orderId, "orderId");
+        return consumedMaterialsQueryService.listByOrder(SourceOrderId.of(orderId));
     }
 
     private ProductionQueryApi.OrderProductionView map(

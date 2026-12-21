@@ -498,6 +498,13 @@ class ProductionReleaseProcessorTest {
         public Optional<ProductionRelease> findByDocumentId(UUID documentId) {
             return Optional.ofNullable(store.get(documentId));
         }
+
+        @Override
+        public java.util.List<com.tmp.production.domain.PostedReleaseMaterialConsumptionAggregate>
+                sumPostedActualQuantitiesByMaterial(
+                        com.tmp.production.domain.SourceOrderId sourceOrderId) {
+            return java.util.List.of();
+        }
     }
 
     private static final class CapturingEventPublisher

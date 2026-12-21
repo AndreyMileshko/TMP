@@ -3,13 +3,17 @@ package com.tmp.warehouse.application;
 import com.tmp.warehouse.api.WarehouseApi.MaterialReferenceView;
 import com.tmp.warehouse.api.WarehouseReferenceQueryApi;
 import com.tmp.warehouse.domain.MaterialReference;
+import com.tmp.warehouse.domain.MaterialReferenceId;
 import com.tmp.warehouse.domain.UnitOfMeasure;
 import com.tmp.warehouse.domain.Warehouse;
 import com.tmp.warehouse.domain.WarehouseId;
 import com.tmp.warehouse.domain.repository.MaterialReferenceRepository;
 import com.tmp.warehouse.domain.repository.WarehouseCatalogRepository;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,6 +47,30 @@ public final class DefaultWarehouseReferenceQueryApi implements WarehouseReferen
     @Override
     public Optional<WarehouseReferenceView> findProductionWarehouse() {
         return warehouses.findProductionWarehouse().map(this::toView);
+    }
+
+    @Override
+    public Map<UUID, MaterialReferenceView> getMaterialReferencesByIds(
+            Collection<UUID> materialReferenceIds) {
+        Objects.requireNonNull(materialReferenceIds, "materialReferenceIds");
+        if (materialReferenceIds.isEmpty()) {
+            return Map.of();
+        }
+        List<MaterialReferenceId> ids =
+                materialReferenceIds.stream()
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .map(MaterialReferenceId::of)
+                        .toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, MaterialReferenceView> result = new LinkedHashMap<>();
+        for (MaterialReference material : materials.findByIds(ids)) {
+            MaterialReferenceView view = toView(material);
+            result.put(view.materialReferenceId(), view);
+        }
+        return Map.copyOf(result);
     }
 
     @Override

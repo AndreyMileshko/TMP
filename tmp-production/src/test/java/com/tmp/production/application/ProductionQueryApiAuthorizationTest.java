@@ -54,11 +54,41 @@ class ProductionQueryApiAuthorizationTest {
                         authorizationService,
                         orderViewService,
                         materialQueryService,
-                        historyService);
+                        historyService,
+                        Mockito.mock(ConsumedMaterialsQueryService.class));
 
         assertThrows(
                 AccessDeniedException.class, () -> api.getOrderProductionView(UUID.randomUUID()));
-        Mockito.verifyNoInteractions(orderViewService, materialQueryService, historyService);
+        Mockito.verifyNoInteractions(
+                orderViewService, materialQueryService, historyService);
+    }
+
+    @Test
+    void deniedConsumedMaterialsFailsBeforeAnyDownstreamRead() {
+        AuthorizationService authorizationService = Mockito.mock(AuthorizationService.class);
+        ProductionOrderViewService orderViewService = Mockito.mock(ProductionOrderViewService.class);
+        CurrentMaterialAvailabilityQueryService materialQueryService =
+                Mockito.mock(CurrentMaterialAvailabilityQueryService.class);
+        ProductionHistoryService historyService = Mockito.mock(ProductionHistoryService.class);
+        ConsumedMaterialsQueryService consumedMaterialsQueryService =
+                Mockito.mock(ConsumedMaterialsQueryService.class);
+
+        Mockito.doThrow(new AccessDeniedException("denied"))
+                .when(authorizationService)
+                .requirePermission(ProductionPermissions.PRODUCTION_VIEW);
+
+        DefaultProductionQueryApi api =
+                new DefaultProductionQueryApi(
+                        authorizationService,
+                        orderViewService,
+                        materialQueryService,
+                        historyService,
+                        consumedMaterialsQueryService);
+
+        assertThrows(
+                AccessDeniedException.class, () -> api.listConsumedMaterials(UUID.randomUUID()));
+        Mockito.verifyNoInteractions(
+                orderViewService, materialQueryService, historyService, consumedMaterialsQueryService);
     }
 
     @Test
@@ -78,7 +108,8 @@ class ProductionQueryApiAuthorizationTest {
                         authorizationService,
                         orderViewService,
                         materialQueryService,
-                        historyService);
+                        historyService,
+                        Mockito.mock(ConsumedMaterialsQueryService.class));
 
         assertThrows(
                 AccessDeniedException.class,
@@ -103,7 +134,8 @@ class ProductionQueryApiAuthorizationTest {
                         authorizationService,
                         orderViewService,
                         materialQueryService,
-                        historyService);
+                        historyService,
+                        Mockito.mock(ConsumedMaterialsQueryService.class));
 
         assertThrows(AccessDeniedException.class, () -> api.getItemProductionState(UUID.randomUUID()));
         Mockito.verifyNoInteractions(orderViewService, materialQueryService, historyService);
@@ -126,7 +158,8 @@ class ProductionQueryApiAuthorizationTest {
                         authorizationService,
                         orderViewService,
                         materialQueryService,
-                        historyService);
+                        historyService,
+                        Mockito.mock(ConsumedMaterialsQueryService.class));
 
         assertThrows(
                 AccessDeniedException.class,
@@ -151,7 +184,8 @@ class ProductionQueryApiAuthorizationTest {
                         authorizationService,
                         orderViewService,
                         materialQueryService,
-                        historyService);
+                        historyService,
+                        Mockito.mock(ConsumedMaterialsQueryService.class));
 
         assertThrows(
                 AccessDeniedException.class, () -> api.listProductionHistory(UUID.randomUUID()));
@@ -181,7 +215,8 @@ class ProductionQueryApiAuthorizationTest {
                         authorizationService,
                         orderViewService,
                         materialQueryService,
-                        historyService);
+                        historyService,
+                        Mockito.mock(ConsumedMaterialsQueryService.class));
 
         var mapped = api.getItemProductionStatesByOrderId(orderId.value());
         assertEquals(1, mapped.size());
@@ -209,7 +244,8 @@ class ProductionQueryApiAuthorizationTest {
                         authorizationService,
                         orderViewService,
                         materialQueryService,
-                        historyService);
+                        historyService,
+                        Mockito.mock(ConsumedMaterialsQueryService.class));
 
         Optional<ItemProductionStateView> dto = api.getItemProductionState(itemId.value());
         assertTrue(dto.isEmpty());
@@ -248,7 +284,8 @@ class ProductionQueryApiAuthorizationTest {
                         authorizationService,
                         orderViewService,
                         materialQueryService,
-                        historyService);
+                        historyService,
+                        Mockito.mock(ConsumedMaterialsQueryService.class));
 
         ItemProductionStateView dto = api.getItemProductionState(itemId.value()).orElseThrow();
         assertEquals(orderId.value(), dto.sourceOrderId());
@@ -290,7 +327,8 @@ class ProductionQueryApiAuthorizationTest {
                         authorizationService,
                         orderViewService,
                         materialQueryService,
-                        historyService);
+                        historyService,
+                        Mockito.mock(ConsumedMaterialsQueryService.class));
 
         Optional<ProductionQueryApi.MaterialAvailabilityResultView> dto =
                 api.getMaterialAvailabilityResult(orderId.value());
@@ -315,7 +353,8 @@ class ProductionQueryApiAuthorizationTest {
                         authorizationService,
                         orderViewService,
                         materialQueryService,
-                        historyService);
+                        historyService,
+                        Mockito.mock(ConsumedMaterialsQueryService.class));
 
         SourceOrderId orderId = SourceOrderId.generate();
         assertThrows(AccessDeniedException.class, () -> api.getMaterialAvailabilityResult(orderId.value()));
@@ -342,7 +381,8 @@ class ProductionQueryApiAuthorizationTest {
                         authorizationService,
                         orderViewService,
                         materialQueryService,
-                        historyService);
+                        historyService,
+                        Mockito.mock(ConsumedMaterialsQueryService.class));
 
         assertThrows(
                 AccessDeniedException.class, () -> api.getMaterialAvailabilityResult(orderId.value()));
@@ -375,7 +415,8 @@ class ProductionQueryApiAuthorizationTest {
                         authorizationService,
                         orderViewService,
                         materialQueryService,
-                        historyService);
+                        historyService,
+                        Mockito.mock(ConsumedMaterialsQueryService.class));
 
         assertNotNull(api.getMaterialAvailabilityResult(orderId.value()).orElseThrow());
         Mockito.verifyNoInteractions(orderViewService, historyService);

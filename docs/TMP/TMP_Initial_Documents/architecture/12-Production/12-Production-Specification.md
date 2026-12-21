@@ -2,7 +2,7 @@
 
 **Document ID:** TMP-SPEC-012  
 **Status:** Accepted  
-**Version:** 2.7
+**Version:** 2.10
 
 ---
 
@@ -689,6 +689,33 @@ Production Release НЕ проводится
 
 Production **не** изменяет lifecycle Order Management.
 
+## 15.4 Списанные материалы заказа (read-only)
+
+Карточка производственного заказа показывает итоговое фактически списанное количество материалов по всем изделиям выбранного заказа.
+
+Источник данных — `production.production_release_material_lines.actual_quantity` только из **проведённых** документов Production Release с тем же `source_order_id`. Учитываются все проведённые частичные и повторные выпуски. Черновики Release не входят.
+
+Правила:
+
+- агрегация по `material_reference_id` с суммированием `BigDecimal` без дополнительного округления;
+- строки с нулевым итогом не отображаются;
+- возвраты, сторнирования, самостоятельные складские списания вне Production Release, перемещения и резервирования не входят;
+- `warehouse_operations.quantity`, SQL истории склада и временная корреляция складских движений **не** используются;
+- отдельные таблицы, регистры, миграции и хранилища агрегатов **не** создаются;
+- при отмене производства после частичного выпуска ранее выполненные списания сохраняются в отчёте;
+- вкладка доступна при любом состоянии заказа; при отсутствии списаний таблица пустая;
+- таблица только для просмотра.
+
+Столбцы: артикул, наименование, цвет, единица измерения, фактически списанное количество.
+
+`size` входит в идентичность `material_reference_id`, но отдельным столбцом не выводится. Разные `material_reference_id` не объединяются. Если два разных `material_reference_id` дают визуально одинаковые артикул/наименование/цвет/ЕИ, строки остаются раздельными — это принятое ограничение отображения.
+
+Сортировка: артикул, цвет, единица измерения, стабильный `material_reference_id`.
+
+Справочные поля материала читаются через Warehouse-owned `WarehouseReferenceQueryApi` (lookup по `material_reference_id`). Пользовательский `WarehouseQueryApi.listMaterialReferences()` для этой вкладки не используется: он требует складских прав. `ProductionQueryApi` проверяет `production.order.view` до чтения Production и Warehouse reference. UI не вызывает `WarehouseReferenceQueryApi`. Общие складские права пользователя производства не расширяются.
+
+Выгрузка Excel строится на том же агрегате, что и GUI.
+
 ---
 
 # 16. Production Cancellation — отмена производства заказа
@@ -744,6 +771,7 @@ getOrderProductionView(orderId)
 getItemProductionState(orderItemId)
 getMaterialAvailabilityResult(orderId)   // последний/текущий результат проверки (если сохранён как projection)
 listProductionHistory(orderId)
+listConsumedMaterials(orderId)           // агрегат actual_quantity проведённых Release; §15.4
 ```
 
 Mutating methods **не** входят во внешний межмодульный Public API.
@@ -889,7 +917,8 @@ Rollback включает Stock Position, Warehouse Movement, Warehouse Consumpt
 - общий производственный статус (Order Production View);
 - состояние материалов;
 - наличие связанных Cutting Plan (по материалам);
-- краткую историю действий.
+- краткую историю действий;
+- вкладки карточки заказа: «Обзор», «Позиции», «Списанные материалы» (§15.4).
 
 Команды:
 
@@ -1001,6 +1030,7 @@ Order Management — владелец Order / Order Item / Revision / Specificat
 | 2.7 | §15.1.1 B3-MA-FIX2: `lineQuantity` = material norm **per one product**; plan/readiness = `Q × R` (cumulative); full close at `Q × N`; aligns Release/Readiness with Material Requirement per-product scaling. |
 | 2.8 | P1-4: §21 Release orchestration stamps Warehouse Consumption origin (Release draft id/number + customer order number via OM Public Query) before consume; same outer ACID TX; single-order attribution per release call. |
 | 2.9 | §13.1b: per–source-item `product_request_kind` (COUNTED / REPEATED / LEGACY_EXCLUDED); REPEATED bypasses normal coverage with per-request `1..orderedQuantity` ceiling (STANDARD may supply explicit qty only when repeated); Warehouse Demand API unchanged. |
+| 2.10 | §15.4 / §18.1 / §23: read-only вкладка «Списанные материалы»; источник — `actual_quantity` проведённых Production Release; агрегация по `material_reference_id`; Public Query `listConsumedMaterials(orderId)`; право `production.order.view`; справочник материалов через `WarehouseReferenceQueryApi` без расширения складских прав пользователя. Заголовок версии приведён к changelog (ранее в шапке оставалось 2.7 при записях 2.8–2.9). |
 
 ---
 

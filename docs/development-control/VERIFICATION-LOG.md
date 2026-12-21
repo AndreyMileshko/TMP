@@ -1,3 +1,141 @@
+## 2026-12-22 — PROD-CONSUMPTION track closure (004 GUI PASS PO)
+
+| Verification | Result |
+|---|---|
+| PO manual GUI (6 checks) | **PASS** — №26127337 tab + Excel; №26095229 empty; order switch; chooser cancel |
+| Pilot DB corroboration | **PASS** (read-only, prior agent session) |
+| Automated tests (003) | **51/51** `tmp-ui-shell` (writer + FX + ViewModel) — see entry below |
+| Full reactor | **NOT RUN** (deferred PO) |
+| Git commit / push | NOT EXECUTED |
+
+| Task | Status |
+|---|---|
+| PROD-CONSUMPTION-000…004 | **DONE** |
+| **PROD-CONSUMPTION track** | **CLOSED** 2026-12-22 |
+
+---
+
+## 2026-12-22 — PROD-CONSUMPTION-004 pilot prep (GUI awaiting PO)
+
+| Verification | Command / action | Result |
+|---|---|---|
+| Module install | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-bootstrap-app -am install -DskipTests` | **BUILD SUCCESS** (~175 s) |
+| Package ×2 | `pre-integration-test -Ppackage -DskipTests` (PKG-JPACKAGE-001) | **BUILD SUCCESS** ×2 (~14 s each) |
+| Artifact | `dist/jpackage/TMP/TMP.exe` | **2026-12-22 01:14:59 +07**, 453632 B, SHA-256 `AFF58A34…C1805B7` |
+| Pilot launch | `scripts/pilot/run-tmp-pilot.ps1` (без миграций) | **STARTED** — баннер TMP PILOT; DB **tmp_pilot**; роль **tmp_pilot_app**; Flyway **disabled** |
+| DB corroboration (read-only) | posted Release aggregate, заказ `26127337` | **MATCH** — `101.208белый` 5,984 м.; `103.232белый` 5,680 м.; заказчик `ООО"Статус"` |
+| Whitespace | `git diff --check` | **PASS** |
+| Полный reactor | — | **не запускался** |
+| Git commit / push | — | NOT EXECUTED |
+
+| Task | Status |
+|---|---|
+| PROD-CONSUMPTION-003 | **DONE** (PO 2026-12-22) |
+| PROD-CONSUMPTION-004 | **DONE** (PO GUI 6/6 PASS 2026-12-22) |
+
+---
+
+## 2026-12-22 — PROD-CONSUMPTION-003 Excel export (verification closure)
+
+| Verification | Command / action | Result |
+|---|---|---|
+| Maven PATH (диагностика) | `mvn` в PATH сессии агента | **отсутствует** (`MAVEN_HOME` / `M2_HOME` пусты); Maven Wrapper в репозитории **не предусмотрен** |
+| Maven (рабочий путь проекта) | `.tools/apache-maven-3.9.9/bin/mvn.cmd -version` | **PASS** — Apache Maven 3.9.9, Java 21.0.11 (Eclipse Adoptium); альтернативы на машине: `C:\Users\1\apache-maven-3.9.6\bin\mvn.cmd`, IDEA bundled Maven 3.9.9 |
+| Writer + ViewModel + FX | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-ui-shell -Dtest=ProductionConsumedMaterialsXlsxWriterTest,ProductionWorkbenchControllerFxTest,ProductionWorkbenchViewModelTest test` | **BUILD SUCCESS** — **51/51** tests (**10** writer + **2** FX + **39** ViewModel), ~21 s |
+| Отмена FileChooser | `ProductionWorkbenchControllerFxTest#exportConsumedMaterialsCancelSkipsFileWrite` — `setConsumedMaterialsExportFileChooserOpenerForTest(() -> null)` | **PASS** — `consumedMaterialsExportWriteAttemptsForTest() == 0`, файл не создан, `listConsumedMaterialsCalls` без повторного запроса |
+| Точность Excel | `toExcelNumeric`: `MathContext(15, HALF_UP)` + IEEE-754 round-trip `BigDecimal(Double.toString(d))` | **PASS** — тесты `toExcelNumericRejectsMoreThanFifteenSignificantDigitsEvenWhenDoubleRoundTrips`, `toExcelNumericRejectsPrecisionLossOnDoubleRoundTrip`, дробные `2,5` / `0,000001` |
+| Whitespace | `git diff --check` | **PASS** (exit 0; CRLF warnings only) |
+| Полный reactor | — | **не запускался** |
+| Git commit / push | — | NOT EXECUTED |
+
+| Task | Status |
+|---|---|
+| PROD-CONSUMPTION-002 | **DONE** (PO acceptance 2026-12-22) |
+| PROD-CONSUMPTION-003 | **DONE** (PO acceptance 2026-12-22) |
+
+---
+
+## 2026-12-22 — PROD-CONSUMPTION-002 corrective (card refresh after tree release)
+
+| Verification | Command / action | Result |
+|---|---|---|
+| FX + ViewModel (вкл. post-release card reload) | `mvn -pl :tmp-ui-shell -Dtest=ProductionWorkbenchControllerFxTest,ProductionWorkbenchViewModelTest test` | **BUILD SUCCESS** — 36 tests |
+| Whitespace | `git diff --check` | **PASS** (exit 0; CRLF warnings only) |
+
+---
+
+## 2026-12-22 — PROD-CONSUMPTION-002 GUI вкладка
+
+| Verification | Command / action | Result |
+|---|---|---|
+| FX + ViewModel | `mvn -pl :tmp-ui-shell -Dtest=ProductionWorkbenchControllerFxTest,ProductionWorkbenchViewModelTest test` (предварительно `mvn -pl :tmp-production -am install -DskipTests` для API 001) | **BUILD SUCCESS** |
+| Whitespace | `git diff --check` | **PASS** (exit 0; CRLF warnings only) |
+| Полный reactor | — | **не запускался** (по указанию PO) |
+| Git commit / push | — | NOT EXECUTED |
+
+| Task | Status |
+|---|---|
+| PROD-CONSUMPTION-001 | **DONE** (PO acceptance 2026-12-22) |
+| PROD-CONSUMPTION-002 | **DONE** (PO acceptance 2026-12-22) |
+
+---
+
+## 2026-12-22 — PROD-CONSUMPTION-001 supplementary (AC 10 / AC 11 / warehouse IT)
+
+| Verification | Command / action | Result |
+|---|---|---|
+| AC 10 — `listConsumedMaterials` после отмены | `CancelOrderProductionPostgresIT#partialReleaseWinsThenCancellationPreservesReleasedQuantity` | **PASS** — 1 строка, `5.100000` через `ProductionQueryApi` |
+| AC 11 — агрегат после отката Release+Consumption | `ReleaseProductsPostgresIT#consumptionFailureRollsBackNoPostedReleaseNoStockChange` | **PASS** — пустой список до и после через `ProductionQueryApi` |
+| Warehouse IT (NoClassDefFound воспроизводимость) | `mvn -pl :tmp-warehouse -Dtest=WarehouseTransferDocumentRejectReturnIntegrationTest test` | **BUILD SUCCESS** — **23/23** (~1:08). Ошибка **не воспроизведена** |
+| Изоляция БД | Testcontainers `postgres:16-alpine` + Flyway `classpath:db/migration` в IT | **tmp_pilot не использовался**; схема/данные пилота не затрагивались |
+| Whitespace | `git diff --check` | PASS (exit 0; CRLF warnings only) |
+| Полный reactor | — | **не запускался** (по указанию PO) |
+
+**Примечание:** ранний `mvn -pl :tmp-production -am test` падал на `WarehouseTransferDocumentRejectReturnIntegrationTest` с `NoClassDefFoundError` анонимного `AuthorizationService` (вероятно неконсистентный incremental compile в длинном reactor). Отдельный прогон класса с `test-compile` — зелёный; дефект не исправлялся (вне scope).
+
+---
+
+## 2026-12-22 — PROD-CONSUMPTION-001 backend query
+
+| Verification | Command / action | Result |
+|---|---|---|
+| Production module tests | `mvn -pl :tmp-production test` | **BUILD SUCCESS** — **454** tests, **0** failures (~1:14) |
+| Warehouse reference lookup | `mvn -pl :tmp-warehouse -Dtest=DefaultWarehouseReferenceQueryApiTest test` | PASS — 8/8 |
+| Architecture (Stage 7 Production) | `mvn -pl :tmp-architecture-tests -Dtest=Stage7ProductionArchitectureTest test` | PASS (exit 0) |
+| Whitespace | `git diff --check` | PASS (exit 0; CRLF normalization warnings only) |
+| Schema / migrations | none | N/A |
+| Git commit / push | — | NOT EXECUTED |
+
+### Coverage notes (AC 1–15)
+
+- Empty / draft / posted / sum / distinct ids / zero / fractional / other order / permissions / stable re-read: `ConsumedMaterialsQueryServiceTest` + `ListConsumedMaterialsPostgresIT` + `JdbcProductionReleaseRepositoryTest#sumPostedActualQuantitiesByMaterialAggregatesPostedOnlyAndSkipsZero`.
+- AC 10 / AC 11: прямые assertions `ProductionQueryApi.listConsumedMaterials` в `CancelOrderProductionPostgresIT#partialReleaseWinsThenCancellationPreservesReleasedQuantity` и `ReleaseProductsPostgresIT#consumptionFailureRollsBackNoPostedReleaseNoStockChange` (доп. прогон 2026-12-22).
+
+| Task | Status |
+|---|---|
+| PROD-CONSUMPTION-000 | **DONE** |
+| PROD-CONSUMPTION-001 | **DONE** |
+
+---
+
+## 2026-12-21 — PROD-CONSUMPTION-000 documentation package
+
+| Verification | Command / action | Result |
+|---|---|---|
+| Application code unchanged | `git diff --name-only` | PASS — только 6 документов |
+| Whitespace / conflict markers | `git diff --check` | PASS (exit 0; Git CRLF warning only) |
+| Production code / DB / migrations | не выполнялись | N/A |
+| PROD-CONSUMPTION-000 | WORK-QUEUE | **VERIFYING** — awaiting PO |
+| PROD-CONSUMPTION-001 | WORK-QUEUE | **PLANNED** — not started |
+| DEFECT-WH-HISTORY-CONSUMPTION-DELTA | WORK-QUEUE | **PLANNED** — out of track |
+| Git commit / push | — | NOT EXECUTED |
+
+### Failures
+
+- None.
+
+---
+
 ## COL Stage — Final Closure — CLOSED WITH ACCEPTED QUALIFICATIONS — 2026-12-01
 
 **Status:** **`COL STAGE — CLOSED WITH ACCEPTED QUALIFICATIONS`**

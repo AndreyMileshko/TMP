@@ -33,6 +33,12 @@ public final class ProductionUiErrorMapper {
     public static final String CANCEL_SUCCESS_SUFFIX = " отменено.";
     public static final String HISTORY_EMPTY = "Операций по производству пока не было";
     public static final String HISTORY_LOAD_FAILED = "Не удалось загрузить историю производства.";
+    public static final String CONSUMED_MATERIALS_LOAD_FAILED =
+            "Не удалось загрузить списанные материалы.";
+    public static final String CONSUMED_MATERIALS_EXPORT_NOT_READY =
+            "Выгрузка недоступна: данные списанных материалов не загружены.";
+    public static final String CONSUMED_MATERIALS_EXPORT_WRITE_FAILED =
+            "Не удалось сохранить файл Excel. Проверьте путь и повторите попытку.";
     public static final String VALIDATION = "Проверьте заполненные данные.";
     public static final String TECHNICAL_FAILURE =
             "Не удалось выполнить операцию. Повторите попытку.";
