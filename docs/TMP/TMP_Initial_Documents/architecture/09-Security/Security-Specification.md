@@ -2,7 +2,7 @@
 
 **Document ID:** TMP-SPEC-009  
 **Status:** Accepted  
-**Version:** 2.0
+**Version:** 2.1
 
 ---
 
@@ -113,7 +113,7 @@ order.view
 order.create
 warehouse.stock.view
 production.release
-cutting.generate
+cutting.plan.approve
 ```
 
 После регистрации идентификатор права изменять запрещено.
@@ -167,6 +167,30 @@ warehouse.storage-cell.delete
 Примечание: идентификатор ресурса ячейки хранения использует дефис (`storage-cell`), так как формат `PermissionId` допускает только символы `[a-z0-9-]` (underscore запрещён).
 
 После регистрации идентификаторы прав изменять запрещено.
+
+---
+
+# Cutting Optimization — целевые права Stage 8
+
+Права объявляет Capability Cutting / Production. Формат только `<area>.<resource>.<action>`. Устаревшие имена вида `CUTTING_PLAN_VIEW` не используются.
+
+```text
+cutting.batch.view
+cutting.batch.create
+cutting.plan.edit
+cutting.plan.approve
+cutting.plan.unapprove
+cutting.batch.cancel
+cutting.plan.print
+cutting.plan.export
+cutting.settings.manage
+production.batch.launch
+production.batch.complete
+```
+
+Публичные пользовательские точки входа проверяют эти права. Внутренние trusted-контракты между модулями не требуют от пользователя дополнительных несвязанных складских прав.
+
+Регистрация выполняется при реализации Stage 8. Текущий runtime этих прав не содержит.
 
 ---
 

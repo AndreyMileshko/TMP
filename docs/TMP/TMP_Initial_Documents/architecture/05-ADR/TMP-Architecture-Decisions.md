@@ -2,7 +2,7 @@
 
 **Document ID:** TMP-005  
 **Status:** Accepted  
-**Version:** 1.24
+**Version:** 1.26
 
 ---
 
@@ -978,7 +978,7 @@ Cutting Plan является необязательным элементом п
 
 ### Статус
 
-Accepted
+Accepted (qualified by ADR-041: необязательность относится к работе Production без модуля Cutting; внутри утверждённой партии раскроя утверждённые карты обязательны)
 
 ### Контекст
 
@@ -1514,7 +1514,7 @@ Cutting Plan as Independent Non-Revision Recommendation.
 
 ### Статус
 
-Accepted
+Superseded (заменён ADR-041; запрет Cutting Plan Revision сохранён в ADR-042)
 
 ### Контекст
 
@@ -1955,6 +1955,253 @@ DB-ARCH-003 зафиксировал F-02: описание `ProductionQuantityM
 
 ---
 
+# ADR-041
+
+## Название
+
+Партии целых заказов Cutting Optimization.
+
+### Статус
+
+Accepted (решения PO 2026-12-23; пакет STAGE-8-CUTTING-DOCS-000 ожидает приёмки PO)
+
+### Контекст
+
+Cutting Spec v1.2 и ADR-034 допускали карту по выбранным позициям и количествам изделий. PO утвердил партию как один или несколько целых заказов и запретил дробление заказа между действующими партиями.
+
+### Решение
+
+1. Партия раскроя состоит из одного или нескольких целых заказов.
+2. В партию входят только активные заказы, ещё не принятые в производство.
+3. Заказ нельзя разделить между одновременно утверждёнными или выполняемыми партиями.
+4. Для каждого выбранного материала партии создаётся отдельная карта.
+5. Состав партии фиксируется после первого утверждения карты.
+6. ADR-024 сохраняется: Production работает без Cutting. Если партия создана, её утверждённые карты обязательны для запуска этой партии.
+
+### Последствия
+
+- Supersedes рекомендательно-позиционную модель ADR-034 в части состава партии;
+- Cutting Optimization Specification v2.0 — нормативный источник правил партии.
+
+### Связанные документы
+
+- Cutting-Optimization-Specification.md
+- Production-Specification.md
+- ADR-024, ADR-033
+
+---
+
+# ADR-042
+
+## Название
+
+Карты раскроя без версионности; lifecycle и снятие утверждения.
+
+### Статус
+
+Accepted (решения PO 2026-12-23; пакет STAGE-8-CUTTING-DOCS-000 ожидает приёмки PO)
+
+### Контекст
+
+ADR-034 запретил Cutting Plan Revision, но требовал создавать новый документ при другом расчёте и lifecycle без `IN_USE`/`COMPLETED`. PO утвердил состояния `DRAFT`, `APPROVED`, `IN_USE`, `COMPLETED`, `CANCELLED` и снятие утверждения той же карты.
+
+### Решение
+
+1. Cutting Plan Revision, исторические раскладки и автоматический архив предыдущих вариантов запрещены.
+2. Пересчёт и ручная правка перезаписывают текущую раскладку той же карты.
+3. Lifecycle карты: `DRAFT` → `APPROVED` → `IN_USE` → `COMPLETED`; допустимы `CANCELLED` и `APPROVED` → `DRAFT`.
+4. До запуска партии утверждение можно снять; после запуска правка и unapprove запрещены.
+5. Аудит хранит факт действия без предыдущей раскладки.
+
+### Последствия
+
+- сохраняется запрет Revision из ADR-034;
+- отменяется правило «другой расчёт = новый Cutting Plan».
+
+### Связанные документы
+
+- Cutting-Optimization-Specification.md
+- ADR-034 (Superseded)
+
+---
+
+# ADR-043
+
+## Название
+
+Отдельный размерный состав складских остатков длинномеров.
+
+### Статус
+
+Accepted (решения PO 2026-12-23; пакет STAGE-8-CUTTING-DOCS-000 ожидает приёмки PO)
+
+### Контекст
+
+`material_references.size` — характеристика номенклатуры и входит в идентичность материала. Длина детали, стандартного хлыста и делового остатка — другие величины. Использование `size` как длины хлыста разрушило бы существующие `material_reference_id`.
+
+### Решение
+
+1. `size` не является длиной физического хлыста.
+2. Warehouse хранит способ учёта и размерный состав остатка отдельно от номенклатурной идентичности.
+3. Для `BAR_LENGTH` источник истины — подтверждённый состав «длина × количество»; метраж производен и не ведётся как независимый противоречащий остаток.
+4. Существующие `material_reference_id` не меняются без отдельного решения.
+5. Остатки с неизвестной длиной сохраняют метраж и не получают выдуманный состав.
+
+### Последствия
+
+- Warehouse Specification описывает способы учёта и миграционную политику;
+- ограниченный раскрой использует только подтверждённый состав.
+
+### Связанные документы
+
+- Warehouse-Specification.md
+- Cutting-Dimensional-Accounting-Migration-Policy.md
+- ADR-032
+
+---
+
+# ADR-044
+
+## Название
+
+Количественный резерв деловых остатков.
+
+### Статус
+
+Accepted (решения PO 2026-12-23; пакет STAGE-8-CUTTING-DOCS-000 ожидает приёмки PO)
+
+### Контекст
+
+Stage 6 резерв информационный и не снимается. PO требует количественный резерв выбранных деловых остатков при утверждении карты и запрещает ломать существующие reservation links.
+
+### Решение
+
+1. Количественный резерв Cutting применяется только к складу деловых остатков.
+2. Стандартные хлысты при расчёте и утверждении карты не резервируются.
+3. Черновик карты резерв не создаёт.
+4. Утверждение проверяет доступность, создаёт резерв и регистрирует ожидаемые остатки в одной транзакции с утверждением.
+5. Unapprove освобождает резерв и аннулирует ожидаемые остатки той же карты.
+6. Ожидаемые остатки не участвуют в последующих расчётах до подтверждения.
+7. Существующие информационные reservation links сохраняются.
+
+### Последствия
+
+- Warehouse остаётся владельцем резервов и доступности;
+- Cutting не хранит копию остатков как SoT.
+
+### Связанные документы
+
+- Warehouse-Specification.md
+- Cutting-Optimization-Specification.md
+- Cutting-Integration-Contract.md
+
+---
+
+# ADR-045
+
+## Название
+
+Совместный атомарный запуск заказов партии.
+
+### Статус
+
+Accepted (решения PO 2026-12-23; пакет STAGE-8-CUTTING-DOCS-000 ожидает приёмки PO)
+
+### Контекст
+
+ADR-033 определяет запуск одного целого заказа. PO требует совместно запускать все заказы утверждённой партии.
+
+### Решение
+
+1. Все заказы утверждённой партии запускаются одной атомарной транзакцией.
+2. Если нельзя запустить хотя бы один заказ, не запускается ни один.
+3. Перед запуском проверяются актуальность спецификаций, состояние заказов, утверждение всех карт и отсутствие конфликтующих партий.
+4. Production владеет запуском; Cutting владеет партией и картами.
+5. ADR-033 сохраняется для заказов вне партии Cutting.
+
+### Последствия
+
+- появляется Production-команда запуска партии;
+- обычная отмена отдельного заказа после запуска партии запрещена; отмена всей запущенной партии на первом этапе не реализуется.
+
+### Связанные документы
+
+- Production-Specification.md
+- Cutting-Integration-Contract.md
+- ADR-033, ADR-036
+
+---
+
+# ADR-046
+
+## Название
+
+Отложенное списание оптимизированных материалов партии.
+
+### Статус
+
+Accepted (решения PO 2026-12-23; пакет STAGE-8-CUTTING-DOCS-000 ожидает приёмки PO)
+
+### Контекст
+
+Сейчас Production Release атомарно списывает факт заказа. PO требует окончательно списывать оптимизированные материалы только при завершении всей партии.
+
+### Решение
+
+1. Release изделий внутри партии не списывает оптимизированные материалы.
+2. Неоптимизированные материалы списываются по существующим правилам Release + Consumption.
+3. Проведённые ранее Release не изменяются.
+4. Production без Cutting сохраняет текущее списание, с подтверждением размерного факта для `BAR_LENGTH`.
+
+### Последствия
+
+- ADR-035/036 сохраняются для материалов, которые продолжают списываться при выпуске;
+- для оптимизированных материалов партии момент Consumption переносится на завершение партии.
+
+### Связанные документы
+
+- Production-Specification.md
+- Warehouse-Specification.md
+- ADR-035, ADR-036
+
+---
+
+# ADR-047
+
+## Название
+
+Транзакционное завершение партии раскроя.
+
+### Статус
+
+Accepted (решения PO 2026-12-23; пакет STAGE-8-CUTTING-DOCS-000 ожидает приёмки PO)
+
+### Контекст
+
+Завершение партии объединяет производственный факт, складское списание, оприходование остатков и распределение расхода. Частичное проведение недопустимо.
+
+### Решение
+
+1. Завершение партии — одна локальная ACID-транзакция монолита (ADR-036).
+2. В транзакции: проверка готовности, проверка фактического состава, списание использованных материалов, оприходование подтверждённых остатков, закрытие резервов и ожидаемых остатков, распределение расхода по заказам, закрытие партии и карт.
+3. Операция идемпотентна.
+4. Распределённый расход заказов не создаёт второго складского списания поверх списания исходных хлыстов.
+5. `listConsumedMaterials` читает производственный факт, согласованный с этой транзакцией.
+
+### Последствия
+
+- вкладка «Списанные материалы» после завершения показывает факт партии;
+- до завершения плановый расход не отображается как списание.
+
+### Связанные документы
+
+- Production-Specification.md
+- Cutting-Optimization-Specification.md
+- Cutting-Integration-Contract.md
+- ADR-036, ADR-046
+
+---
+
 # 5. Матрица соответствия спецификациям
 
 Данный раздел показывает, в какой спецификации подробно раскрывается каждое архитектурное решение.
@@ -1984,7 +2231,7 @@ DB-ARCH-003 зафиксировал F-02: описание `ProductionQuantityM
 | ADR-021 | Document-Engine-Specification.md |
 | ADR-022 | Platform-Core-Specification.md |
 | ADR-023 | Cutting-Optimization-Specification.md (**Superseded → ADR-034**) |
-| ADR-024 | Cutting-Optimization-Specification.md, Production-Specification.md |
+| ADR-024 | Cutting-Optimization-Specification.md, Production-Specification.md (**Accepted; qualified by ADR-041**) |
 | ADR-025 | Cutting-Optimization-Specification.md, Production-Specification.md, Warehouse-Specification.md (**Superseded → ADR-034**) |
 | ADR-026 | Cutting-Optimization-Specification.md (**Superseded → ADR-034**) |
 | ADR-027 | Cutting-Optimization-Specification.md, Production-Specification.md (**Superseded → ADR-034**) |
@@ -1994,13 +2241,20 @@ DB-ARCH-003 зафиксировал F-02: описание `ProductionQuantityM
 | ADR-031 | Order-Management-Specification.md |
 | ADR-032 | Order-Management-Specification.md, Warehouse-Specification.md, Production-Specification.md |
 | ADR-033 | Production-Specification.md, Order-Management-Specification.md |
-| ADR-034 | Cutting-Optimization-Specification.md, Production-Specification.md |
-| ADR-035 | Production-Specification.md, Warehouse-Specification.md, Document-Engine-Specification.md (**Accepted; qualified by ADR-037**) |
+| ADR-034 | Cutting-Optimization-Specification.md, Production-Specification.md (**Superseded → ADR-041, ADR-042**) |
+| ADR-035 | Production-Specification.md, Warehouse-Specification.md, Document-Engine-Specification.md (**Accepted; qualified by ADR-037, ADR-046**) |
 | ADR-036 | Document-Engine-Specification.md, Production-Specification.md, Warehouse-Specification.md |
 | ADR-037 | Warehouse-Specification.md, Production-Specification.md, TMP-UI-Standard.md |
 | ADR-038 | Warehouse-Specification.md, Production-Specification.md |
 | ADR-039 | TMP-Reference-Data-Colors-Specification.md (TMP-SPEC-015), Order-Management-Specification.md, Warehouse-Specification.md |
 | ADR-040 | Production-Specification.md |
+| ADR-041 | Cutting-Optimization-Specification.md, Production-Specification.md |
+| ADR-042 | Cutting-Optimization-Specification.md |
+| ADR-043 | Warehouse-Specification.md, Cutting-Dimensional-Accounting-Migration-Policy.md |
+| ADR-044 | Warehouse-Specification.md, Cutting-Optimization-Specification.md |
+| ADR-045 | Production-Specification.md, Cutting-Integration-Contract.md |
+| ADR-046 | Production-Specification.md, Warehouse-Specification.md |
+| ADR-047 | Production-Specification.md, Cutting-Integration-Contract.md |
 
 > **Architecture Rule**  
 > Настоящий документ фиксирует только архитектурные решения. Подробная реализация и бизнес-логика описываются в соответствующих спецификациях.
@@ -2078,6 +2332,7 @@ DB-ARCH-003 зафиксировал F-02: описание `ProductionQuantityM
 | 1.23 | ADR-038 amendment: optional resupply waiver after full Transfer receipt reject — checkbox default CHECKED; link-attributed `linked_quantity` waiver ledger; `remaining = required − received − waived`; derived `RESUPPLY_WAIVED`; reject-TX atomic; return separate; no Production coverage / no new permission. |
 | 1.24 | ADR-039 (COL-005): Reference Data Capability `reference` / `tmp-reference-data` / схема `reference`; цвета, соответствия СО7 и общесистемный переключатель принадлежат Reference Data; изменение справочных данных через авторизованные application-сервисы без новых типов документов; нет зависимости OM → Reference Data; сопоставление после разбора STXT и до OM preview; глобальные соответствия — отдельной TX после успешного confirm; итоговый цвет — immutable строка; без ретроспективы; уточнение ADR-032 §4 / ADR-038 п.6 без пересмотра. |
 | 1.25 | ADR-040: выпуск соблюдает STANDARD (весь активный остаток позиции) и FLEXIBLE (1..остаток) внутри транзакции выпуска; отсутствие строки режима — STANDARD. Отмена производства не сторнирует склад (принятое решение F-01). |
+| 1.26 | STAGE-8-CUTTING-DOCS-000: ADR-034 Superseded; ADR-024 qualified; добавлены ADR-041…ADR-047 (партии целых заказов, карты без версионности, размерный состав, количественный резерв остатков, совместный запуск, отложенное списание, транзакционное завершение партии). Заголовок версии синхронизирован с историей (ранее в шапке оставалось 1.24 при записи 1.25). |
 
 ---
 

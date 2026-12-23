@@ -1,3 +1,37 @@
+## 2026-12-23 — STAGE-8-CUTTING-DOCS-000 final acceptance
+
+| Verification | Result |
+|---|---|
+| Spoiled bar rule | reflected in Cutting Spec v2.1 §13.2, Production Spec v2.12 §17A, Integration Contract v1.1 |
+| Decimal precision | Cutting §13.1, Warehouse §16A.2, Production §17A, Database Д.5, Integration Contract |
+| Old integer-mm allocation / completion block | removed from normative sections and WORK-QUEUE |
+| `STAGE-3.5.15` dependency | STAGE8-001 blocked until acceptance; STAGE-3.5.15 not closed |
+| STAGE-8-CUTTING-DOCS-000 | **DONE** |
+| Stage 8 implementation / Start Gate | **NOT STARTED** / **NOT PASSED** |
+| Implementation task status | **PLANNED** only |
+| Maven / tests / DB / commit | **NOT RUN** |
+
+---
+
+## 2026-12-23 — STAGE-8-CUTTING-DOCS-000 documentation verification
+
+| Verification | Result |
+|---|---|
+| HEAD / branch | `4cb55e768e8fa66e46ad0b38d5df2c17d92ed461` / `master` |
+| Working tree at start | clean |
+| Maven / tests / migrations / app | **NOT RUN** (запрещено задачей) |
+| `tmp_pilot` | **NOT USED** |
+| Documentation consistency review | выполнена по комплекту Stage 8 |
+| `git diff --check` | **PASS** (после снятия trailing whitespace) |
+| Java / SQL changes | none expected |
+
+| Task | Status |
+|---|---|
+| STAGE-8-CUTTING-DOCS-000 | superseded by final acceptance entry above; later **DONE** |
+| Stage 8 implementation | **NOT STARTED** |
+
+---
+
 ## 2026-12-22 — PROD-CONSUMPTION track closure (004 GUI PASS PO)
 
 | Verification | Result |

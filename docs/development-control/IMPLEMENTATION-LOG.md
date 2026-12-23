@@ -1,3 +1,51 @@
+## STAGE-8-CUTTING-DOCS-000 — финальная приёмка — DONE — 2026-12-23
+
+**Status:** DONE
+**Stage:** 8 Cutting Optimization — implementation NOT STARTED; Start Gate NOT PASSED
+**Commit / push:** не выполнялись
+
+### Summary
+
+PO принял документационный комплект после трёх корректировок:
+
+- полностью испорченный хлыст не блокирует завершение и распределяется по полезной длине материала партии;
+- точность — десятичная арифметика и квант `NUMERIC(19,6)` метров, без округления до целых миллиметров;
+- `STAGE8-001` зависит от приёмки `STAGE-3.5.15`; эта зависимость не закрывает 3.5.15 и не требует полного reactor.
+
+Implementation tasks остаются PLANNED. READY/IN_PROGRESS не выставлялись.
+
+### Next
+
+STOP. Ожидать дальнейших указаний PO. Следующую задачу не начинать.
+
+---
+
+## STAGE-8-CUTTING-DOCS-000 — документационный комплект Stage 8 — VERIFYING — 2026-12-23
+
+**Status:** VERIFYING (ожидает приёмки PO; DONE самостоятельно не выставлялся)
+**Stage:** 8 Cutting Optimization — implementation NOT STARTED
+**Baseline HEAD:** `4cb55e768e8fa66e46ad0b38d5df2c17d92ed461`
+**Commit / push:** не выполнялись
+
+### Summary
+
+Подготовлен документационный комплект Stage 8 по принятому аудиту STAGE-8-CUTTING-AUDIT и решениям PO:
+
+- Cutting Optimization Specification v1.2 → v2.0;
+- ADR v1.26: ADR-034 Superseded; ADR-041…ADR-047;
+- Warehouse Spec v1.21; Production Spec v2.11; OM Spec v1.13; Database Spec v1.1;
+- Integration Contract; Dimensional Accounting Migration Policy;
+- Security / Capability / UI / Glossary / AGENTS / Master Plan / Stage 8 Manifest / Context Rules;
+- development-control sync.
+
+Java, SQL, БД, `tmp_pilot`, Maven и тесты не затрагивались. Implementation tasks зарегистрированы только как PLANNED.
+
+### Next
+
+STOP. Ожидать приёмку PO. Не начинать Stage 8 implementation.
+
+---
+
 ## PROD-CONSUMPTION — track closure — 2026-12-22
 
 **Status:** **CLOSED** — задачи **000…004** **DONE**; full reactor отложен PO.

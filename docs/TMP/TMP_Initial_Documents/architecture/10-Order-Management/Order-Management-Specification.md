@@ -2,7 +2,7 @@
 
 **Document ID:** TMP-SPEC-010
 **Status:** Accepted
-**Version:** 1.12
+**Version:** 1.13
 
 ---
 
@@ -164,6 +164,7 @@ Order Management **не** владеет и **не** хранит (принад�
 * **id (внутренний/композитный):** привязан к `OrderItemId` + `RevisionNumber`.
 * **`SpecificationId` (stable opaque):** публичный стабильный идентификатор immutable Specification для downstream (Production и др.). Не раскрывает номер Revision. После утверждения Revision значение `SpecificationId` неизменяемо.
 * **Состав строки (MVP target):** `materialCode`, `materialName`, `color` (nullable), `lengthMm` (nullable), `lineQuantity` (> 0), `unitOfMeasure`.
+* **Стабильная идентификация строки (Stage 8, будущая реализация):** production-facing контракт отдаёт `lineNumber` (целое `≥ 1`, уникальное внутри Specification). Номер строки стабилен для данной immutable Specification. Коммерческая модель Revision не меняется.
 * **Не содержит:** складских остатков, партий, резервов, производственных количеств, `orientation` / `placement` / направления детали, поля `consumptionNorm` как замены длине или количеству.
 * **Инвариант:** после утверждения Revision Immutable (ADR-018).
 
@@ -563,6 +564,8 @@ Production-facing convenience:
 * `getCurrentItemSpecification(orderItemId)` возвращает действующую Specification ACTIVE Item **и** `SpecificationId`.
 * Production при Launch сохраняет `SpecificationId` и далее читает `getSpecificationById(specificationId)`.
 * Callers Production **не** обязаны сохранять revision number в Production state.
+* Cutting и Production используют `SpecificationId` для проверки актуальности. При смене current Specification downstream обнаруживает несоответствие и не переключается автоматически.
+* Production-facing `SpecificationLineDto` расширяется полем `lineNumber` без возврата Revision (будущая реализация Stage 8).
 ### 15.1.1 Order search criteria
 
 Минимальные фильтры (только существующие в модели поля):
@@ -836,6 +839,7 @@ Order Management предоставляет стабильные `Order ID`, `Or
 | 1.10 | **Corrective pass:** публичный stable `SpecificationId`; `getSpecificationById`; Production фиксирует Specification Reference при Launch без возврата Revision в Production contract. |
 | 1.11 | **UI Stage 3.4:** после `ACTIVE` / «Передать в работу» заказ полностью immutable (header, items, specifications, Revision N+1). Новый производственный запуск — только новым заказом. `OrderStatus` без production-derived values. |
 | 1.12 | **COL-005 (ADR-039):** §28.5 — сопоставление цветов СО7 принадлежит Reference Data; OM не зависит от Reference Data; контракт `color` без изменений; аддитивный read-only контракт ограничений цвета в `com.tmp.order.api.imports`; §27.6 — точка применения между разбором и preview. Номер версии в заголовке синхронизирован с историей. |
+| 1.13 | **STAGE-8-CUTTING-DOCS-000:** production-facing контракт — стабильный `lineNumber` строки спецификации; проверка актуальности по `SpecificationId`; Revision в Production/Cutting не возвращается; коммерческая модель OM без изменений. Реализация Stage 8 не начата. |
 ---
 
 # 28. Material Responsibility and Mapping (ADR-032)

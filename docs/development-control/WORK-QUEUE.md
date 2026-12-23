@@ -13953,3 +13953,251 @@ git diff --check
 - [ ] Production consumed-materials query по-прежнему не использует History SQL.
 
 **Next on success:** не блокирует PROD-CONSUMPTION.
+
+---
+
+# Stage 8 — Cutting Optimization
+
+**Stage status:** NOT STARTED
+**Start Gate:** NOT PASSED
+**Documentation:** STAGE-8-CUTTING-DOCS-000 = DONE (принято PO 2026-12-23)
+**Implementation tasks:** PLANNED only; none READY
+
+## STAGE-8-CUTTING-DOCS-000 — формирование комплекта проектной документации
+
+**Status:** DONE
+**Stage:** 8
+**Depends on:** STAGE-8-CUTTING-AUDIT accepted by PO; PO decisions 2026-12-23; финальная приёмка PO 2026-12-23
+**Module:** documentation only
+
+### Goal
+
+Подготовить полный непротиворечивый комплект проектной документации Stage 8 без изменения кода, схемы и данных.
+
+### Required documents
+
+- решения PO задачи STAGE-8-CUTTING-DOCS-000;
+- Cutting / Warehouse / Production / OM / Database / Security / Capability / UI specs;
+- ADR; Stage 8 Manifest; development-control.
+
+### Allowed code scope
+
+- нет. Только документация и development-control.
+
+### Forbidden
+
+- исходный код, Maven-модули, pom.xml, SQL, БД, tmp_pilot;
+- сборки и тесты;
+- commit / push;
+- старт реализации Stage 8;
+- READY для implementation tasks.
+
+### Acceptance criteria
+
+- [x] Каноническая Cutting Spec актуализирована без дубля Final/v2-файла.
+- [x] ADR-041…047 добавлены; ADR-034 обозначен superseded.
+- [x] Смежные спецификации и интеграционные документы обновлены.
+- [x] Stage 8 Manifest и Context Rules подготовлены.
+- [x] Implementation tasks зарегистрированы как PLANNED.
+- [x] Приёмка PO пакета документации (2026-12-23), включая испорченный хлыст, десятичную точность и зависимость `STAGE-3.5.15`.
+
+### Verification commands
+
+```powershell
+git status --short
+git diff --stat
+git diff --name-only
+git diff --check
+```
+
+### Documentation updates
+
+- спецификации Stage 8 и смежные документы;
+- STATUS; WORK-QUEUE; CONTEXT-MAP; IMPLEMENTATION-LOG; VERIFICATION-LOG.
+
+**Next on success:** после приёмки PO — Start Gate / первая implementation task только по разрешению PO. Не стартовать автоматически.
+
+---
+
+## STAGE8-001 — размерный складской учёт
+
+**Status:** PLANNED
+**Stage:** 8
+**Depends on:** STAGE-8-CUTTING-DOCS-000 DONE; Start Gate PASSED; приёмка `STAGE-3.5.15` по существующим критериям (overall остаётся IN_PROGRESS до ручного подтверждения). Полный Maven reactor для этой зависимости не требуется. `STAGE-3.5.15` этой задачей не выполняется и не закрывается.
+**Module:** `tmp-warehouse`
+
+### Goal
+
+Ввести способы учёта и размерный состав `BAR_LENGTH` без изменения `material_reference_id` и без автоконвертации `LENGTH_UNKNOWN`.
+
+### Forbidden
+
+- запись длины хлыста в `size`;
+- пилотная миграция без backup и допуска PO;
+- GUI Cutting; алгоритмы раскроя.
+
+### Acceptance criteria
+
+- [ ] `BAR_LENGTH` / `METER_ONLY` / `PIECE` различаются;
+- [ ] метраж производен от подтверждённого состава;
+- [ ] существующие остатки сохраняют метраж как `LENGTH_UNKNOWN`.
+
+### Verification commands
+
+```powershell
+mvn -pl :tmp-warehouse -am test
+```
+
+---
+
+## STAGE8-002 — склад и группы деловых остатков
+
+**Status:** PLANNED
+**Stage:** 8
+**Depends on:** STAGE8-001
+**Module:** `tmp-warehouse`
+
+### Goal
+
+Склад деловых остатков, группировка, номер группы, флаг участия в оптимизации.
+
+### Forbidden
+
+- удаление маршрутизации обычного производственного склада;
+- количественный резерв до STAGE8-012, если он выделен отдельно — резерв может войти в эту задачу только если Start Gate так декомпозирует.
+
+---
+
+## STAGE8-003 — публичный lineNumber OM
+
+**Status:** PLANNED
+**Stage:** 8
+**Depends on:** STAGE-8-CUTTING-DOCS-000 PO acceptance
+**Module:** `tmp-order-management`
+
+### Goal
+
+Production-facing `SpecificationLineDto.lineNumber` без возврата Revision.
+
+---
+
+## STAGE8-004 — инфраструктура Cutting-модуля
+
+**Status:** PLANNED
+**Stage:** 8
+**Depends on:** Start Gate
+**Module:** `tmp-cutting`
+
+### Goal
+
+Maven-модуль, schema `cutting`, Capability, permissions. Без бизнес-GUI.
+
+---
+
+## STAGE8-005 — партии и карты
+
+**Status:** PLANNED
+**Stage:** 8
+**Depends on:** STAGE8-004, STAGE8-003
+**Module:** `tmp-cutting`
+
+### Goal
+
+Партии целых заказов и карты DRAFT без версионности.
+
+---
+
+## STAGE8-006 — генерация отрезков
+
+**Status:** PLANNED
+**Stage:** 8
+**Depends on:** STAGE8-005
+**Module:** `tmp-cutting`
+
+### Goal
+
+Отрезки из OM Specification с экземпляром `1..N` и `lineNumber`.
+
+---
+
+## STAGE8-007 — алгоритмическое ядро и четыре стратегии
+
+**Status:** PLANNED
+**Stage:** 8
+**Depends on:** STAGE8-006
+**Module:** `tmp-cutting`
+
+### Goal
+
+Детерминированное ядро без JavaFX/PostgreSQL/Warehouse implementation; режимы 1–4.
+
+---
+
+## STAGE8-008 — ручной редактор
+
+**Status:** PLANNED
+**Stage:** 8
+**Depends on:** STAGE8-007
+**Module:** `tmp-ui-shell` + `tmp-cutting`
+
+### Goal
+
+Визуальный редактор DRAFT с undo/redo сессии.
+
+---
+
+## STAGE8-009 — утверждение, unapprove, резерв остатков
+
+**Status:** PLANNED
+**Stage:** 8
+**Depends on:** STAGE8-002, STAGE8-005
+**Module:** `tmp-cutting` + `tmp-warehouse`
+
+### Goal
+
+Approve/unapprove в одной TX с количественным резервом и ожидаемыми остатками.
+
+---
+
+## STAGE8-010 — совместный запуск и обеспечение партии
+
+**Status:** PLANNED
+**Stage:** 8
+**Depends on:** STAGE8-009
+**Module:** `tmp-production`
+
+### Goal
+
+Атомарный запуск всех заказов партии; потребность без двойного обеспечения; выдача со связью с партией.
+
+---
+
+## STAGE8-011 — выпуск, завершение партии, баланс, PROD-CONSUMPTION
+
+**Status:** PLANNED
+**Stage:** 8
+**Depends on:** STAGE8-010
+**Module:** `tmp-production` + `tmp-warehouse`
+
+### Goal
+
+Release без повторного списания оптимизированных материалов; завершение партии; баланс; вкладка списанных материалов.
+
+### Notes
+
+Полностью испорченный хлыст не блокирует завершение. Распределение — Cutting Spec §13.2. Нулевая полезная длина материала партии — нарушение предусловий.
+
+---
+
+## STAGE8-012 — GUI, печать, PDF, Excel, closure checks
+
+**Status:** PLANNED
+**Stage:** 8
+**Depends on:** STAGE8-008, STAGE8-011
+**Module:** `tmp-ui-shell`
+
+### Goal
+
+Раздел «Оптимизация раскроя», экспорт, интеграционные проверки, подготовка пилотной приёмки.
+
+**Forbidden for all STAGE8-00x until Start Gate:** READY/IN_PROGRESS; изменение чужих Stage; commit без запроса PO.

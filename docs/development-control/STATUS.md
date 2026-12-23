@@ -5,7 +5,7 @@
 **Current Stage:** Stage 7 - DONE / 100% (Start Gate PASSED; Closure Audit PASS; post-closure corrective pass 2026-08-31 PASS)
 **Post-closure Warehouse Demand / Production MA:** **B3-MA-13-02-FIX1 PARTIAL** (2026-10-20 — V54 applied to stage+pilot; pilot backfill of 3 orders DONE; pilot app started; manual Order List/Details GUI PENDING); **B3-MA-13-01 PARTIAL** (2026-10-16 pilot DB/backup/launch; awaiting manual GUI smoke); prior **B3-MA-12-CLEANUP DONE**; **B3-MA-05 DONE**; Warehouse Tasks visual standards / UX polish / B3-MA-09 DONE. No commit.
 **UI Modernization:** Stage 3.4 Orders IMPLEMENTED + Stage 3.4.1–3.4.6 + Orders/Roles corrective (2026-09-04) + Customer DESC nulls-last / Roles read-only tree / Assignment USERS_VIEW gating (2026-09-07) — FINAL MANUAL UI ACCEPTANCE PENDING; **Stage 3.5 Warehouse IN PROGRESS** (3.5.0–3.5.14 COMPLETE; **3.5.15 IN PROGRESS** — Final Regression & Checkpoint PASS 2026-09-28; awaiting manual confirmation; Write-off deferred)
-**Current Task:** none (track **PROD-CONSUMPTION** **CLOSED** 2026-12-22 — 000…004 **DONE**, pilot GUI **6/6 PASS** PO). Next work per WORK-QUEUE / Stage tracks (not PROD-CONSUMPTION).
+**Current Task:** none. **STAGE-8-CUTTING-DOCS-000 DONE** (принято PO 2026-12-23). Stage 8 implementation **NOT STARTED**. Start Gate **NOT PASSED**. Implementation tasks **PLANNED**. Track **PROD-CONSUMPTION** **CLOSED** 2026-12-22.
 **Last completed (PROD-CONSUMPTION):** **PROD-CONSUMPTION-004** pilot GUI PASS (2026-12-22); track **000…004 DONE**; audit ACCEPTED 2026-12-21; spec v2.10 §15.4 delivered end-to-end (query + вкладка + Excel + pilot №26127337 / empty №26095229).
 **Last completed (packaging):** **PKG-JPACKAGE-001** — `-Ppackage` jpackage lifecycle ordering (**DONE** 2026-12-21; двойная `pre-integration-test -Ppackage` PASS; pilot relaunch PASS).
 **Last completed (Stage 3.5 track):** **STAGE-3.5.17** — Receipt Dialog Excel Import (**CLOSED** 2026-12-21; automated 16+14 tests PASS; **ручная GUI-приёмка PO PASS** по полному чеклисту).
@@ -28,8 +28,11 @@
 **Stage 7 Closure Audit:** PASS
 **Stage 7 Post-Closure Correction (2026-08-31):** PASS
 **Completed Stage 7 tasks:** 27 / 27 mandatory
-**Production Specification:** v2.10 Accepted (§15.4 consumed materials read model; Warehouse boundary aligned; Stage 3.5.9 Material Requirement DRAFT live; Stage 3.5.10 Submit → Warehouse demand routing COMPLETE)
-**Warehouse Specification:** v1.17 Accepted (ADR-038 B3-MA-FIX1; §15A admin API note for 3.5.1)
+**Production Specification:** v2.12 Accepted (§15.4 consumed materials; §17A/§17B Stage 8 — future implementation)
+**Warehouse Specification:** v1.22 Accepted (§16A dimensional accounting / remnants — future Stage 8)
+**Cutting Optimization Specification:** v2.1 Accepted (STAGE-8-CUTTING-DOCS-000 DONE)
+**Stage 8 Start Gate:** NOT PASSED
+**STAGE8-001 dependency:** `STAGE-3.5.15` acceptance (IN PROGRESS; not closed by this task)
 **Full verify baseline:** GREEN — B3B-3C4 `mvn clean verify` PASS (2026-10-06) ~30m; prior Stage 3.5.10 baseline at `49592e11c1e0b3694bcc81fb93ba55b8f7705f8d`
 **First READY implementation task:** none (PROD-CONSUMPTION track CLOSED; 3.5.15 acceptance in progress)
 **Warehouse Operational Task Actions UI:** COMPLETE (take/takeover, preparation send, receive, reject, return; **Tasks list-only + «Задача склада» dialog**; Supply Task prepare wired)
@@ -157,7 +160,7 @@ Manual Warehouse acceptance = READY FROM Склад → Задачи (then Ис�
 | 6 | Warehouse | DONE | 100% |
 | 7 | Production | DONE | 100% |
 | 3.5 | Warehouse Operational / UI (UI Modernization track) | IN PROGRESS | 3.5.0–3.5.14 COMPLETE; 3.5.15 IN PROGRESS (History redesign + jitter COMPLETE 2026-09-24; write-off deferred; manual UX from Склад → История) |
-| 8 | Cutting Optimization | NOT STARTED | 0% |
+| 8 | Cutting Optimization | NOT STARTED (docs DONE: STAGE-8-CUTTING-DOCS-000; Start Gate NOT PASSED) | 0% |
 | 9 | Analytics | NOT STARTED | 0% |
 | COL | Reference Data / Colors | **CLOSED WITH ACCEPTED QUALIFICATIONS** 2026-12-01; 19/19 DONE; matrix **30/3/0**; audit `COL-STAGE-CLOSURE-AUDIT.md` | **CLOSED** |
 

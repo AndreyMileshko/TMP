@@ -2,9 +2,11 @@
 
 **Document ID:** TMP-UI-STD-001  
 **Status:** Accepted  
-**Version:** 1.3
+**Version:** 1.4
 
 **Changelog 1.3 (2026-11-27):** §12.4 row semantic status vs selection; §16.4 large data modals; §21.1 toolbar grouping; §39.9 SO7 color resolution dialog (COL-041B UX); §39.10 qualified for checkbox batch highlight.
+
+**Changelog 1.4 (2026-12-23):** §39C Cutting Optimization workspace (STAGE-8-CUTTING-DOCS-000).
 
 ---
 
@@ -975,6 +977,21 @@ Rules:
 
 - Statuses use **dot + readable Russian text** (same pattern as Orders operational status).
 - No unnecessary technical identifiers in primary UI.
+
+---
+
+# 39C. Cutting Optimization (Stage 8)
+
+Будущий экран. Реализация Stage 8 не начата.
+
+- Раздел главного меню: «Оптимизация раскроя».
+- Список партий использует существующие table/status/toolbar patterns.
+- Рабочее пространство: материалы слева, карта в центре, неразмещённые отрезки и статистика доступны без перегрузки.
+- Отрезок показывает длину и принадлежность к заказу, позиции и экземпляру; подробности — во вторичной панели или tooltip, не техническими UUID в основной карте.
+- Черновик визуально отмечен «Черновик».
+- Одинаковые соседние схемы группируются и раскрываются.
+- Разрушающие действия (отмена, повторный авторасчёт поверх ручной раскладки, завершение партии) требуют confirmation dialog.
+- Экран соблюдает UI-STD-001…005 и не вводит отдельную визуальную тему.
 
 ---
 

@@ -2,7 +2,7 @@
 
 **Document ID:** TMP-SPEC-008  
 **Status:** Accepted  
-**Version:** 1.1
+**Version:** 1.2
 
 ---
 
@@ -268,6 +268,23 @@ Capability Engine не интерпретирует содержимое соб�
 - Capability не может скрывать свои зависимости.
 - Capability не может регистрировать идентификаторы, уже используемые другой Capability.
 - Capability не может публиковать незарегистрированные права, документы или события.
+
+---
+
+# Регистрация Cutting Optimization (Stage 8)
+
+Будущая реализация. Capability Engine не меняет свой механизм регистрации.
+
+Cutting регистрируется как отдельная Capability:
+
+- идентификатор capability в существующем стиле проекта;
+- navigation «Оптимизация раскроя»;
+- permissions Cutting Optimization Specification §15;
+- Public Query services модуля;
+- документы утверждения / снятия утверждения / отмены, если они оформляются через Document Engine;
+- без параллельного механизма подключения.
+
+Production дополнительно объявляет `production.batch.launch` и `production.batch.complete`.
 
 ---
 
