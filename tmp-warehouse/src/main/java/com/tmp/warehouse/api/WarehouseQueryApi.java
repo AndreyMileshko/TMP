@@ -7,6 +7,8 @@ import com.tmp.warehouse.api.WarehouseApi.MaterialReferenceDisplayView;
 import com.tmp.warehouse.api.WarehouseApi.MaterialReferenceView;
 import com.tmp.warehouse.api.WarehouseApi.MaterialSourceRoutingResult;
 import com.tmp.warehouse.api.WarehouseApi.ReservationLinkView;
+import com.tmp.warehouse.api.WarehouseApi.MaterialDimensionalCatalogView;
+import com.tmp.warehouse.api.WarehouseApi.StockPositionDimensionalView;
 import com.tmp.warehouse.api.WarehouseApi.StockView;
 import com.tmp.warehouse.api.WarehouseApi.StorageCellView;
 import com.tmp.warehouse.api.WarehouseApi.TransferDocumentPrintPlannedCellAllocation;
@@ -63,6 +65,34 @@ public interface WarehouseQueryApi {
     List<StockView> getStockByWarehouse(UUID warehouseId);
 
     List<StockView> getStockByMaterialReferenceId(UUID materialReferenceId);
+
+    /**
+     * Read-only dimensional catalog: assigned accounting method (if any) and configured standard bar
+     * lengths. Does not mutate configuration or stock.
+     */
+    default MaterialDimensionalCatalogView getMaterialDimensionalCatalog(UUID materialReferenceId) {
+        throw new UnsupportedOperationException("getMaterialDimensionalCatalog is not available");
+    }
+
+    /**
+     * Read-only dimensional snapshot for one positive stock position. Empty when the position does
+     * not exist or quantity is not positive.
+     */
+    default Optional<StockPositionDimensionalView> getStockPositionDimensionalView(
+            UUID stockPositionId) {
+        throw new UnsupportedOperationException("getStockPositionDimensionalView is not available");
+    }
+
+    /**
+     * Lists positive stock positions with dimensional catalog and composition for one material.
+     * Optional {@code warehouseId} / {@code storageCellId} narrow the scope ({@code storageCellId}
+     * requires {@code warehouseId}). Does not mutate stock.
+     */
+    default List<StockPositionDimensionalView> listStockPositionDimensionalViews(
+            UUID materialReferenceId, UUID warehouseId, UUID storageCellId) {
+        throw new UnsupportedOperationException(
+                "listStockPositionDimensionalViews is not available");
+    }
 
     MaterialReferenceDisplayView getMaterialReferenceDisplay(String materialCode);
 

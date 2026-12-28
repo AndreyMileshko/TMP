@@ -5,6 +5,7 @@ import com.tmp.warehouse.domain.OperationOrigin;
 import com.tmp.warehouse.domain.StockQuantity;
 import com.tmp.warehouse.domain.StorageCellId;
 import com.tmp.warehouse.domain.WarehouseId;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -20,14 +21,24 @@ public record ConsumptionRequest(
         StockQuantity quantity,
         WarehouseId warehouseId,
         StorageCellId storageCellId,
-        OperationOrigin origin) {
+        OperationOrigin origin,
+        List<ReceiptRequest.ConfirmedBarGroup> confirmedBarGroups) {
 
     public ConsumptionRequest(
             MaterialReference material,
             StockQuantity quantity,
             WarehouseId warehouseId,
             StorageCellId storageCellId) {
-        this(material, quantity, warehouseId, storageCellId, null);
+        this(material, quantity, warehouseId, storageCellId, null, List.of());
+    }
+
+    public ConsumptionRequest(
+            MaterialReference material,
+            StockQuantity quantity,
+            WarehouseId warehouseId,
+            StorageCellId storageCellId,
+            OperationOrigin origin) {
+        this(material, quantity, warehouseId, storageCellId, origin, List.of());
     }
 
     public ConsumptionRequest {
@@ -35,10 +46,16 @@ public record ConsumptionRequest(
         Objects.requireNonNull(quantity, "quantity");
         Objects.requireNonNull(warehouseId, "warehouseId");
         Objects.requireNonNull(storageCellId, "storageCellId");
+        confirmedBarGroups =
+                confirmedBarGroups == null ? List.of() : List.copyOf(confirmedBarGroups);
         if (quantity.value().signum() <= 0) {
             throw new IllegalArgumentException(
                     "Consumption quantity must be positive: " + quantity.value());
         }
+    }
+
+    public boolean hasConfirmedBarGroups() {
+        return !confirmedBarGroups.isEmpty();
     }
 
     public Optional<OperationOrigin> originOptional() {

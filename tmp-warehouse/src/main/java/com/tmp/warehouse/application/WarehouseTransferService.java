@@ -16,6 +16,7 @@ import com.tmp.warehouse.domain.repository.TransferOperationContextRepository;
 import com.tmp.warehouse.domain.repository.WarehouseCatalogRepository;
 import com.tmp.warehouse.domain.repository.WarehouseOperationRepository;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -40,6 +41,7 @@ public final class WarehouseTransferService {
     private final TransferOperationContextRepository transferContexts;
     private final WarehouseCatalogRepository catalog;
     private final TransactionTemplate transactionTemplate;
+    private final WarehouseDimensionalRelocationService dimensionalRelocation;
 
     public WarehouseTransferService(
             WarehouseOperationEngine operationEngine,
@@ -47,12 +49,23 @@ public final class WarehouseTransferService {
             TransferOperationContextRepository transferContexts,
             WarehouseCatalogRepository catalog,
             TransactionTemplate transactionTemplate) {
+        this(operationEngine, operations, transferContexts, catalog, transactionTemplate, null);
+    }
+
+    public WarehouseTransferService(
+            WarehouseOperationEngine operationEngine,
+            WarehouseOperationRepository operations,
+            TransferOperationContextRepository transferContexts,
+            WarehouseCatalogRepository catalog,
+            TransactionTemplate transactionTemplate,
+            WarehouseDimensionalRelocationService dimensionalRelocation) {
         this.operationEngine = Objects.requireNonNull(operationEngine, "operationEngine");
         this.operations = Objects.requireNonNull(operations, "operations");
         this.transferContexts = Objects.requireNonNull(transferContexts, "transferContexts");
         this.catalog = Objects.requireNonNull(catalog, "catalog");
         this.transactionTemplate =
                 Objects.requireNonNull(transactionTemplate, "transactionTemplate");
+        this.dimensionalRelocation = dimensionalRelocation;
     }
 
     /**
@@ -111,7 +124,56 @@ public final class WarehouseTransferService {
                         () ->
                                 new NoSuchElementException(
                                         "Transfer context not found: " + draftOperationId));
-        return operationEngine.executeTransferSendDraft(draftOperationId);
+        return sendDraft(draftOperationId, List.of());
+    }
+
+    public WarehouseOperation sendDraft(
+            WarehouseOperationId draftOperationId,
+            List<ReceiptRequest.ConfirmedBarGroup> confirmedBarGroups) {
+        Objects.requireNonNull(draftOperationId, "draftOperationId");
+        transferContexts
+                .findByOperationId(draftOperationId)
+                .orElseThrow(
+                        () ->
+                                new NoSuchElementException(
+                                        "Transfer context not found: " + draftOperationId));
+        WarehouseOperation draft =
+                operations
+                        .findById(draftOperationId)
+                        .orElseThrow(
+                                () ->
+                                        new NoSuchElementException(
+                                                "Warehouse operation not found: "
+                                                        + draftOperationId));
+        WarehouseOperation completed =
+                transactionTemplate.execute(
+                        status -> {
+                            if (dimensionalRelocation != null) {
+                                dimensionalRelocation.requireDraftSendComposition(
+                                        draft.material(),
+                                        draft.warehouseId(),
+                                        draft.storageCellId(),
+                                        draft.quantity(),
+                                        confirmedBarGroups);
+                            }
+                            WarehouseOperation sent =
+                                    operationEngine.executeTransferSendDraft(draftOperationId);
+                            if (dimensionalRelocation != null) {
+                                dimensionalRelocation.applyDraftTransferSend(
+                                        sent.material(),
+                                        sent.warehouseId(),
+                                        sent.storageCellId(),
+                                        sent.quantity(),
+                                        sent.id(),
+                                        confirmedBarGroups);
+                            }
+                            return sent;
+                        });
+        if (completed == null) {
+            throw new InvalidWarehouseStateException(
+                    "Transfer send returned null: draftOperationId=" + draftOperationId);
+        }
+        return completed;
     }
 
     /**
@@ -197,6 +259,20 @@ public final class WarehouseTransferService {
                                             context.destinationWarehouseId(),
                                             destinationCellId,
                                             send.quantity());
+                            if (dimensionalRelocation != null) {
+                                List<com.tmp.warehouse.domain.StockPositionDimensionalComposition.BarGroup>
+                                        receivedGroups =
+                                                dimensionalRelocation.requireReceiveGroups(
+                                                        send.id(), send.quantity(), List.of());
+                                dimensionalRelocation.applyTransferReceive(
+                                        send.material(),
+                                        send.warehouseId(),
+                                        send.storageCellId(),
+                                        context.destinationWarehouseId(),
+                                        destinationCellId,
+                                        send.id(),
+                                        receivedGroups);
+                            }
                             if (!transferContexts.claimReceiveIfAbsent(
                                     sendOperationId,
                                     completedReceive.id(),

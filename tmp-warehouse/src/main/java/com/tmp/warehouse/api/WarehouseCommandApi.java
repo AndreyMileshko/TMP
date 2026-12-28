@@ -91,6 +91,15 @@ public interface WarehouseCommandApi {
     /** Sends a DRAFT transfer: AVAILABLE → IN_TRANSIT at source. */
     OperationResult sendTransfer(UUID transferDraftOperationId);
 
+    /**
+     * Sends a DRAFT transfer with confirmed {@code BAR_LENGTH} composition. Quantitative drafts keep
+     * {@link #sendTransfer(UUID)}.
+     */
+    default OperationResult sendTransfer(
+            UUID transferDraftOperationId, java.util.List<WarehouseApi.ReceiptBarGroup> confirmedBarGroups) {
+        throw new UnsupportedOperationException("sendTransfer with dimensional composition");
+    }
+
     /** Receives a completed send: IN_TRANSIT → AVAILABLE at destination. */
     OperationResult receiveTransfer(UUID sendOperationId);
 

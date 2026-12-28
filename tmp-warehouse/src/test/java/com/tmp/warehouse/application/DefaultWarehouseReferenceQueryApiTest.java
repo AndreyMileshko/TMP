@@ -3,6 +3,7 @@ package com.tmp.warehouse.application;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.tmp.warehouse.api.WarehouseApi.MaterialDimensionalCatalogView;
 import com.tmp.warehouse.api.WarehouseApi.MaterialReferenceView;
 import com.tmp.warehouse.api.WarehouseReferenceQueryApi;
 import com.tmp.warehouse.api.WarehouseReferenceQueryApi.WarehouseReferenceView;
@@ -13,6 +14,8 @@ import com.tmp.warehouse.domain.BarLengthMm;
 import com.tmp.warehouse.domain.WarehouseStockAccountingMethod;
 import com.tmp.warehouse.testsupport.InMemoryMaterialReferenceDimensionalSettingsRepository;
 import com.tmp.warehouse.testsupport.InMemoryMaterialReferenceRepository;
+import com.tmp.warehouse.testsupport.InMemoryStockPositionDimensionalCompositionRepository;
+import com.tmp.warehouse.testsupport.InMemoryStockPositionRepository;
 import com.tmp.warehouse.testsupport.InMemoryWarehouseCatalogRepository;
 import java.math.BigDecimal;
 import java.util.List;
@@ -33,7 +36,13 @@ class DefaultWarehouseReferenceQueryApiTest {
         warehouses = new InMemoryWarehouseCatalogRepository();
         materials = new InMemoryMaterialReferenceRepository();
         dimensionalSettings = new InMemoryMaterialReferenceDimensionalSettingsRepository();
-        api = new DefaultWarehouseReferenceQueryApi(warehouses, materials, dimensionalSettings);
+        WarehouseDimensionalStockQueryService dimensionalStockQuery =
+                new WarehouseDimensionalStockQueryService(
+                        materials,
+                        dimensionalSettings,
+                        new InMemoryStockPositionRepository(),
+                        new InMemoryStockPositionDimensionalCompositionRepository());
+        api = new DefaultWarehouseReferenceQueryApi(warehouses, materials, dimensionalStockQuery);
     }
 
     @Test
@@ -146,7 +155,7 @@ class DefaultWarehouseReferenceQueryApiTest {
                 MaterialReference.create("DIM-1", "Dim", "WHITE", "70", "м.");
         materials.create(material);
 
-        WarehouseReferenceQueryApi.MaterialDimensionalCatalogView catalog =
+        MaterialDimensionalCatalogView catalog =
                 api.getMaterialDimensionalCatalog(material.id().value());
 
         assertTrue(catalog.accountingMethod().isEmpty());
@@ -163,7 +172,7 @@ class DefaultWarehouseReferenceQueryApiTest {
         dimensionalSettings.addStandardBarLength(material.id(), BarLengthMm.ofMillimeters(6000));
         dimensionalSettings.addStandardBarLength(material.id(), BarLengthMm.ofMillimeters(6500));
 
-        WarehouseReferenceQueryApi.MaterialDimensionalCatalogView catalog =
+        MaterialDimensionalCatalogView catalog =
                 api.getMaterialDimensionalCatalog(material.id().value());
 
         assertEquals(Optional.of("METER_ONLY"), catalog.accountingMethod());

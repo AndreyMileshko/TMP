@@ -770,9 +770,15 @@ class ReleaseProductsPostgresIT {
                         new DefaultWarehouseReferenceQueryApi(
                                 catalog,
                                 materials,
-                                new com.tmp.warehouse.persistence
-                                        .JdbcMaterialReferenceDimensionalSettingsRepository(
-                                                jdbc, CLOCK)));
+                                new com.tmp.warehouse.application.WarehouseDimensionalStockQueryService(
+                                        materials,
+                                        new com.tmp.warehouse.persistence
+                                                .JdbcMaterialReferenceDimensionalSettingsRepository(
+                                                jdbc, CLOCK),
+                                        stockPositions,
+                                        new com.tmp.warehouse.persistence
+                                                .JdbcStockPositionDimensionalCompositionRepository(
+                                                jdbc, CLOCK))));
         var consumedMaterialsQueryService =
                 new ConsumedMaterialsQueryService(releaseRepository, warehouseReferences);
         return new DefaultProductionQueryApi(

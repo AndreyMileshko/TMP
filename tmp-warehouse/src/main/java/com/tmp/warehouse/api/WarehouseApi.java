@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -30,6 +31,17 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
         }
     }
 
+    /**
+     * Confirmed physical bar group for a {@code BAR_LENGTH} receipt: length in millimetres and
+     * integer bar count. Meterage is derived; this DTO does not expose Warehouse domain types.
+     */
+    record ReceiptBarGroup(java.math.BigDecimal lengthMm, int barCount) {
+
+        public ReceiptBarGroup {
+            java.util.Objects.requireNonNull(lengthMm, "lengthMm");
+        }
+    }
+
     record ReceiptCommand(
             String article,
             String name,
@@ -38,7 +50,8 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
             String unitOfMeasure,
             java.math.BigDecimal quantity,
             UUID warehouseId,
-            UUID storageCellId) {
+            UUID storageCellId,
+            List<ReceiptBarGroup> confirmedBarGroups) {
 
         public ReceiptCommand {
             java.util.Objects.requireNonNull(article, "article");
@@ -46,6 +59,30 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
             java.util.Objects.requireNonNull(quantity, "quantity");
             java.util.Objects.requireNonNull(warehouseId, "warehouseId");
             java.util.Objects.requireNonNull(storageCellId, "storageCellId");
+            confirmedBarGroups =
+                    confirmedBarGroups == null ? List.of() : List.copyOf(confirmedBarGroups);
+        }
+
+        /** Quantitative receipt without dimensional composition (legacy / non-BAR_LENGTH). */
+        public ReceiptCommand(
+                String article,
+                String name,
+                String color,
+                String size,
+                String unitOfMeasure,
+                java.math.BigDecimal quantity,
+                UUID warehouseId,
+                UUID storageCellId) {
+            this(
+                    article,
+                    name,
+                    color,
+                    size,
+                    unitOfMeasure,
+                    quantity,
+                    warehouseId,
+                    storageCellId,
+                    List.of());
         }
     }
 
@@ -99,14 +136,24 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
             java.math.BigDecimal quantity,
             UUID warehouseId,
             UUID storageCellId,
-            ConsumptionOrigin origin) {
+            ConsumptionOrigin origin,
+            List<ReceiptBarGroup> confirmedBarGroups) {
 
         public ConsumptionCommand(
                 UUID materialReferenceId,
                 java.math.BigDecimal quantity,
                 UUID warehouseId,
                 UUID storageCellId) {
-            this(materialReferenceId, quantity, warehouseId, storageCellId, null);
+            this(materialReferenceId, quantity, warehouseId, storageCellId, null, List.of());
+        }
+
+        public ConsumptionCommand(
+                UUID materialReferenceId,
+                java.math.BigDecimal quantity,
+                UUID warehouseId,
+                UUID storageCellId,
+                ConsumptionOrigin origin) {
+            this(materialReferenceId, quantity, warehouseId, storageCellId, origin, List.of());
         }
 
         public ConsumptionCommand {
@@ -114,6 +161,8 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
             java.util.Objects.requireNonNull(quantity, "quantity");
             java.util.Objects.requireNonNull(warehouseId, "warehouseId");
             java.util.Objects.requireNonNull(storageCellId, "storageCellId");
+            confirmedBarGroups =
+                    confirmedBarGroups == null ? List.of() : List.copyOf(confirmedBarGroups);
         }
     }
 
@@ -321,12 +370,22 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
 
     /** One destination-cell allocation for Transfer Document physical RECEIVE (Stage 3.5.8.1). */
     record TransferDocumentDestinationAllocationInput(
-            UUID lineId, UUID destinationStorageCellId, BigDecimal quantity) {
+            UUID lineId,
+            UUID destinationStorageCellId,
+            BigDecimal quantity,
+            List<ReceiptBarGroup> confirmedBarGroups) {
 
         public TransferDocumentDestinationAllocationInput {
             java.util.Objects.requireNonNull(lineId, "lineId");
             java.util.Objects.requireNonNull(destinationStorageCellId, "destinationStorageCellId");
             java.util.Objects.requireNonNull(quantity, "quantity");
+            confirmedBarGroups =
+                    confirmedBarGroups == null ? List.of() : List.copyOf(confirmedBarGroups);
+        }
+
+        public TransferDocumentDestinationAllocationInput(
+                UUID lineId, UUID destinationStorageCellId, BigDecimal quantity) {
+            this(lineId, destinationStorageCellId, quantity, List.of());
         }
     }
 
@@ -474,12 +533,22 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
 
     /** One source-cell allocation for Transfer Document physical SEND (Stage 3.5.6). */
     record TransferDocumentSourceAllocationInput(
-            UUID lineId, UUID sourceStorageCellId, BigDecimal quantity) {
+            UUID lineId,
+            UUID sourceStorageCellId,
+            BigDecimal quantity,
+            List<ReceiptBarGroup> confirmedBarGroups) {
 
         public TransferDocumentSourceAllocationInput {
             java.util.Objects.requireNonNull(lineId, "lineId");
             java.util.Objects.requireNonNull(sourceStorageCellId, "sourceStorageCellId");
             java.util.Objects.requireNonNull(quantity, "quantity");
+            confirmedBarGroups =
+                    confirmedBarGroups == null ? List.of() : List.copyOf(confirmedBarGroups);
+        }
+
+        public TransferDocumentSourceAllocationInput(
+                UUID lineId, UUID sourceStorageCellId, BigDecimal quantity) {
+            this(lineId, sourceStorageCellId, quantity, List.of());
         }
     }
 
@@ -916,6 +985,87 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
         BLOCKED
     }
 
+    /**
+     * Warehouse-owned dimensional settings snapshot (STAGE8-001A). {@code accountingMethod} is empty
+     * until a user assigns a mode; standard lengths do not imply BAR_LENGTH activation on stock.
+     */
+    record MaterialDimensionalCatalogView(
+            Optional<String> accountingMethod, List<BigDecimal> standardBarLengthsMm) {
+
+        public MaterialDimensionalCatalogView {
+            Objects.requireNonNull(accountingMethod, "accountingMethod");
+            standardBarLengthsMm =
+                    standardBarLengthsMm == null
+                            ? List.of()
+                            : List.copyOf(standardBarLengthsMm);
+        }
+    }
+
+    /**
+     * Recorded dimensional composition status on a stock position. {@code NOT_RECORDED} is legacy
+     * quantitative accounting, not a confirmed empty bar set.
+     */
+    enum StockDimensionalCompositionStatusView {
+        NOT_RECORDED,
+        LENGTH_UNKNOWN,
+        CONFIRMED
+    }
+
+    /** One length group of physical bars on a stock position (public read model). */
+    record StockDimensionalBarGroupView(BigDecimal lengthMm, int barCount) {
+
+        public StockDimensionalBarGroupView {
+            Objects.requireNonNull(lengthMm, "lengthMm");
+            if (barCount <= 0) {
+                throw new IllegalArgumentException("barCount must be positive: " + barCount);
+            }
+        }
+    }
+
+    /**
+     * Dimensional composition read snapshot for one stock position. Does not mix standard catalog
+     * lengths with factual bar groups.
+     */
+    record StockDimensionalCompositionView(
+            StockDimensionalCompositionStatusView status,
+            List<StockDimensionalBarGroupView> barGroups,
+            Optional<BigDecimal> derivedQuantityMeters,
+            Optional<Integer> physicalBarCount) {
+
+        public StockDimensionalCompositionView {
+            Objects.requireNonNull(status, "status");
+            barGroups = barGroups == null ? List.of() : List.copyOf(barGroups);
+            Objects.requireNonNull(derivedQuantityMeters, "derivedQuantityMeters");
+            Objects.requireNonNull(physicalBarCount, "physicalBarCount");
+        }
+    }
+
+    /**
+     * Stock position with quantitative balance and dimensional composition (read-only). Each row
+     * belongs to one warehouse, cell, material and stock state.
+     */
+    record StockPositionDimensionalView(
+            UUID stockPositionId,
+            UUID materialReferenceId,
+            UUID warehouseId,
+            UUID storageCellId,
+            StockStateView stockState,
+            BigDecimal quantity,
+            MaterialDimensionalCatalogView materialCatalog,
+            StockDimensionalCompositionView composition) {
+
+        public StockPositionDimensionalView {
+            Objects.requireNonNull(stockPositionId, "stockPositionId");
+            Objects.requireNonNull(materialReferenceId, "materialReferenceId");
+            Objects.requireNonNull(warehouseId, "warehouseId");
+            Objects.requireNonNull(storageCellId, "storageCellId");
+            Objects.requireNonNull(stockState, "stockState");
+            Objects.requireNonNull(quantity, "quantity");
+            Objects.requireNonNull(materialCatalog, "materialCatalog");
+            Objects.requireNonNull(composition, "composition");
+        }
+    }
+
     /** Default page size for modern Остатки summaries (aligned with Order list). */
     int STOCK_SUMMARY_DEFAULT_PAGE_SIZE = 50;
 
@@ -1303,7 +1453,8 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
             String size,
             String unitOfMeasure,
             UUID materialReferenceId,
-            String comment) {
+            String comment,
+            List<ReceiptBarGroup> confirmedBarGroups) {
 
         public ExecuteOperationCommand {
             Objects.requireNonNull(kind, "kind");
@@ -1311,6 +1462,40 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
             Objects.requireNonNull(warehouseId, "warehouseId");
             Objects.requireNonNull(storageCellId, "storageCellId");
             comment = comment == null || comment.isBlank() ? null : comment.trim();
+            confirmedBarGroups =
+                    confirmedBarGroups == null ? List.of() : List.copyOf(confirmedBarGroups);
+        }
+
+        /** Existing command shape without dimensional receipt composition. */
+        public ExecuteOperationCommand(
+                OperationKind kind,
+                String materialCode,
+                BigDecimal quantity,
+                UUID warehouseId,
+                UUID storageCellId,
+                UUID destinationWarehouseId,
+                UUID destinationStorageCellId,
+                String materialName,
+                String color,
+                String size,
+                String unitOfMeasure,
+                UUID materialReferenceId,
+                String comment) {
+            this(
+                    kind,
+                    materialCode,
+                    quantity,
+                    warehouseId,
+                    storageCellId,
+                    destinationWarehouseId,
+                    destinationStorageCellId,
+                    materialName,
+                    color,
+                    size,
+                    unitOfMeasure,
+                    materialReferenceId,
+                    comment,
+                    List.of());
         }
 
         public static ExecuteOperationCommand receipt(
@@ -1322,6 +1507,28 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
                 BigDecimal quantity,
                 UUID warehouseId,
                 UUID storageCellId) {
+            return receipt(
+                    article,
+                    name,
+                    color,
+                    size,
+                    unitOfMeasure,
+                    quantity,
+                    warehouseId,
+                    storageCellId,
+                    List.of());
+        }
+
+        public static ExecuteOperationCommand receipt(
+                String article,
+                String name,
+                String color,
+                String size,
+                String unitOfMeasure,
+                BigDecimal quantity,
+                UUID warehouseId,
+                UUID storageCellId,
+                List<ReceiptBarGroup> confirmedBarGroups) {
             return new ExecuteOperationCommand(
                     OperationKind.RECEIPT,
                     article,
@@ -1335,7 +1542,8 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
                     size,
                     unitOfMeasure,
                     null,
-                    null);
+                    null,
+                    confirmedBarGroups);
         }
 
         public static ExecuteOperationCommand move(
@@ -1345,6 +1553,24 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
                 UUID sourceCellId,
                 UUID destinationWarehouseId,
                 UUID destinationCellId) {
+            return move(
+                    materialReferenceId,
+                    quantity,
+                    sourceWarehouseId,
+                    sourceCellId,
+                    destinationWarehouseId,
+                    destinationCellId,
+                    List.of());
+        }
+
+        public static ExecuteOperationCommand move(
+                UUID materialReferenceId,
+                BigDecimal quantity,
+                UUID sourceWarehouseId,
+                UUID sourceCellId,
+                UUID destinationWarehouseId,
+                UUID destinationCellId,
+                List<ReceiptBarGroup> confirmedBarGroups) {
             return new ExecuteOperationCommand(
                     OperationKind.MOVE,
                     null,
@@ -1358,7 +1584,8 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
                     null,
                     null,
                     materialReferenceId,
-                    null);
+                    null,
+                    confirmedBarGroups);
         }
 
         public static ExecuteOperationCommand transferSend(

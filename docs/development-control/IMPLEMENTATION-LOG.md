@@ -1,7 +1,129 @@
-## STAGE8-001A — способы учёта и стандартные длины — VERIFYING — 2026-12-28
+## STAGE8-001F — Consumption, Adjustment, History dimensional fact — DONE — 2026-12-28
 
-**Status:** VERIFYING — реализация и целевые проверки выполнены; ожидает приёмки PO
+**Status:** DONE — условная приёмка PO после финальной верификации (History scope, V63→V64, Production IT)  
+**HEAD начала:** `ac60ba010a7e657f68ae105b30861f754cd738fe`  
+**Module:** `tmp-warehouse`  
+**Flyway:** `V64__warehouse_operation_dimensional_composition.sql`
+
+### Реализовано
+
+- `WarehouseDimensionalStockMutationService`: планирование и финализация Consumption/Adjustment для назначенного `BAR_LENGTH` с подтверждённым составом; количественный контур для legacy / без записи / `LENGTH_UNKNOWN`.
+- `WarehouseConsumptionService` / `WarehouseAdjustmentService`: одна транзакция с `WarehouseOperationEngine`; подтверждённое списание и корректировка уменьшают/увеличивают группы `lengthMm × barCount`; производный метраж согласован с `stock_positions.quantity`.
+- Immutable факт операции: `warehouse_operation_dimensional_compositions` + `warehouse_operation_bar_groups` (V64); репозиторий `WarehouseOperationDimensionalFactRepository`.
+- Public API: обратно совместимое поле `confirmedBarGroups` в `ConsumptionCommand`, `ConsumptionRequest`, `AdjustmentRequest`, `ExecuteOperationCommand` (consumption/adjustment).
+- Блокировка обхода: количественное списание подтверждённого `BAR_LENGTH` без состава отклоняется; замена длины при том же метраже отклоняется через `subtractConfirmed`.
+- History: `warehouse_movements.operation_id` (V60) сохранён; количественная дельта согласована с фактом операции; GUI History не менялся.
+- Отдельный механизм корректировки размерного состава **не** создавался: расширен штатный **ADJUSTMENT** (`AdjustmentRequest` / `WarehouseAdjustmentService`) группами `длина × хлысты`; тип операции, права, обязательный comment без изменений; GUI не менялся.
+- Замена набора длин при том же метраже — двумя последовательными штатными корректировками (−группы, затем +группы); единой операции «перекомпоновки» при `quantityDelta = 0` нет (PO 2026-12-28).
+
+### Финальная верификация PO (2026-12-28)
+
+- **History Read Model:** размерный факт операции в V64 (`warehouse_operation_dimensional_compositions` / `bar_groups`); `listHistory` / `WarehouseHistoryEntryView` группы **не** возвращают — вне scope 001F (количественная дельта и `operation_id` без изменений; projection групп — последующая задача при необходимости PO).
+- **V63→V64:** `OperationDimensionalCompositionV63ToV64MigrationIT` на непустой БД — PASS; backfill исторических фактов отсутствует.
+- **Production:** `ReleaseProductsPostgresIT` + `ListConsumedMaterialsPostgresIT` после `tmp-warehouse install` — **16** тестов, Flyway **v64**.
+- **Транзакции:** rollback composition — `WarehouseBarLengthReceiptIntegrationTest.rollbackWhenCompositionPersistenceFailsLeavesQuantityUnchanged`, `WarehouseBarLengthMoveTransferIntegrationTest.rollbackWhenCompositionPersistenceFails`; конкурентность состава — `concurrentReceiptsDoNotLoseQuantityOrBarGroups`, `concurrentMoveOfSameGroupAndRepeatCompletedOperation`; повторное проведение Consumption — `repeatedExecutionOfCompletedConsumptionDoesNotChangeStockOrComposition`.
+
+**STAGE8-001G:** READY — не начиналась.  
+**Commit / push:** не выполнялись.
+
+---
+
+## STAGE8-001E — перемещение, передача и частичные операции BAR_LENGTH — DONE — 2026-12-28
+
+**Status:** DONE — условная приёмка PO после финальной точечной верификации (частичная отправка, изоляция передач в общем IN_TRANSIT, CONFIRMED / LENGTH_UNKNOWN / без записи состава).
+**HEAD начала:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
+**Module:** `tmp-warehouse`
+**Flyway:** `V63__warehouse_transfer_dimensional_composition.sql`
+
+### Реализовано
+
+- Внутреннее перемещение подтверждённого `BAR_LENGTH` переносит группы `lengthMm × barCount`. Количественный MOVE без состава для подтверждённого остатка отклоняется.
+- Межскладская передача сохраняет состав через существующий lifecycle: send → `IN_TRANSIT`, receive → склад-получатель, partial receive / reject / return без новых статусов и без нового документа.
+- Изоляция конкретной передачи: оставшийся состав хранится по `send_operation_id`, потому что `IN_TRANSIT` остаётся общей позицией склада/ячейки/материала.
+- `LENGTH_UNKNOWN` перемещается как метраж с сохранением неизвестного состава. `BAR_LENGTH` без записи состава остаётся количественным контуром STAGE8-001B. Подтверждённый и неизвестный состав не смешиваются.
+- Legacy / `METER_ONLY` / `PIECE` / материалы без назначения сохраняют количественные Move/Transfer. `BAR_LENGTH` автоматически не активируется. Новые `material_reference_id` для длин не создаются.
+- Public API расширен необязательным `confirmedBarGroups` на MOVE, send и receive. Количественные команды сохранены.
+- Складские операции, движения, количественные остатки и размерный состав изменяются в одной транзакции. `warehouse_movements.operation_id` (V60) сохранён.
+- Consumption, Adjustment, GUI, Excel, Cutting, резервирование и Production lifecycle не изменялись.
+
+**STAGE8-001A–001D:** DONE.
+**Доп. IT (PO финальная верификация):** `sequentialShortfallSendPreservesCompositionPerShipment`, `twoTransfersInSharedInTransitIsolateLengthsThroughPartialLifecycle`, `confirmedSendIntoLengthUnknownInTransitOnSameCellIsRejected`, `quantitativeSendWithoutGroupsCannotBypassConfirmedCompositionOnSharedCell`, `unrecordedBarLengthSendDoesNotExposeConfirmedOutstandingForQuantitativeReceive` в `WarehouseBarLengthMoveTransferIntegrationTest` (**22** метода в классе).
+**STAGE8-001F:** READY — не начиналась.
+**Commit / push:** не выполнялись.
+
+---
+
+## STAGE8-001D — поступление BAR_LENGTH — DONE — 2026-12-28
+
+**Status:** DONE — принято PO после точечной верификации путей Receipt
+**HEAD начала:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
+**Module:** `tmp-warehouse`
+**Flyway:** без новой миграции; использованы V61 и V62
+
+### Реализовано
+
+- Receipt для назначенного `BAR_LENGTH` принимает подтверждённые группы `длина_мм × целое количество хлыстов`.
+- Метраж производен через `StockPositionDimensionalComposition`: `sum(length_mm × bar_count) / 1000`. Независимо введённый метраж при наличии состава должен совпасть с производным, иначе операция отклоняется до проведения.
+- Одинаковые длины объединяются; новые длины добавляются отдельными группами. `material_reference_id` не меняется.
+- `LENGTH_UNKNOWN` и положительный остаток без подтверждённого состава отклоняют поступление. Частично подтверждённая модель не создавалась.
+- Legacy / `METER_ONLY` / `PIECE` / материалы без назначения сохраняют количественный Receipt. Состав для материала без `BAR_LENGTH` не игнорируется — операция отклоняется. Receipt не активирует способ учёта.
+- Количественный контракт `ReceiptCommand` / `ExecuteOperationCommand.receipt(...)` сохранён; добавлено обратно совместимое поле `confirmedBarGroups`.
+- Предложение состава по единственной стандартной длине не проводит Receipt. Неоднозначный импорт не выдумывает число хлыстов. GUI и формат 1С не менялись.
+- Одна транзакция: проверка материала и состава → операция/движение/остаток → сохранение состава. Конкурентная запись защищена optimistic lock складской позиции.
+
+**STAGE8-001A–001C:** DONE.
+**STAGE8-001E:** DONE — см. запись STAGE8-001E.
+**Commit / push:** не выполнялись.
+
+---
+
+## STAGE8-001C — Warehouse Public Query размерных данных — DONE — 2026-12-28
+
+**Status:** DONE — принято PO (финальная верификация 2026-12-28)
+**HEAD:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
+**Module:** `tmp-warehouse` (+ compile-only тесты `tmp-production`)
+
+Публичные read-only DTO и методы `WarehouseQueryApi` / `WarehouseReferenceQueryApi`; `WarehouseDimensionalStockQueryService`; семантика legacy / `LENGTH_UNKNOWN` / `CONFIRMED`; без изменений availability и складских команд. Детали — `VERIFICATION-LOG` 2026-12-28 STAGE8-001C.
+
+---
+
+## STAGE8-001B — размерный состав и LENGTH_UNKNOWN — DONE — 2026-12-28
+
+**Status:** DONE — принято PO после финальной проверки точности отдельного хлыста
+**HEAD начала:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
+**Module:** `tmp-warehouse`
+**Flyway:** `V62__warehouse_stock_position_dimensional_composition.sql`
+
+### Реализовано
+
+- Домен `StockPositionDimensionalComposition`: подтверждённый состав `длина × целое количество`, агрегация одинаковых длин, производный метраж `sum(length_mm × bar_count) / 1000`, состояние `LENGTH_UNKNOWN`.
+- Persistence: `warehouse.stock_position_dimensional_compositions` + `warehouse.stock_position_bar_groups`; внутренний репозиторий; без Public Query (это STAGE8-001C).
+- `stock_positions.quantity` не пересчитывается и не меняется миграцией. Подтверждённый состав проверяется на точное совпадение с текущим количеством.
+- Нет backfill, нет автоназначения `LENGTH_UNKNOWN` по ЕИ «м.», нет активации `BAR_LENGTH`. Отсутствие строки состава = legacy количественный учёт, не подтверждённый пустой состав.
+- Складские операции Receipt/Move/Transfer/Adjustment/Consumption не изменялись.
+
+### Точность
+
+- `length_mm` NUMERIC(19,6); метраж NUMERIC(19,6); `BigDecimal`; без `double`/`float`.
+- Непредставимый в складской точности производный метраж отклоняется без скрытого округления.
+- При создании подтверждённого состава проверяется точная представимость метража **каждого отдельного хлыста**, не только суммы группы. Контрольный пример `6000,0005 мм × 2 = 12,000001 м` отклоняется, потому что один хлыст `6,0000005 м` непредставим в `NUMERIC(19,6)`.
+- Числовая политика V61 не менялась.
+
+### Интерпретация миграции
+
+Существующие остатки сохраняют метраж. Физический состав не выдумывается. `LENGTH_UNKNOWN` моделируется и может быть сохранён явно; массовый backfill на все позиции не выполняется, потому что способ учёта назначается вручную и материалы без назначения продолжают текущий количественный учёт.
+
+**STAGE8-001A:** DONE.
+**STAGE8-001C:** READY — не начинать без команды PO.
+**Commit / push:** не выполнялись.
+
+---
+
+## STAGE8-001A — способы учёта и стандартные длины — DONE — 2026-12-28
+
+**Status:** DONE — принято PO (контрольный коммит `ac60ba010a7e657f68ae105b30861f754cd738fe`; доп. верификация Production IT + Stage7ProductionArchitectureTest PASS)
 **HEAD начала:** `e893586f823f7c7109fe21b80889a946454fdce0`
+**Control commit:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
 **Module:** `tmp-warehouse`
 **Flyway:** `V61__warehouse_material_accounting_and_standard_lengths.sql`
 
@@ -16,8 +138,13 @@
 
 - Конструктор `DefaultWarehouseReferenceQueryApi` в тестах Production/Warehouse (передача JDBC dimensional repo).
 
-**Commit / push:** не выполнялись
-**Next:** приёмка PO; затем STAGE8-001B только по отдельной команде.
+### Точность для последующих задач (PO 2026-12-28)
+
+- `length_mm` и складской метраж хранятся как **NUMERIC(19,6)** (Database Spec Д.5; Warehouse Spec §16A.2).
+- В STAGE8-001B+ при введении фактического размерного состава: производный метраж `sum(length_mm × qty) / 1000` должен согласовываться с количественным остатком **без скрытой потери**; точность V61 не менять произвольно.
+
+**STAGE8-001B:** READY (не начинать без команды PO).
+**Commit / push (доп. верификация):** не выполнялись.
 
 ---
 

@@ -11,6 +11,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.math.BigDecimal;
 import java.util.Objects;
 import java.util.Optional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Adjustment operation — corrects stock via {@link WarehouseOperationEngine} (Specification §11).
@@ -18,6 +19,9 @@ import java.util.Optional;
  * <p>Flow: Adjustment Request → Warehouse Operation (ADJUSTMENT) → Warehouse Movement → Stock
  * Position update. Used for confirmed discrepancies and as the write path for Inventory
  * reconciliation. Does not implement Reservation / Public API / UI.
+ *
+ * <p>Confirmed {@code BAR_LENGTH} adjustments change composition groups consistently with the signed
+ * quantity delta (STAGE8-001F).
  */
 @SuppressFBWarnings(
         value = "EI_EXPOSE_REP2",
@@ -26,11 +30,23 @@ public final class WarehouseAdjustmentService {
 
     private final WarehouseOperationEngine operationEngine;
     private final StockPositionRepository stockPositions;
+    private final WarehouseDimensionalStockMutationService dimensionalMutation;
+    private final TransactionTemplate transactionTemplate;
 
     public WarehouseAdjustmentService(
             WarehouseOperationEngine operationEngine, StockPositionRepository stockPositions) {
+        this(operationEngine, stockPositions, null, null);
+    }
+
+    public WarehouseAdjustmentService(
+            WarehouseOperationEngine operationEngine,
+            StockPositionRepository stockPositions,
+            WarehouseDimensionalStockMutationService dimensionalMutation,
+            TransactionTemplate transactionTemplate) {
         this.operationEngine = Objects.requireNonNull(operationEngine, "operationEngine");
         this.stockPositions = Objects.requireNonNull(stockPositions, "stockPositions");
+        this.dimensionalMutation = dimensionalMutation;
+        this.transactionTemplate = transactionTemplate;
     }
 
     /**
@@ -43,7 +59,38 @@ public final class WarehouseAdjustmentService {
      */
     public WarehouseOperation adjust(AdjustmentRequest request) {
         Objects.requireNonNull(request, "request");
-        StockQuantity targetQuantity = resolveTargetQuantity(request);
+        if (transactionTemplate == null || dimensionalMutation == null) {
+            return adjustInternal(request);
+        }
+        WarehouseOperation completed =
+                transactionTemplate.execute(status -> adjustInternal(request));
+        if (completed == null) {
+            throw new InvalidWarehouseStateException("Warehouse adjustment returned null");
+        }
+        return completed;
+    }
+
+    private WarehouseOperation adjustInternal(AdjustmentRequest request) {
+        Optional<StockPosition> existing =
+                stockPositions.findByNaturalKey(
+                        request.warehouseId(),
+                        request.storageCellId(),
+                        request.material(),
+                        StockState.AVAILABLE);
+        if (existing.isEmpty() && request.quantityDelta().signum() < 0) {
+            throw new InvalidWarehouseStateException(
+                    "Insufficient stock for adjustment: no AVAILABLE position at cell="
+                            + request.storageCellId());
+        }
+        WarehouseDimensionalStockMutationService.AdjustmentPlan plan =
+                dimensionalMutation == null
+                        ? WarehouseDimensionalStockMutationService.AdjustmentPlan.quantitative(
+                                resolveTargetQuantityLegacy(request, existing))
+                        : dimensionalMutation.planAdjustment(
+                                request.material(),
+                                existing,
+                                request.quantityDelta(),
+                                request.confirmedBarGroups());
         WarehouseOperation draft =
                 operationEngine.create(
                         WarehouseOperationType.ADJUSTMENT,
@@ -51,18 +98,34 @@ public final class WarehouseAdjustmentService {
                         request.warehouseId(),
                         request.storageCellId(),
                         StockState.AVAILABLE,
-                        targetQuantity,
+                        plan.targetQuantity(),
                         request.comment());
-        return operationEngine.execute(draft.id());
+        WarehouseOperation completed = operationEngine.execute(draft.id());
+        existing.ifPresent(
+                position ->
+                        {
+                            if (dimensionalMutation != null) {
+                                dimensionalMutation.finalizeAdjustment(
+                                        position.id(), plan, completed.id());
+                            }
+                        });
+        if (existing.isEmpty() && dimensionalMutation != null && plan.applyDimensional()) {
+            stockPositions
+                    .findByNaturalKey(
+                            request.warehouseId(),
+                            request.storageCellId(),
+                            request.material(),
+                            StockState.AVAILABLE)
+                    .ifPresent(
+                            position ->
+                                    dimensionalMutation.finalizeAdjustment(
+                                            position.id(), plan, completed.id()));
+        }
+        return completed;
     }
 
-    private StockQuantity resolveTargetQuantity(AdjustmentRequest request) {
-        Optional<StockPosition> existing =
-                stockPositions.findByNaturalKey(
-                        request.warehouseId(),
-                        request.storageCellId(),
-                        request.material(),
-                        StockState.AVAILABLE);
+    private StockQuantity resolveTargetQuantityLegacy(
+            AdjustmentRequest request, Optional<StockPosition> existing) {
         BigDecimal current =
                 existing.map(position -> position.quantity().value()).orElse(BigDecimal.ZERO);
         BigDecimal target = current.add(request.quantityDelta());
@@ -72,11 +135,6 @@ public final class WarehouseAdjustmentService {
                             + current
                             + ", quantityDelta="
                             + request.quantityDelta());
-        }
-        if (existing.isEmpty() && request.quantityDelta().signum() < 0) {
-            throw new InvalidWarehouseStateException(
-                    "Insufficient stock for adjustment: no AVAILABLE position at cell="
-                            + request.storageCellId());
         }
         return StockQuantity.of(target);
     }

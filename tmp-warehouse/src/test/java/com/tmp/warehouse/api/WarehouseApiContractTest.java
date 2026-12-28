@@ -16,6 +16,7 @@ import com.tmp.warehouse.api.WarehouseApi.ReservationTargetTypeView;
 import com.tmp.warehouse.api.WarehouseApi.StockStateView;
 import com.tmp.warehouse.api.WarehouseApi.StockView;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -233,6 +234,37 @@ class WarehouseApiContractTest {
         assertEquals(OperationKind.ADJUSTMENT, adjustment.kind());
         assertEquals(0, adjustment.quantity().compareTo(BigDecimal.valueOf(-2)));
         assertEquals("Инвентаризация", adjustment.comment());
+    }
+
+    @Test
+    void receiptCommandKeepsQuantitativeConstructorAndAcceptsConfirmedBarGroups() {
+        UUID warehouseId = UUID.randomUUID();
+        UUID cellId = UUID.randomUUID();
+        WarehouseApi.ReceiptCommand quantitative =
+                new WarehouseApi.ReceiptCommand(
+                        "ALU-6060",
+                        "ALU-6060",
+                        "",
+                        "",
+                        "м.",
+                        BigDecimal.TEN,
+                        warehouseId,
+                        cellId);
+        assertTrue(quantitative.confirmedBarGroups().isEmpty());
+
+        WarehouseApi.ReceiptCommand dimensional =
+                new WarehouseApi.ReceiptCommand(
+                        "ALU-6060",
+                        "ALU-6060",
+                        "",
+                        "",
+                        "м.",
+                        new BigDecimal("6.000000"),
+                        warehouseId,
+                        cellId,
+                        List.of(new WarehouseApi.ReceiptBarGroup(new BigDecimal("6000"), 1)));
+        assertEquals(1, dimensional.confirmedBarGroups().size());
+        assertEquals(1, dimensional.confirmedBarGroups().getFirst().barCount());
     }
 
     @Test

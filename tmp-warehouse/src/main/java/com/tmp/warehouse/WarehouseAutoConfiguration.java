@@ -16,6 +16,9 @@ import com.tmp.warehouse.application.DefaultWarehouseApi;
 import com.tmp.warehouse.application.DefaultWarehouseDemandCommandApi;
 import com.tmp.warehouse.application.DefaultWarehouseDemandQueryApi;
 import com.tmp.warehouse.application.DefaultWarehouseReferenceQueryApi;
+import com.tmp.warehouse.application.WarehouseDimensionalRelocationService;
+import com.tmp.warehouse.application.WarehouseDimensionalStockMutationService;
+import com.tmp.warehouse.application.WarehouseDimensionalStockQueryService;
 import com.tmp.warehouse.application.DefaultWarehouseResponsibilityGuard;
 import com.tmp.warehouse.application.WarehouseAdjustmentService;
 import com.tmp.warehouse.application.WarehouseConsumptionService;
@@ -40,6 +43,9 @@ import com.tmp.warehouse.domain.repository.AvailableStockAggregationQuery;
 import com.tmp.warehouse.domain.repository.MaterialReferenceDimensionalSettingsRepository;
 import com.tmp.warehouse.domain.repository.MaterialReferenceRepository;
 import com.tmp.warehouse.domain.repository.MaterialReservationLinkRepository;
+import com.tmp.warehouse.domain.repository.StockPositionDimensionalCompositionRepository;
+import com.tmp.warehouse.domain.repository.TransferSendDimensionalCompositionRepository;
+import com.tmp.warehouse.domain.repository.WarehouseOperationDimensionalFactRepository;
 import com.tmp.warehouse.domain.repository.StockPositionRepository;
 import com.tmp.warehouse.domain.repository.TransferDocumentSendAllocationRepository;
 import com.tmp.warehouse.domain.repository.TransferDocumentSettlementRepository;
@@ -61,6 +67,9 @@ import com.tmp.warehouse.persistence.JdbcMaterialReferenceDimensionalSettingsRep
 import com.tmp.warehouse.persistence.JdbcMaterialReferenceRepository;
 import com.tmp.warehouse.persistence.JdbcMaterialReservationLinkRepository;
 import com.tmp.warehouse.persistence.JdbcAvailableStockAggregationQuery;
+import com.tmp.warehouse.persistence.JdbcStockPositionDimensionalCompositionRepository;
+import com.tmp.warehouse.persistence.JdbcTransferSendDimensionalCompositionRepository;
+import com.tmp.warehouse.persistence.JdbcWarehouseOperationDimensionalFactRepository;
 import com.tmp.warehouse.persistence.JdbcStockPositionRepository;
 import com.tmp.warehouse.persistence.JdbcTransferDocumentSendAllocationRepository;
 import com.tmp.warehouse.persistence.JdbcTransferDocumentSettlementRepository;
@@ -157,6 +166,53 @@ public class WarehouseAutoConfiguration {
     }
 
     @Bean
+    StockPositionDimensionalCompositionRepository stockPositionDimensionalCompositionRepository(
+            JdbcTemplate jdbcTemplate, Clock clock) {
+        return new JdbcStockPositionDimensionalCompositionRepository(jdbcTemplate, clock);
+    }
+
+    @Bean
+    TransferSendDimensionalCompositionRepository transferSendDimensionalCompositionRepository(
+            JdbcTemplate jdbcTemplate, Clock clock) {
+        return new JdbcTransferSendDimensionalCompositionRepository(jdbcTemplate, clock);
+    }
+
+    @Bean
+    WarehouseOperationDimensionalFactRepository warehouseOperationDimensionalFactRepository(
+            JdbcTemplate jdbcTemplate, Clock clock) {
+        return new JdbcWarehouseOperationDimensionalFactRepository(jdbcTemplate, clock);
+    }
+
+    @Bean
+    WarehouseDimensionalStockMutationService warehouseDimensionalStockMutationService(
+            MaterialReferenceDimensionalSettingsRepository
+                    materialReferenceDimensionalSettingsRepository,
+            StockPositionDimensionalCompositionRepository
+                    stockPositionDimensionalCompositionRepository,
+            WarehouseOperationDimensionalFactRepository warehouseOperationDimensionalFactRepository) {
+        return new WarehouseDimensionalStockMutationService(
+                materialReferenceDimensionalSettingsRepository,
+                stockPositionDimensionalCompositionRepository,
+                warehouseOperationDimensionalFactRepository);
+    }
+
+    @Bean
+    WarehouseDimensionalRelocationService warehouseDimensionalRelocationService(
+            StockPositionRepository stockPositionRepository,
+            MaterialReferenceDimensionalSettingsRepository
+                    materialReferenceDimensionalSettingsRepository,
+            StockPositionDimensionalCompositionRepository
+                    stockPositionDimensionalCompositionRepository,
+            TransferSendDimensionalCompositionRepository
+                    transferSendDimensionalCompositionRepository) {
+        return new WarehouseDimensionalRelocationService(
+                stockPositionRepository,
+                materialReferenceDimensionalSettingsRepository,
+                stockPositionDimensionalCompositionRepository,
+                transferSendDimensionalCompositionRepository);
+    }
+
+    @Bean
     WarehouseOperationRepository warehouseOperationRepository(
             JdbcWarehouseStockRepository stockRepository, Clock clock) {
         return new JdbcWarehouseOperationRepository(stockRepository, clock);
@@ -193,14 +249,30 @@ public class WarehouseAutoConfiguration {
     WarehouseReceiptService warehouseReceiptService(
             WarehouseOperationEngine warehouseOperationEngine,
             StockPositionRepository stockPositionRepository,
-            MaterialReferenceRepository materialReferenceRepository) {
+            MaterialReferenceRepository materialReferenceRepository,
+            MaterialReferenceDimensionalSettingsRepository
+                    materialReferenceDimensionalSettingsRepository,
+            StockPositionDimensionalCompositionRepository
+                    stockPositionDimensionalCompositionRepository,
+            PlatformTransactionManager platformTransactionManager) {
         return new WarehouseReceiptService(
-                warehouseOperationEngine, stockPositionRepository, materialReferenceRepository);
+                warehouseOperationEngine,
+                stockPositionRepository,
+                materialReferenceRepository,
+                materialReferenceDimensionalSettingsRepository,
+                stockPositionDimensionalCompositionRepository,
+                new TransactionTemplate(platformTransactionManager));
     }
 
     @Bean
-    WarehouseMoveService warehouseMoveService(WarehouseOperationEngine warehouseOperationEngine) {
-        return new WarehouseMoveService(warehouseOperationEngine);
+    WarehouseMoveService warehouseMoveService(
+            WarehouseOperationEngine warehouseOperationEngine,
+            WarehouseDimensionalRelocationService warehouseDimensionalRelocationService,
+            PlatformTransactionManager platformTransactionManager) {
+        return new WarehouseMoveService(
+                warehouseOperationEngine,
+                warehouseDimensionalRelocationService,
+                new TransactionTemplate(platformTransactionManager));
     }
 
     @Bean
@@ -277,7 +349,8 @@ public class WarehouseAutoConfiguration {
             TransferDocumentSettlementRepository transferDocumentSettlementRepository,
             TransferReceiptSettlementItemRepository transferReceiptSettlementItemRepository,
             TransferReturnSettlementItemRepository transferReturnSettlementItemRepository,
-            Clock clock) {
+            Clock clock,
+            WarehouseDimensionalRelocationService warehouseDimensionalRelocationService) {
         return new WarehouseTransferDocumentProcessor(
                 warehouseTransferDocumentRepository,
                 transferDocumentSendAllocationRepository,
@@ -288,7 +361,8 @@ public class WarehouseAutoConfiguration {
                 transferDocumentSettlementRepository,
                 transferReceiptSettlementItemRepository,
                 transferReturnSettlementItemRepository,
-                clock);
+                clock,
+                warehouseDimensionalRelocationService);
     }
 
     @Bean
@@ -344,7 +418,9 @@ public class WarehouseAutoConfiguration {
             WarehouseResponsibilityGuard warehouseResponsibilityGuard,
             WarehouseDemandContinuationLinkPropagator warehouseDemandContinuationLinkPropagator,
             PlatformTransactionManager platformTransactionManager,
-            Clock clock) {
+            Clock clock,
+            WarehouseDimensionalRelocationService warehouseDimensionalRelocationService,
+            MaterialReferenceRepository materialReferenceRepository) {
         return new WarehouseTransferSendService(
                 documentEngine,
                 warehouseTransferDocumentRepository,
@@ -355,7 +431,9 @@ public class WarehouseAutoConfiguration {
                 warehouseResponsibilityGuard,
                 warehouseDemandContinuationLinkPropagator,
                 new TransactionTemplate(platformTransactionManager),
-                clock);
+                clock,
+                warehouseDimensionalRelocationService,
+                materialReferenceRepository);
     }
 
     @Bean
@@ -373,7 +451,8 @@ public class WarehouseAutoConfiguration {
             WarehouseResponsibilityGuard warehouseResponsibilityGuard,
             WarehouseDemandContinuationLinkPropagator warehouseDemandContinuationLinkPropagator,
             PlatformTransactionManager platformTransactionManager,
-            Clock clock) {
+            Clock clock,
+            WarehouseDimensionalRelocationService warehouseDimensionalRelocationService) {
         return new WarehouseTransferReceiveService(
                 documentEngine,
                 warehouseTransferDocumentRepository,
@@ -388,7 +467,8 @@ public class WarehouseAutoConfiguration {
                 warehouseResponsibilityGuard,
                 warehouseDemandContinuationLinkPropagator,
                 new TransactionTemplate(platformTransactionManager),
-                clock);
+                clock,
+                warehouseDimensionalRelocationService);
     }
 
     @Bean
@@ -438,7 +518,8 @@ public class WarehouseAutoConfiguration {
             WarehouseCatalogRepository warehouseCatalogRepository,
             WarehouseResponsibilityGuard warehouseResponsibilityGuard,
             PlatformTransactionManager platformTransactionManager,
-            Clock clock) {
+            Clock clock,
+            WarehouseDimensionalRelocationService warehouseDimensionalRelocationService) {
         return new WarehouseTransferReturnService(
                 documentEngine,
                 warehouseTransferDocumentRepository,
@@ -452,7 +533,8 @@ public class WarehouseAutoConfiguration {
                 warehouseCatalogRepository,
                 warehouseResponsibilityGuard,
                 new TransactionTemplate(platformTransactionManager),
-                clock);
+                clock,
+                warehouseDimensionalRelocationService);
     }
 
     @Bean
@@ -506,27 +588,41 @@ public class WarehouseAutoConfiguration {
             WarehouseOperationRepository warehouseOperationRepository,
             TransferOperationContextRepository transferOperationContextRepository,
             WarehouseCatalogRepository warehouseCatalogRepository,
-            PlatformTransactionManager platformTransactionManager) {
+            PlatformTransactionManager platformTransactionManager,
+            WarehouseDimensionalRelocationService warehouseDimensionalRelocationService) {
         return new WarehouseTransferService(
                 warehouseOperationEngine,
                 warehouseOperationRepository,
                 transferOperationContextRepository,
                 warehouseCatalogRepository,
-                new TransactionTemplate(platformTransactionManager));
+                new TransactionTemplate(platformTransactionManager),
+                warehouseDimensionalRelocationService);
     }
 
     @Bean
     WarehouseConsumptionService warehouseConsumptionService(
             WarehouseOperationEngine warehouseOperationEngine,
-            StockPositionRepository stockPositionRepository) {
-        return new WarehouseConsumptionService(warehouseOperationEngine, stockPositionRepository);
+            StockPositionRepository stockPositionRepository,
+            WarehouseDimensionalStockMutationService warehouseDimensionalStockMutationService,
+            PlatformTransactionManager platformTransactionManager) {
+        return new WarehouseConsumptionService(
+                warehouseOperationEngine,
+                stockPositionRepository,
+                warehouseDimensionalStockMutationService,
+                new TransactionTemplate(platformTransactionManager));
     }
 
     @Bean
     WarehouseAdjustmentService warehouseAdjustmentService(
             WarehouseOperationEngine warehouseOperationEngine,
-            StockPositionRepository stockPositionRepository) {
-        return new WarehouseAdjustmentService(warehouseOperationEngine, stockPositionRepository);
+            StockPositionRepository stockPositionRepository,
+            WarehouseDimensionalStockMutationService warehouseDimensionalStockMutationService,
+            PlatformTransactionManager platformTransactionManager) {
+        return new WarehouseAdjustmentService(
+                warehouseOperationEngine,
+                stockPositionRepository,
+                warehouseDimensionalStockMutationService,
+                new TransactionTemplate(platformTransactionManager));
     }
 
     @Bean
@@ -613,7 +709,8 @@ public class WarehouseAutoConfiguration {
             WarehouseStockReadQuery warehouseStockReadQuery,
             WarehouseHistoryReadQuery warehouseHistoryReadQuery,
             DocumentEngine documentEngine,
-            ObjectProvider<TransferDocumentOrderReferenceQuery> transferDocumentOrderReferenceQuery) {
+            ObjectProvider<TransferDocumentOrderReferenceQuery> transferDocumentOrderReferenceQuery,
+            WarehouseDimensionalStockQueryService warehouseDimensionalStockQueryService) {
         return new DefaultWarehouseApi(
                 authorizationService,
                 authenticationService,
@@ -645,7 +742,8 @@ public class WarehouseAutoConfiguration {
                 warehouseStockReadQuery,
                 warehouseHistoryReadQuery,
                 documentEngine,
-                transferDocumentOrderReferenceQuery.getIfAvailable());
+                transferDocumentOrderReferenceQuery.getIfAvailable(),
+                warehouseDimensionalStockQueryService);
     }
 
     @Bean
@@ -686,15 +784,29 @@ public class WarehouseAutoConfiguration {
     }
 
     @Bean
+    WarehouseDimensionalStockQueryService warehouseDimensionalStockQueryService(
+            MaterialReferenceRepository materialReferenceRepository,
+            MaterialReferenceDimensionalSettingsRepository
+                    materialReferenceDimensionalSettingsRepository,
+            StockPositionRepository stockPositionRepository,
+            StockPositionDimensionalCompositionRepository
+                    stockPositionDimensionalCompositionRepository) {
+        return new WarehouseDimensionalStockQueryService(
+                materialReferenceRepository,
+                materialReferenceDimensionalSettingsRepository,
+                stockPositionRepository,
+                stockPositionDimensionalCompositionRepository);
+    }
+
+    @Bean
     WarehouseReferenceQueryApi warehouseReferenceQueryApi(
             WarehouseCatalogRepository warehouseCatalogRepository,
             MaterialReferenceRepository materialReferenceRepository,
-            MaterialReferenceDimensionalSettingsRepository
-                    materialReferenceDimensionalSettingsRepository) {
+            WarehouseDimensionalStockQueryService warehouseDimensionalStockQueryService) {
         return new DefaultWarehouseReferenceQueryApi(
                 warehouseCatalogRepository,
                 materialReferenceRepository,
-                materialReferenceDimensionalSettingsRepository);
+                warehouseDimensionalStockQueryService);
     }
 
     @Bean

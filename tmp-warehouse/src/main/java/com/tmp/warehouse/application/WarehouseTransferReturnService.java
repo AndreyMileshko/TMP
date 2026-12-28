@@ -65,6 +65,7 @@ public final class WarehouseTransferReturnService {
     private final WarehouseResponsibilityGuard responsibilityGuard;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
+    private final WarehouseDimensionalRelocationService dimensionalRelocation;
 
     public WarehouseTransferReturnService(
             DocumentEngine documentEngine,
@@ -80,6 +81,38 @@ public final class WarehouseTransferReturnService {
             WarehouseResponsibilityGuard responsibilityGuard,
             TransactionTemplate transactionTemplate,
             Clock clock) {
+        this(
+                documentEngine,
+                transferDocuments,
+                settlements,
+                sendAllocations,
+                receiptItems,
+                returnItems,
+                taskStates,
+                operationEngine,
+                materials,
+                catalog,
+                responsibilityGuard,
+                transactionTemplate,
+                clock,
+                null);
+    }
+
+    public WarehouseTransferReturnService(
+            DocumentEngine documentEngine,
+            WarehouseTransferDocumentRepository transferDocuments,
+            TransferDocumentSettlementRepository settlements,
+            TransferDocumentSendAllocationRepository sendAllocations,
+            TransferReceiptSettlementItemRepository receiptItems,
+            TransferReturnSettlementItemRepository returnItems,
+            TransferTaskStateRepository taskStates,
+            WarehouseOperationEngine operationEngine,
+            MaterialReferenceRepository materials,
+            WarehouseCatalogRepository catalog,
+            WarehouseResponsibilityGuard responsibilityGuard,
+            TransactionTemplate transactionTemplate,
+            Clock clock,
+            WarehouseDimensionalRelocationService dimensionalRelocation) {
         this.documentEngine = Objects.requireNonNull(documentEngine, "documentEngine");
         this.transferDocuments = Objects.requireNonNull(transferDocuments, "transferDocuments");
         this.settlements = Objects.requireNonNull(settlements, "settlements");
@@ -95,6 +128,7 @@ public final class WarehouseTransferReturnService {
         this.transactionTemplate =
                 Objects.requireNonNull(transactionTemplate, "transactionTemplate");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.dimensionalRelocation = dimensionalRelocation;
     }
 
     public ReturnResult returnMaterials(ReturnCommand command) {
@@ -236,6 +270,39 @@ public final class WarehouseTransferReturnService {
                                                 segment.inTransitSourceCellId(),
                                                 segment.returnStorageCellId(),
                                                 StockQuantity.of(segment.quantity()));
+                                if (dimensionalRelocation != null) {
+                                    TransferDocumentSendAllocation allocation =
+                                            allocations.stream()
+                                                    .filter(
+                                                            row ->
+                                                                    row.id()
+                                                                            .equals(
+                                                                                    segment
+                                                                                            .sendAllocationId()))
+                                                    .findFirst()
+                                                    .orElseThrow();
+                                    List<com.tmp.warehouse.domain.StockPositionDimensionalComposition.BarGroup>
+                                            remaining =
+                                                    dimensionalRelocation.remainingConfirmedGroups(
+                                                            allocation.sendOperationId());
+                                    if (!remaining.isEmpty()) {
+                                        StockQuantity remainingMeterage =
+                                                WarehouseDimensionalRelocationService.derivedMeterage(
+                                                        remaining);
+                                        if (segment.quantity().compareTo(remainingMeterage.value())
+                                                != 0) {
+                                            throw new InvalidWarehouseStateException(
+                                                    "BAR_LENGTH return segment must return the remaining composition of this transfer");
+                                        }
+                                    }
+                                    dimensionalRelocation.applyTransferReturn(
+                                            material,
+                                            payload.sourceWarehouseId(),
+                                            segment.inTransitSourceCellId(),
+                                            segment.returnStorageCellId(),
+                                            allocation.sendOperationId(),
+                                            remaining);
+                                }
                                 returnOperationIds.add(operation.id().value());
                                 items.add(
                                         TransferReturnSettlementItem.of(

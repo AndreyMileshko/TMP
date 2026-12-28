@@ -102,9 +102,15 @@ class WarehouseProductionAssignmentIntegrationTest {
                 new DefaultWarehouseReferenceQueryApi(
                         bundle.catalog(),
                         bundle.materials(),
-                        new com.tmp.warehouse.persistence
-                                .JdbcMaterialReferenceDimensionalSettingsRepository(
-                                        bundle.jdbc(), CLOCK));
+                        new WarehouseDimensionalStockQueryService(
+                                bundle.materials(),
+                                new com.tmp.warehouse.persistence
+                                        .JdbcMaterialReferenceDimensionalSettingsRepository(
+                                        bundle.jdbc(), CLOCK),
+                                bundle.stockPositions(),
+                                new com.tmp.warehouse.persistence
+                                        .JdbcStockPositionDimensionalCompositionRepository(
+                                        bundle.jdbc(), CLOCK)));
     }
 
     private AuthenticationService authentication() {

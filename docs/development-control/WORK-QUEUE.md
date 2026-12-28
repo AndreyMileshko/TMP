@@ -14057,7 +14057,7 @@ git diff --check
 **Documentation:** STAGE-8-CUTTING-DOCS-000 = DONE (принято PO 2026-12-23)
 **Planning:** STAGE-8-CUTTING-PLAN-000 = DONE (детальный план принят PO 2026-12-28)
 **Start Gate task:** STAGE8-000 = DONE
-**First implementation task:** STAGE8-001A = READY
+**First implementation task:** STAGE8-001A = DONE; STAGE8-001B = DONE; STAGE8-001C = DONE; STAGE8-001D = DONE; STAGE8-001E = DONE; STAGE8-001F = DONE; STAGE8-001G = READY
 **Other implementation tasks:** PLANNED; STAGE8-FINAL = PLANNED
 **Control commit (Start Gate):** `819d1f98b40cd0f39908e7af8480e81cc76825bd`
 **Planning baseline commit:** `9a9e87881eef976f706bc3e5c1e7d92a02251284`
@@ -14294,7 +14294,7 @@ Start Gate PASSED; STAGE8-000 DONE; STAGE8-001A READY; реализация не
 
 ## STAGE8-001A — способы учёта и стандартные длины
 
-**Status:** VERIFYING
+**Status:** DONE
 **Parent:** STAGE8-001
 **Depends on:** STAGE8-000
 **Module:** `tmp-warehouse`
@@ -14329,13 +14329,13 @@ Query: способ учёта и стандартные длины. Mutating Pu
 
 ### AC
 
-- [ ] Три целевых способа учёта различимы.
-- [ ] Способ учёта назначается только вручную; автоопределение только по ЕИ отсутствует.
-- [ ] До явного назначения материал учитывается по существующим правилам.
-- [ ] Нет массового перевода существующих материалов и нет backfill длин.
-- [ ] `size` не используется как длина хлыста.
-- [ ] Существующие операции количества работают как до задачи.
-- [ ] `BAR_LENGTH` не активирован на рабочих остатках.
+- [x] Три целевых способа учёта различимы.
+- [x] Способ учёта назначается только вручную; автоопределение только по ЕИ отсутствует.
+- [x] До явного назначения материал учитывается по существующим правилам.
+- [x] Нет массового перевода существующих материалов и нет backfill длин.
+- [x] `size` не используется как длина хлыста.
+- [x] Существующие операции количества работают как до задачи.
+- [x] `BAR_LENGTH` не активирован на рабочих остатках.
 
 ### Tests
 
@@ -14383,7 +14383,7 @@ Composer. Можно продолжить чат склада. STOP: попыт�
 
 ## STAGE8-001B — размерный состав и LENGTH_UNKNOWN
 
-**Status:** PLANNED
+**Status:** DONE
 **Parent:** STAGE8-001
 **Depends on:** STAGE8-001A
 **Module:** `tmp-warehouse`
@@ -14414,9 +14414,9 @@ Warehouse §16A.2; Migration Policy §3; ADR-043; `StockPosition` / `StockQuanti
 
 ### AC
 
-- [ ] Подтверждённый состав задаёт метраж `sum(длина_мм × количество) / 1000` в `NUMERIC(19,6)`.
-- [ ] `LENGTH_UNKNOWN` сохраняет текущий метраж и не содержит выдуманных длин.
-- [ ] Количество хлыстов и метраж не ведутся как два независимых остатка.
+- [x] Подтверждённый состав задаёт метраж `sum(длина_мм × количество) / 1000` в `NUMERIC(19,6)`.
+- [x] `LENGTH_UNKNOWN` сохраняет текущий метраж и не содержит выдуманных длин.
+- [x] Количество хлыстов и метраж не ведутся как два независимых остатка.
 
 ### Tests
 
@@ -14448,7 +14448,7 @@ mvn -pl :tmp-warehouse -am verify
 
 ## STAGE8-001C — Query-контракты размерного учёта
 
-**Status:** PLANNED
+**Status:** DONE
 **Parent:** STAGE8-001
 **Depends on:** STAGE8-001B
 **Module:** `tmp-warehouse`
@@ -14479,9 +14479,9 @@ Warehouse §16A, §17.1; Integration Contract §2.1; текущий `WarehouseQu
 
 ### AC
 
-- [ ] Query возвращает способ учёта, длины, состав или `LENGTH_UNKNOWN`.
-- [ ] `LENGTH_UNKNOWN` не выглядит как подтверждённые хлысты.
-- [ ] Production availability текущего контура не ломается.
+- [x] Query возвращает способ учёта, длины, состав или `LENGTH_UNKNOWN`.
+- [x] `LENGTH_UNKNOWN` не выглядит как подтверждённые хлысты.
+- [x] Production availability текущего контура не ломается.
 
 ### Tests
 
@@ -14506,9 +14506,9 @@ mvn -pl :tmp-architecture-tests -am test
 
 ## STAGE8-001D — поступление BAR_LENGTH
 
-**Status:** PLANNED
+**Status:** DONE
 **Parent:** STAGE8-001
-**Depends on:** STAGE8-001C
+**Depends on:** STAGE8-001C DONE
 **Module:** `tmp-warehouse`
 
 ### Goal
@@ -14537,10 +14537,10 @@ Warehouse §12, §16A.3; Migration Policy §4; `ReceiptCommand`; Excel import St
 
 ### AC
 
-- [ ] Для активированного `BAR_LENGTH` приход без состава отклоняется.
-- [ ] Подтверждённый состав увеличивает производный метраж.
-- [ ] Импорт может предложить состав, подтверждение обязательно.
-- [ ] Неактивированный материал принимается по текущим правилам.
+- [x] Для активированного `BAR_LENGTH` приход без состава отклоняется.
+- [x] Подтверждённый состав увеличивает производный метраж.
+- [x] Backend может принять подтверждённый состав и предложить состав без проведения. GUI подтверждения хлыстов не реализован — STAGE8-001H.
+- [x] Неактивированный материал принимается по текущим правилам.
 
 ### Tests
 
@@ -14572,7 +14572,7 @@ mvn -pl :tmp-warehouse -am verify
 
 ## STAGE8-001E — перемещение, передача, частичные операции
 
-**Status:** PLANNED
+**Status:** DONE
 **Parent:** STAGE8-001
 **Depends on:** STAGE8-001D
 **Module:** `tmp-warehouse`
@@ -14603,10 +14603,10 @@ Warehouse §13, §16A.2, §16A.6; Transfer Document lifecycle Stage 3.5.
 
 ### AC
 
-- [ ] Подтверждённый состав нельзя переместить как «метры без длины».
-- [ ] Частичная приёмка сохраняет согласованный состав источника и назначения.
-- [ ] `LENGTH_UNKNOWN` перемещается с сохранением неизвестного состава и метража.
-- [ ] Текущий Transfer неактивированных материалов работает.
+- [x] Подтверждённый состав нельзя переместить как «метры без длины».
+- [x] Частичная приёмка сохраняет согласованный состав источника и назначения.
+- [x] `LENGTH_UNKNOWN` перемещается с сохранением неизвестного состава и метража.
+- [x] Текущий Transfer неактивированных материалов работает.
 
 ### Tests
 
@@ -14634,7 +14634,7 @@ mvn -pl :tmp-warehouse -am verify
 
 ## STAGE8-001F — корректировка, списание, History
 
-**Status:** PLANNED
+**Status:** DONE
 **Parent:** STAGE8-001
 **Depends on:** STAGE8-001E
 **Module:** `tmp-warehouse`
@@ -14696,7 +14696,7 @@ mvn -pl :tmp-warehouse -am verify
 
 ## STAGE8-001G — подтверждение LENGTH_UNKNOWN и активация режима
 
-**Status:** PLANNED
+**Status:** READY
 **Parent:** STAGE8-001
 **Depends on:** STAGE8-001F
 **Module:** `tmp-warehouse`

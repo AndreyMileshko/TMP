@@ -3,6 +3,7 @@ package com.tmp.warehouse.application.document;
 import com.tmp.document.api.DocumentOperationContext;
 import com.tmp.document.api.DocumentProcessor;
 import com.tmp.warehouse.application.TransferDocumentSendAllocationValidator;
+import com.tmp.warehouse.application.WarehouseDimensionalRelocationService;
 import com.tmp.warehouse.application.WarehouseOperationEngine;
 import com.tmp.warehouse.domain.InvalidWarehouseStateException;
 import com.tmp.warehouse.domain.MaterialReference;
@@ -58,10 +59,11 @@ public final class WarehouseTransferDocumentProcessor implements DocumentProcess
     private final TransferReceiptSettlementItemRepository receiptItems;
     private final TransferReturnSettlementItemRepository returnItems;
     private final Clock clock;
+    private final WarehouseDimensionalRelocationService dimensionalRelocation;
 
     /** Stage 3.5.2 foundation constructor — POST remains unsupported without send wiring. */
     public WarehouseTransferDocumentProcessor(WarehouseTransferDocumentRepository repository) {
-        this(repository, null, null, null, null, null, null, null, null, null);
+        this(repository, null, null, null, null, null, null, null, null, null, null);
     }
 
     /** Stage 3.5.6 send wiring without settlement (tests may still use this overload). */
@@ -106,7 +108,8 @@ public final class WarehouseTransferDocumentProcessor implements DocumentProcess
                 settlements,
                 receiptItems,
                 null,
-                clock);
+                clock,
+                null);
     }
 
     public WarehouseTransferDocumentProcessor(
@@ -120,6 +123,32 @@ public final class WarehouseTransferDocumentProcessor implements DocumentProcess
             TransferReceiptSettlementItemRepository receiptItems,
             TransferReturnSettlementItemRepository returnItems,
             Clock clock) {
+        this(
+                repository,
+                sendAllocations,
+                operationEngine,
+                transferContexts,
+                materials,
+                catalog,
+                settlements,
+                receiptItems,
+                returnItems,
+                clock,
+                null);
+    }
+
+    public WarehouseTransferDocumentProcessor(
+            WarehouseTransferDocumentRepository repository,
+            TransferDocumentSendAllocationRepository sendAllocations,
+            WarehouseOperationEngine operationEngine,
+            TransferOperationContextRepository transferContexts,
+            MaterialReferenceRepository materials,
+            WarehouseCatalogRepository catalog,
+            TransferDocumentSettlementRepository settlements,
+            TransferReceiptSettlementItemRepository receiptItems,
+            TransferReturnSettlementItemRepository returnItems,
+            Clock clock,
+            WarehouseDimensionalRelocationService dimensionalRelocation) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.sendAllocations = sendAllocations;
         this.operationEngine = operationEngine;
@@ -130,6 +159,7 @@ public final class WarehouseTransferDocumentProcessor implements DocumentProcess
         this.receiptItems = receiptItems;
         this.returnItems = returnItems;
         this.clock = clock;
+        this.dimensionalRelocation = dimensionalRelocation;
     }
 
     @Override
@@ -216,6 +246,14 @@ public final class WarehouseTransferDocumentProcessor implements DocumentProcess
                     TransferOperationContext.deferredDestination(
                             send.id(), payload.destinationWarehouseId()));
             sendAllocations.attachSendOperation(allocation.id(), send.id());
+            if (dimensionalRelocation != null) {
+                dimensionalRelocation.applyTransferSend(
+                        material,
+                        payload.sourceWarehouseId(),
+                        allocation.sourceStorageCellId(),
+                        send.id(),
+                        allocation.id());
+            }
         }
 
         List<TransferDocumentSendAllocation> linked =

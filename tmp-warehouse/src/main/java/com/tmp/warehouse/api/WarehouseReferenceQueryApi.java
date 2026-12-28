@@ -1,7 +1,8 @@
 package com.tmp.warehouse.api;
 
+import com.tmp.warehouse.api.WarehouseApi.MaterialDimensionalCatalogView;
 import com.tmp.warehouse.api.WarehouseApi.MaterialReferenceView;
-import java.math.BigDecimal;
+import com.tmp.warehouse.api.WarehouseApi.StockPositionDimensionalView;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -58,21 +59,17 @@ public interface WarehouseReferenceQueryApi {
     MaterialDimensionalCatalogView getMaterialDimensionalCatalog(UUID materialReferenceId);
 
     /**
-     * Warehouse-owned dimensional settings snapshot (STAGE8-001A). {@code accountingMethod} is empty
-     * until a user assigns a mode in material settings; standard lengths do not imply BAR_LENGTH
-     * activation on stock.
+     * Read-only dimensional snapshot for one positive stock position. Empty when the position does
+     * not exist or quantity is not positive. No RBAC check.
      */
-    record MaterialDimensionalCatalogView(
-            Optional<String> accountingMethod, List<BigDecimal> standardBarLengthsMm) {
+    Optional<StockPositionDimensionalView> getStockPositionDimensionalView(UUID stockPositionId);
 
-        public MaterialDimensionalCatalogView {
-            Objects.requireNonNull(accountingMethod, "accountingMethod");
-            standardBarLengthsMm =
-                    standardBarLengthsMm == null
-                            ? List.of()
-                            : List.copyOf(standardBarLengthsMm);
-        }
-    }
+    /**
+     * Lists positive stock positions with dimensional data for one material. Optional {@code
+     * warehouseId} / {@code storageCellId} narrow the scope. Does not mutate stock. No RBAC check.
+     */
+    List<StockPositionDimensionalView> listStockPositionDimensionalViews(
+            UUID materialReferenceId, UUID warehouseId, UUID storageCellId);
 
     /** Minimal warehouse identity snapshot for destination validation. */
     record WarehouseReferenceView(UUID warehouseId, String code, String name, boolean active) {

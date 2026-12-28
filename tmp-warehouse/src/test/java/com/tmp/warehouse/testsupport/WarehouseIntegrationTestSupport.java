@@ -36,10 +36,15 @@ import com.tmp.warehouse.application.WarehouseTransferReceiveService;
 import com.tmp.warehouse.application.WarehouseTransferRejectService;
 import com.tmp.warehouse.application.WarehouseTransferReturnService;
 import com.tmp.warehouse.application.WarehouseTransferSendService;
+import com.tmp.warehouse.application.WarehouseDimensionalRelocationService;
+import com.tmp.warehouse.application.WarehouseDimensionalStockMutationService;
+import com.tmp.warehouse.application.WarehouseDimensionalStockQueryService;
 import com.tmp.warehouse.application.WarehouseTransferService;
 import com.tmp.warehouse.application.document.WarehouseTransferDocumentProcessor;
 import com.tmp.warehouse.domain.WarehouseTransferDocument;
+import com.tmp.warehouse.domain.repository.MaterialReferenceDimensionalSettingsRepository;
 import com.tmp.warehouse.domain.repository.MaterialReferenceRepository;
+import com.tmp.warehouse.domain.repository.StockPositionDimensionalCompositionRepository;
 import com.tmp.warehouse.domain.repository.StockPositionRepository;
 import com.tmp.warehouse.domain.repository.TransferDocumentSendAllocationRepository;
 import com.tmp.warehouse.domain.repository.TransferDocumentSettlementRepository;
@@ -55,7 +60,11 @@ import com.tmp.warehouse.domain.repository.WarehouseTransferDocumentRepository;
 import com.tmp.warehouse.domain.repository.WarehouseUserResponsibilityRepository;
 import com.tmp.warehouse.persistence.JdbcAvailableStockAggregationQuery;
 import com.tmp.warehouse.persistence.JdbcDemandTaskStateRepository;
+import com.tmp.warehouse.persistence.JdbcMaterialReferenceDimensionalSettingsRepository;
 import com.tmp.warehouse.persistence.JdbcMaterialReservationLinkRepository;
+import com.tmp.warehouse.persistence.JdbcStockPositionDimensionalCompositionRepository;
+import com.tmp.warehouse.persistence.JdbcWarehouseOperationDimensionalFactRepository;
+import com.tmp.warehouse.persistence.JdbcTransferSendDimensionalCompositionRepository;
 import com.tmp.warehouse.persistence.JdbcTransferDocumentSendAllocationRepository;
 import com.tmp.warehouse.persistence.JdbcTransferDocumentSettlementRepository;
 import com.tmp.warehouse.persistence.JdbcTransferOperationContextRepository;
@@ -191,6 +200,16 @@ public final class WarehouseIntegrationTestSupport {
                         tx,
                         clock,
                         UnauthenticatedAuthenticationService.INSTANCE);
+        JdbcMaterialReferenceDimensionalSettingsRepository dimensionalSettings =
+                new JdbcMaterialReferenceDimensionalSettingsRepository(jdbc, clock);
+        JdbcStockPositionDimensionalCompositionRepository compositions =
+                new JdbcStockPositionDimensionalCompositionRepository(jdbc, clock);
+        WarehouseDimensionalRelocationService dimensionalRelocation =
+                new WarehouseDimensionalRelocationService(
+                        stockPositions,
+                        dimensionalSettings,
+                        compositions,
+                        new JdbcTransferSendDimensionalCompositionRepository(jdbc, clock));
 
         WarehouseTransferDocumentRepository transferDocumentRepository =
                 new JdbcWarehouseTransferDocumentRepository(jdbc, clock);
@@ -221,7 +240,8 @@ public final class WarehouseIntegrationTestSupport {
                         settlements,
                         receiptItems,
                         returnItems,
-                        clock));
+                        clock,
+                        dimensionalRelocation));
         WarehouseTransferDocumentService transferDocumentService =
                 new WarehouseTransferDocumentService(
                         documentEngine,
@@ -242,7 +262,9 @@ public final class WarehouseIntegrationTestSupport {
                         responsibilityGuard,
                         demandContinuationLinks,
                         tx,
-                        clock);
+                        clock,
+                        dimensionalRelocation,
+                        materials);
         WarehouseTransferReceiveService transferReceive =
                 new WarehouseTransferReceiveService(
                         documentEngine,
@@ -258,7 +280,8 @@ public final class WarehouseIntegrationTestSupport {
                         responsibilityGuard,
                         demandContinuationLinks,
                         tx,
-                        clock);
+                        clock,
+                        dimensionalRelocation);
         WarehouseDemandResupplyWaiverRepository demandWaivers =
                 new JdbcWarehouseDemandResupplyWaiverRepository(jdbc);
         WarehouseTransferRejectService transferReject =
@@ -291,7 +314,8 @@ public final class WarehouseIntegrationTestSupport {
                         catalog,
                         responsibilityGuard,
                         tx,
-                        clock);
+                        clock,
+                        dimensionalRelocation);
         WarehouseDemandCommandApi demandCommands =
                 new DefaultWarehouseDemandCommandApi(
                         new MaterialSourceRoutingService(
@@ -325,6 +349,10 @@ public final class WarehouseIntegrationTestSupport {
                         null,
                         demandCommands);
 
+        WarehouseDimensionalStockQueryService dimensionalStockQuery =
+                new WarehouseDimensionalStockQueryService(
+                        materials, dimensionalSettings, stockPositions, compositions);
+
         DefaultWarehouseApi api =
                 new DefaultWarehouseApi(
                         authorization,
@@ -337,13 +365,33 @@ public final class WarehouseIntegrationTestSupport {
                         new FixedMaterialReferenceDisplayPort(),
                         new WarehouseReservationLinkService(
                                 new JdbcMaterialReservationLinkRepository(jdbc), clock),
-                        new WarehouseReceiptService(engine, stockPositions, materials),
-                        new WarehouseMoveService(engine),
+                        new WarehouseReceiptService(
+                                engine,
+                                stockPositions,
+                                materials,
+                                new JdbcMaterialReferenceDimensionalSettingsRepository(jdbc, clock),
+                                compositions,
+                                tx),
+                        new WarehouseMoveService(engine, dimensionalRelocation, tx),
                         new WarehouseTransferService(
-                                engine, operations, transferContexts, catalog, tx),
+                                engine, operations, transferContexts, catalog, tx, dimensionalRelocation),
                         transferDocumentService,
-                        new WarehouseConsumptionService(engine, stockPositions),
-                        new WarehouseAdjustmentService(engine, stockPositions),
+                        consumptionService(
+                                engine,
+                                stockPositions,
+                                dimensionalSettings,
+                                compositions,
+                                jdbc,
+                                clock,
+                                tx),
+                        adjustmentService(
+                                engine,
+                                stockPositions,
+                                dimensionalSettings,
+                                compositions,
+                                jdbc,
+                                clock,
+                                tx),
                         operations,
                         transferContexts,
                         new MaterialSourceRoutingService(
@@ -360,7 +408,8 @@ public final class WarehouseIntegrationTestSupport {
                         new com.tmp.warehouse.persistence.JdbcWarehouseStockReadQuery(jdbc),
                         new com.tmp.warehouse.persistence.JdbcWarehouseHistoryReadQuery(jdbc),
                         documentEngine,
-                        orderReferences);
+                        orderReferences,
+                        dimensionalStockQuery);
         return new ApiBundle(
                 api,
                 jdbc,
@@ -384,6 +433,47 @@ public final class WarehouseIntegrationTestSupport {
                 transferReceive,
                 transferReject,
                 transferReturn);
+    }
+
+    private static WarehouseConsumptionService consumptionService(
+            WarehouseOperationEngine engine,
+            StockPositionRepository stockPositions,
+            MaterialReferenceDimensionalSettingsRepository dimensionalSettings,
+            StockPositionDimensionalCompositionRepository compositions,
+            JdbcTemplate jdbc,
+            Clock clock,
+            TransactionTemplate tx) {
+        return new WarehouseConsumptionService(
+                engine,
+                stockPositions,
+                dimensionalMutation(dimensionalSettings, compositions, jdbc, clock),
+                tx);
+    }
+
+    private static WarehouseAdjustmentService adjustmentService(
+            WarehouseOperationEngine engine,
+            StockPositionRepository stockPositions,
+            MaterialReferenceDimensionalSettingsRepository dimensionalSettings,
+            StockPositionDimensionalCompositionRepository compositions,
+            JdbcTemplate jdbc,
+            Clock clock,
+            TransactionTemplate tx) {
+        return new WarehouseAdjustmentService(
+                engine,
+                stockPositions,
+                dimensionalMutation(dimensionalSettings, compositions, jdbc, clock),
+                tx);
+    }
+
+    private static WarehouseDimensionalStockMutationService dimensionalMutation(
+            MaterialReferenceDimensionalSettingsRepository dimensionalSettings,
+            StockPositionDimensionalCompositionRepository compositions,
+            JdbcTemplate jdbc,
+            Clock clock) {
+        return new WarehouseDimensionalStockMutationService(
+                dimensionalSettings,
+                compositions,
+                new JdbcWarehouseOperationDimensionalFactRepository(jdbc, clock));
     }
 
     public static DocumentEngine createDocumentEngine(JdbcTemplate jdbc) {

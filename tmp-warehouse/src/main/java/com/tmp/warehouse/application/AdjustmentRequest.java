@@ -5,6 +5,7 @@ import com.tmp.warehouse.domain.StorageCellId;
 import com.tmp.warehouse.domain.WarehouseId;
 import com.tmp.warehouse.domain.WarehouseOperation;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -19,7 +20,17 @@ public record AdjustmentRequest(
         BigDecimal quantityDelta,
         WarehouseId warehouseId,
         StorageCellId storageCellId,
-        String comment) {
+        String comment,
+        List<ReceiptRequest.ConfirmedBarGroup> confirmedBarGroups) {
+
+    public AdjustmentRequest(
+            MaterialReference material,
+            BigDecimal quantityDelta,
+            WarehouseId warehouseId,
+            StorageCellId storageCellId,
+            String comment) {
+        this(material, quantityDelta, warehouseId, storageCellId, comment, List.of());
+    }
 
     public AdjustmentRequest {
         Objects.requireNonNull(material, "material");
@@ -41,5 +52,11 @@ public record AdjustmentRequest(
                             + " characters");
         }
         comment = trimmed;
+        confirmedBarGroups =
+                confirmedBarGroups == null ? List.of() : List.copyOf(confirmedBarGroups);
+    }
+
+    public boolean hasConfirmedBarGroups() {
+        return !confirmedBarGroups.isEmpty();
     }
 }

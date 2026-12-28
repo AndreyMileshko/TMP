@@ -6,6 +6,7 @@ import com.tmp.document.api.DocumentStatus;
 import com.tmp.warehouse.application.document.WarehouseTransferDocumentProcessor;
 import com.tmp.warehouse.domain.InvalidWarehouseStateException;
 import com.tmp.warehouse.domain.MaterialReference;
+import com.tmp.warehouse.domain.StockPositionDimensionalComposition.BarGroup;
 import com.tmp.warehouse.domain.StockQuantity;
 import com.tmp.warehouse.domain.StorageCell;
 import com.tmp.warehouse.domain.StorageCellId;
@@ -71,6 +72,7 @@ public final class WarehouseTransferReceiveService {
     private final WarehouseDemandContinuationLinkPropagator demandContinuationLinks;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
+    private final WarehouseDimensionalRelocationService dimensionalRelocation;
 
     public WarehouseTransferReceiveService(
             DocumentEngine documentEngine,
@@ -87,6 +89,40 @@ public final class WarehouseTransferReceiveService {
             WarehouseDemandContinuationLinkPropagator demandContinuationLinks,
             TransactionTemplate transactionTemplate,
             Clock clock) {
+        this(
+                documentEngine,
+                transferDocuments,
+                transferDocumentService,
+                settlements,
+                sendAllocations,
+                receiptItems,
+                taskStates,
+                operationEngine,
+                materials,
+                catalog,
+                responsibilityGuard,
+                demandContinuationLinks,
+                transactionTemplate,
+                clock,
+                null);
+    }
+
+    public WarehouseTransferReceiveService(
+            DocumentEngine documentEngine,
+            WarehouseTransferDocumentRepository transferDocuments,
+            WarehouseTransferDocumentService transferDocumentService,
+            TransferDocumentSettlementRepository settlements,
+            TransferDocumentSendAllocationRepository sendAllocations,
+            TransferReceiptSettlementItemRepository receiptItems,
+            TransferTaskStateRepository taskStates,
+            WarehouseOperationEngine operationEngine,
+            MaterialReferenceRepository materials,
+            WarehouseCatalogRepository catalog,
+            WarehouseResponsibilityGuard responsibilityGuard,
+            WarehouseDemandContinuationLinkPropagator demandContinuationLinks,
+            TransactionTemplate transactionTemplate,
+            Clock clock,
+            WarehouseDimensionalRelocationService dimensionalRelocation) {
         this.documentEngine = Objects.requireNonNull(documentEngine, "documentEngine");
         this.transferDocuments = Objects.requireNonNull(transferDocuments, "transferDocuments");
         this.transferDocumentService =
@@ -105,6 +141,7 @@ public final class WarehouseTransferReceiveService {
         this.transactionTemplate =
                 Objects.requireNonNull(transactionTemplate, "transactionTemplate");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.dimensionalRelocation = dimensionalRelocation;
     }
 
     public ReceiveResult receive(ReceiveCommand command) {
@@ -192,6 +229,7 @@ public final class WarehouseTransferReceiveService {
                                             allocations,
                                             normalized,
                                             coverage.partial());
+                            segments = attachDimensionalReceive(payload, allocations, normalized, segments);
 
                             Instant now = clock.instant();
                             List<TransferReceiptSettlementItem> items =
@@ -216,6 +254,21 @@ public final class WarehouseTransferReceiveService {
                                                 payload.destinationWarehouseId(),
                                                 segment.destinationStorageCellId(),
                                                 StockQuantity.of(segment.quantity()));
+                                if (dimensionalRelocation != null) {
+                                    TransferDocumentSendAllocation allocation =
+                                            allocations.stream()
+                                                    .filter(row -> row.id().equals(segment.sendAllocationId()))
+                                                    .findFirst()
+                                                    .orElseThrow();
+                                    dimensionalRelocation.applyTransferReceive(
+                                            material,
+                                            payload.sourceWarehouseId(),
+                                            segment.sourceStorageCellId(),
+                                            payload.destinationWarehouseId(),
+                                            segment.destinationStorageCellId(),
+                                            allocation.sendOperationId(),
+                                            segment.confirmedGroups());
+                                }
                                 receiveOperationIds.add(receiveOp.id().value());
                                 items.add(
                                         TransferReceiptSettlementItem.of(
@@ -536,12 +589,191 @@ public final class WarehouseTransferReceiveService {
         return List.copyOf(remainder);
     }
 
+    private List<ReceiveSegment> attachDimensionalReceive(
+            WarehouseTransferDocument payload,
+            List<TransferDocumentSendAllocation> allocations,
+            List<DestinationAllocationInput> destinations,
+            List<ReceiveSegment> segments) {
+        if (dimensionalRelocation == null) {
+            return segments;
+        }
+        Map<UUID, WarehouseTransferLine> lines = new HashMap<>();
+        for (WarehouseTransferLine line : payload.orderedLines()) {
+            lines.put(line.id().value(), line);
+        }
+        boolean anyBarLength = false;
+        for (WarehouseTransferLine line : payload.orderedLines()) {
+            MaterialReference material =
+                    materials
+                            .findById(line.materialReferenceId())
+                            .orElseThrow(
+                                    () ->
+                                            new InvalidWarehouseStateException(
+                                                    "Material reference not found: "
+                                                            + line.materialReferenceId().value()));
+            if (dimensionalRelocation.isBarLength(material)) {
+                anyBarLength = true;
+                break;
+            }
+        }
+        if (!anyBarLength) {
+            for (DestinationAllocationInput destination : destinations) {
+                if (!destination.confirmedBarGroups().isEmpty()) {
+                    throw new InvalidWarehouseStateException(
+                            "Confirmed bar composition is accepted only for materials with assigned BAR_LENGTH");
+                }
+            }
+            return segments;
+        }
+        List<ReceiveSegment> dimensional = new ArrayList<>();
+        Map<UUID, List<BarGroup>> remainingBySend = new HashMap<>();
+        for (TransferDocumentSendAllocation allocation : allocations) {
+            remainingBySend.put(
+                    allocation.id(),
+                    new ArrayList<>(
+                            dimensionalRelocation.remainingConfirmedGroups(
+                                    allocation.sendOperationId())));
+        }
+        for (DestinationAllocationInput destination : destinations) {
+            WarehouseTransferLine line = lines.get(destination.lineId());
+            MaterialReference material =
+                    materials.findById(line.materialReferenceId()).orElseThrow();
+            if (!dimensionalRelocation.isBarLength(material)) {
+                if (!destination.confirmedBarGroups().isEmpty()) {
+                    throw new InvalidWarehouseStateException(
+                            "Confirmed bar composition is accepted only for materials with assigned BAR_LENGTH");
+                }
+                continue;
+            }
+            boolean confirmedOutstanding =
+                    allocations.stream()
+                            .filter(allocation -> allocation.lineId().value().equals(destination.lineId()))
+                            .anyMatch(
+                                    allocation ->
+                                            !dimensionalRelocation
+                                                    .remainingConfirmedGroups(
+                                                            allocation.sendOperationId())
+                                                    .isEmpty());
+            if (!confirmedOutstanding) {
+                if (!destination.confirmedBarGroups().isEmpty()) {
+                    throw new InvalidWarehouseStateException(
+                            "Confirmed bar composition cannot be applied to unconfirmed BAR_LENGTH stock");
+                }
+                continue;
+            }
+            List<BarGroup> requested =
+                    destination.confirmedBarGroups().isEmpty()
+                            ? List.of()
+                            : WarehouseDimensionalRelocationService.toBarGroups(
+                                    destination.confirmedBarGroups());
+            if (requested.isEmpty()) {
+                throw new InvalidWarehouseStateException(
+                        "BAR_LENGTH transfer receive requires confirmed physical bar composition");
+            }
+            StockQuantity derived = WarehouseDimensionalRelocationService.derivedMeterage(requested);
+            if (destination.quantity().compareTo(derived.value()) != 0) {
+                throw new InvalidWarehouseStateException(
+                        "Transfer receive quantity "
+                                + destination.quantity()
+                                + " does not match confirmed composition meterage "
+                                + derived);
+            }
+            List<BarGroup> leftover = new ArrayList<>(requested);
+            for (TransferDocumentSendAllocation allocation : allocations) {
+                if (!allocation.lineId().value().equals(destination.lineId()) || leftover.isEmpty()) {
+                    continue;
+                }
+                List<BarGroup> available = remainingBySend.get(allocation.id());
+                List<BarGroup> taken = takeAvailable(available, leftover);
+                if (!taken.isEmpty()) {
+                    dimensional.add(
+                            new ReceiveSegment(
+                                    allocation.id(),
+                                    line.materialReferenceId(),
+                                    allocation.sourceStorageCellId(),
+                                    StorageCellId.of(destination.destinationStorageCellId()),
+                                    WarehouseDimensionalRelocationService.derivedMeterage(taken)
+                                            .value(),
+                                    taken));
+                }
+            }
+            if (!leftover.isEmpty()) {
+                throw new InvalidWarehouseStateException(
+                        "Cannot receive bars that do not belong to this transfer");
+            }
+        }
+        List<ReceiveSegment> quantitative = new ArrayList<>();
+        for (ReceiveSegment segment : segments) {
+            WarehouseTransferLine line =
+                    payload.orderedLines().stream()
+                            .filter(item -> item.materialReferenceId().equals(segment.materialReferenceId()))
+                            .findFirst()
+                            .orElse(null);
+            MaterialReference material =
+                    materials.findById(segment.materialReferenceId()).orElseThrow();
+            boolean confirmedOutstanding =
+                    allocations.stream()
+                            .filter(allocation -> allocation.id().equals(segment.sendAllocationId()))
+                            .anyMatch(
+                                    allocation ->
+                                            !dimensionalRelocation
+                                                    .remainingConfirmedGroups(
+                                                            allocation.sendOperationId())
+                                                    .isEmpty());
+            if (!dimensionalRelocation.isBarLength(material) || !confirmedOutstanding) {
+                quantitative.add(segment);
+            }
+        }
+        quantitative.addAll(dimensional);
+        return List.copyOf(quantitative);
+    }
+
+    private static List<BarGroup> takeAvailable(List<BarGroup> available, List<BarGroup> leftover) {
+        Map<com.tmp.warehouse.domain.BarLengthMm, Integer> availableCounts = new LinkedHashMap<>();
+        for (BarGroup group : available) {
+            availableCounts.put(group.lengthMm(), group.barCount());
+        }
+        List<BarGroup> taken = new ArrayList<>();
+        List<BarGroup> stillNeeded = new ArrayList<>();
+        for (BarGroup need : leftover) {
+            int have = availableCounts.getOrDefault(need.lengthMm(), 0);
+            int take = Math.min(have, need.barCount());
+            if (take > 0) {
+                taken.add(BarGroup.of(need.lengthMm(), take));
+                availableCounts.put(need.lengthMm(), have - take);
+            }
+            if (need.barCount() > take) {
+                stillNeeded.add(BarGroup.of(need.lengthMm(), need.barCount() - take));
+            }
+        }
+        available.clear();
+        availableCounts.forEach(
+                (length, count) -> {
+                    if (count > 0) {
+                        available.add(BarGroup.of(length, count));
+                    }
+                });
+        leftover.clear();
+        leftover.addAll(stillNeeded);
+        return taken;
+    }
+
     public record DestinationAllocationInput(
-            UUID lineId, UUID destinationStorageCellId, BigDecimal quantity) {
+            UUID lineId,
+            UUID destinationStorageCellId,
+            BigDecimal quantity,
+            List<ReceiptRequest.ConfirmedBarGroup> confirmedBarGroups) {
         public DestinationAllocationInput {
             Objects.requireNonNull(lineId, "lineId");
             Objects.requireNonNull(destinationStorageCellId, "destinationStorageCellId");
             Objects.requireNonNull(quantity, "quantity");
+            confirmedBarGroups =
+                    confirmedBarGroups == null ? List.of() : List.copyOf(confirmedBarGroups);
+        }
+
+        public DestinationAllocationInput(
+                UUID lineId, UUID destinationStorageCellId, BigDecimal quantity) {
+            this(lineId, destinationStorageCellId, quantity, List.of());
         }
     }
 
@@ -587,5 +819,21 @@ public final class WarehouseTransferReceiveService {
             com.tmp.warehouse.domain.MaterialReferenceId materialReferenceId,
             StorageCellId sourceStorageCellId,
             StorageCellId destinationStorageCellId,
-            BigDecimal quantity) {}
+            BigDecimal quantity,
+            List<BarGroup> confirmedGroups) {
+        ReceiveSegment(
+                UUID sendAllocationId,
+                com.tmp.warehouse.domain.MaterialReferenceId materialReferenceId,
+                StorageCellId sourceStorageCellId,
+                StorageCellId destinationStorageCellId,
+                BigDecimal quantity) {
+            this(
+                    sendAllocationId,
+                    materialReferenceId,
+                    sourceStorageCellId,
+                    destinationStorageCellId,
+                    quantity,
+                    List.of());
+        }
+    }
 }

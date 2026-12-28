@@ -15,6 +15,11 @@ import com.tmp.security.api.AuthorizationService;
 import com.tmp.security.api.PermissionId;
 import com.tmp.warehouse.api.WarehouseReferenceQueryApi;
 import com.tmp.warehouse.application.DefaultWarehouseReferenceQueryApi;
+import com.tmp.warehouse.application.WarehouseDimensionalStockQueryService;
+import com.tmp.warehouse.persistence.JdbcMaterialReferenceDimensionalSettingsRepository;
+import com.tmp.warehouse.persistence.JdbcStockPositionDimensionalCompositionRepository;
+import com.tmp.warehouse.persistence.JdbcStockPositionRepository;
+import com.tmp.warehouse.persistence.JdbcWarehouseStockRepository;
 import com.tmp.warehouse.domain.MaterialReference;
 import com.tmp.warehouse.domain.Warehouse;
 import com.tmp.warehouse.domain.WarehouseId;
@@ -85,8 +90,12 @@ class ListConsumedMaterialsPostgresIT {
                 new DefaultWarehouseReferenceQueryApi(
                         catalogs,
                         materials,
-                        new com.tmp.warehouse.persistence
-                                .JdbcMaterialReferenceDimensionalSettingsRepository(jdbc, CLOCK));
+                        new WarehouseDimensionalStockQueryService(
+                                materials,
+                                new JdbcMaterialReferenceDimensionalSettingsRepository(jdbc, CLOCK),
+                                new JdbcStockPositionRepository(
+                                        new JdbcWarehouseStockRepository(jdbc, CLOCK)),
+                                new JdbcStockPositionDimensionalCompositionRepository(jdbc, CLOCK)));
         warehouseReferences = new DefaultWarehouseReferenceQueryAdapter(referenceApi);
         releaseRepository = new JdbcProductionReleaseRepository(jdbc, CLOCK);
         queryService = new ConsumedMaterialsQueryService(releaseRepository, warehouseReferences);

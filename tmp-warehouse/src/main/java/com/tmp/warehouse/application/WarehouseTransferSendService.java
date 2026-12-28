@@ -4,6 +4,8 @@ import com.tmp.document.api.DocumentEngine;
 import com.tmp.document.api.DocumentMetadata;
 import com.tmp.document.api.DocumentStatus;
 import com.tmp.warehouse.application.document.WarehouseTransferDocumentProcessor;
+import com.tmp.warehouse.domain.InvalidWarehouseStateException;
+import com.tmp.warehouse.domain.MaterialReference;
 import com.tmp.warehouse.domain.StockQuantity;
 import com.tmp.warehouse.domain.StorageCellId;
 import com.tmp.warehouse.domain.TransferDocumentOptimisticLockException;
@@ -11,6 +13,7 @@ import com.tmp.warehouse.domain.TransferDocumentSendAllocation;
 import com.tmp.warehouse.domain.WarehouseTransferDocument;
 import com.tmp.warehouse.domain.WarehouseTransferLine;
 import com.tmp.warehouse.domain.WarehouseTransferLineId;
+import com.tmp.warehouse.domain.repository.MaterialReferenceRepository;
 import com.tmp.warehouse.domain.repository.TransferDocumentSendAllocationRepository;
 import com.tmp.warehouse.domain.repository.TransferTaskStateRepository;
 import com.tmp.warehouse.domain.repository.WarehouseCatalogRepository;
@@ -20,8 +23,12 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -54,6 +61,8 @@ public final class WarehouseTransferSendService {
     private final WarehouseDemandContinuationLinkPropagator demandContinuationLinks;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
+    private final WarehouseDimensionalRelocationService dimensionalRelocation;
+    private final MaterialReferenceRepository materials;
 
     public WarehouseTransferSendService(
             DocumentEngine documentEngine,
@@ -66,6 +75,34 @@ public final class WarehouseTransferSendService {
             WarehouseDemandContinuationLinkPropagator demandContinuationLinks,
             TransactionTemplate transactionTemplate,
             Clock clock) {
+        this(
+                documentEngine,
+                transferDocuments,
+                transferDocumentService,
+                sendAllocations,
+                taskStates,
+                catalog,
+                responsibilityGuard,
+                demandContinuationLinks,
+                transactionTemplate,
+                clock,
+                null,
+                null);
+    }
+
+    public WarehouseTransferSendService(
+            DocumentEngine documentEngine,
+            WarehouseTransferDocumentRepository transferDocuments,
+            WarehouseTransferDocumentService transferDocumentService,
+            TransferDocumentSendAllocationRepository sendAllocations,
+            TransferTaskStateRepository taskStates,
+            WarehouseCatalogRepository catalog,
+            WarehouseResponsibilityGuard responsibilityGuard,
+            WarehouseDemandContinuationLinkPropagator demandContinuationLinks,
+            TransactionTemplate transactionTemplate,
+            Clock clock,
+            WarehouseDimensionalRelocationService dimensionalRelocation,
+            MaterialReferenceRepository materials) {
         this.documentEngine = Objects.requireNonNull(documentEngine, "documentEngine");
         this.transferDocuments = Objects.requireNonNull(transferDocuments, "transferDocuments");
         this.transferDocumentService =
@@ -80,6 +117,8 @@ public final class WarehouseTransferSendService {
         this.transactionTemplate =
                 Objects.requireNonNull(transactionTemplate, "transactionTemplate");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.dimensionalRelocation = dimensionalRelocation;
+        this.materials = materials;
     }
 
     public SendResult send(SendCommand command) {
@@ -168,6 +207,7 @@ public final class WarehouseTransferSendService {
                                                 now));
                             }
                             sendAllocations.insertAll(command.documentId(), rows);
+                            stageDimensionalSend(command, payloadForPost);
 
                             DocumentMetadata posted =
                                     documentEngine.postDocument(command.documentId());
@@ -283,12 +323,95 @@ public final class WarehouseTransferSendService {
     private record ShortfallPreparation(
             WarehouseTransferDocument adjustedPayload, UUID continuationDocumentId) {}
 
+    private void stageDimensionalSend(SendCommand command, WarehouseTransferDocument payload) {
+        if (dimensionalRelocation == null || materials == null) {
+            return;
+        }
+        List<TransferDocumentSendAllocation> persisted =
+                sendAllocations.findByDocumentId(command.documentId());
+        Map<UUID, WarehouseTransferLine> lines = new HashMap<>();
+        for (WarehouseTransferLine line : payload.orderedLines()) {
+            lines.put(line.id().value(), line);
+        }
+        Set<UUID> used = new HashSet<>();
+        Map<UUID, com.tmp.warehouse.domain.StockPositionDimensionalComposition> remainingByCell =
+                new HashMap<>();
+        for (SourceAllocationInput input : command.allocations()) {
+            TransferDocumentSendAllocation match =
+                    persisted.stream()
+                            .filter(
+                                    row ->
+                                            !used.contains(row.id())
+                                                    && row.lineId().value().equals(input.lineId())
+                                                    && row.sourceStorageCellId()
+                                                            .value()
+                                                            .equals(input.sourceStorageCellId())
+                                                    && row.quantity()
+                                                            .value()
+                                                            .compareTo(input.quantity())
+                                                            == 0
+                                                    && !row.hasSendOperation())
+                            .findFirst()
+                            .orElseThrow(
+                                    () ->
+                                            new IllegalStateException(
+                                                    "Staged send allocation missing for dimensional composition"));
+            used.add(match.id());
+            WarehouseTransferLine line = lines.get(input.lineId());
+            MaterialReference material =
+                    materials
+                            .findById(line.materialReferenceId())
+                            .orElseThrow(
+                                    () ->
+                                            new InvalidWarehouseStateException(
+                                                    "Material reference not found: "
+                                                            + line.materialReferenceId().value()));
+            com.tmp.warehouse.domain.StockPositionDimensionalComposition remaining =
+                    remainingByCell.computeIfAbsent(
+                            match.sourceStorageCellId().value(),
+                            ignored ->
+                                    dimensionalRelocation
+                                            .findAvailableComposition(
+                                                    material,
+                                                    payload.sourceWarehouseId(),
+                                                    match.sourceStorageCellId())
+                                            .orElse(null));
+            if (remaining != null && remaining.isConfirmed() && !input.confirmedBarGroups().isEmpty()) {
+                try {
+                    remaining =
+                            remaining.subtractConfirmed(
+                                    WarehouseDimensionalRelocationService.toBarGroups(
+                                            input.confirmedBarGroups()));
+                } catch (IllegalArgumentException ex) {
+                    throw new InvalidWarehouseStateException(ex.getMessage(), ex);
+                }
+                remainingByCell.put(match.sourceStorageCellId().value(), remaining);
+            }
+            dimensionalRelocation.stageSendAllocation(
+                    match.id(),
+                    material,
+                    payload.sourceWarehouseId(),
+                    match.sourceStorageCellId(),
+                    match.quantity(),
+                    input.confirmedBarGroups());
+        }
+    }
+
     public record SourceAllocationInput(
-            UUID lineId, UUID sourceStorageCellId, BigDecimal quantity) {
+            UUID lineId,
+            UUID sourceStorageCellId,
+            BigDecimal quantity,
+            List<ReceiptRequest.ConfirmedBarGroup> confirmedBarGroups) {
         public SourceAllocationInput {
             Objects.requireNonNull(lineId, "lineId");
             Objects.requireNonNull(sourceStorageCellId, "sourceStorageCellId");
             Objects.requireNonNull(quantity, "quantity");
+            confirmedBarGroups =
+                    confirmedBarGroups == null ? List.of() : List.copyOf(confirmedBarGroups);
+        }
+
+        public SourceAllocationInput(UUID lineId, UUID sourceStorageCellId, BigDecimal quantity) {
+            this(lineId, sourceStorageCellId, quantity, List.of());
         }
     }
 

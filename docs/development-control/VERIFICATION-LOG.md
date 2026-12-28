@@ -1,10 +1,322 @@
+## 2026-12-28 — STAGE8-001F — финальная верификация PO
+
+**Date:** 2026-12-28  
+**Scope:** History read-model уточнение; V63→V64 migration IT; Production regression; транзакционное покрытие  
+**Overall:** DONE — условная приёмка PO  
+**STAGE8-001F:** DONE  
+**STAGE8-001G:** READY  
+**tmp_pilot:** NOT TOUCHED  
+**Full reactor:** NOT RUN  
+
+| Step | Command | Result |
+|---|---|---|
+| V63→V64 nonempty | `OperationDimensionalCompositionV63ToV64MigrationIT` | **1** PASS |
+| Consumption IT suite | `WarehouseBarLengthConsumptionAdjustmentIntegrationTest` | **9** PASS (вкл. repeat execute, sequential recomposition) |
+| Production | `ReleaseProductsPostgresIT`, `ListConsumedMaterialsPostgresIT` @ Flyway v64 | **16** PASS |
+| `git diff --check` | | PASS |
+
+**History API:** `WarehouseHistoryEntryView` / `listHistory` — только количественная дельта; группы хлыстов операции не в Public History DTO (scope 001F).  
+**STAGE8-001G started:** no  
+
+---
+
+## 2026-12-28 — STAGE8-001F — Consumption, Adjustment, operation dimensional fact
+
+**Date:** 2026-12-28  
+**Scope:** `tmp-warehouse` Consumption/Adjustment BAR_LENGTH; V64 operation dimensional fact; History `operation_id` regression  
+**Overall:** DONE — см. финальная верификация PO выше  
+**HEAD:** `ac60ba010a7e657f68ae105b30861f754cd738fe` (начало; незакоммиченные изменения 001F в рабочем дереве)  
+**STAGE8-001F:** DONE  
+**STAGE8-001G:** READY — не начиналась  
+**tmp_pilot:** NOT TOUCHED  
+**Full reactor:** NOT RUN  
+
+### Commands and results
+
+| Step | Command | Result |
+|---|---|---|
+| 001F IT + model + unit | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=WarehouseBarLengthConsumptionAdjustmentIntegrationTest,StockPositionDimensionalCompositionTest,WarehouseConsumptionServiceTest,WarehouseAdjustmentServiceTest" test` | **34** tests — 0/0/0 |
+| Receipt / Move+Transfer / History regressions | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=WarehouseBarLengthReceiptIntegrationTest,WarehouseBarLengthMoveTransferIntegrationTest,WarehouseHistoryIntegrationTest,..." test` | **84** tests — 0/0/0 (см. полный список в логе команды) |
+| Consumption integration | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=WarehouseConsumptionServiceIntegrationTest" test` | **1** test — 0/0/0 |
+| Architecture Stage 6 | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-architecture-tests "-Dtest=Stage6WarehouseArchitectureTest" test` | **12** tests — 0/0/0 |
+| Architecture Stage 7 | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-architecture-tests "-Dtest=Stage7ProductionArchitectureTest" test` | **75** tests — 0/0/0 |
+| SNAPSHOT install (warehouse) | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse -am install -DskipTests` | BUILD SUCCESS |
+
+**Numeric control (PO):** 6000×5 + 6500×3 → consume 6000×2 → остаток 6000×3 + 6500×3 (37.5 м); movement `operation_id` delta −12 м; immutable fact операции сохраняет 6000×2 после последующей корректировки.  
+**PO уточнение Adjustment (2026-12-28):** отдельный механизм перекомпоновки не вводится; замена длин при том же метраже — двумя штатными ADJUSTMENT; IT `sameMeterageRecompositionViaSequentialStandardAdjustments` (6000×2 → −12 м / +4000×3) **PASS**.  
+**`git diff --check`:** PASS (exit 0; CRLF warnings only)  
+**Commit / push:** NOT EXECUTED  
+**STAGE8-001G started:** no  
+
+---
+
+## 2026-12-28 — STAGE8-001E — финальная верификация PO (частичная отправка, IN_TRANSIT, смешение состава)
+
+**Date:** 2026-12-28
+**Scope:** PO-сценарии 1–3; доп. IT в `WarehouseBarLengthMoveTransferIntegrationTest`
+**Overall:** DONE (условная приёмка PO)
+**HEAD:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
+**STAGE8-001E:** DONE
+**STAGE8-001F:** READY — не начиналась
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+
+### Commands and results
+
+| Step | Command | Result |
+|---|---|---|
+| PO targeted IT | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=WarehouseBarLengthMoveTransferIntegrationTest" test` | **22** tests — 0/0/0 |
+
+**PO mapping:** (1) `sequentialShortfallSendPreservesCompositionPerShipment` + `continuation` shortfall lineage; (2) `twoTransfersInSharedInTransitIsolateLengthsThroughPartialLifecycle` + `cannotReceiveCompositionOfAnotherTransfer`; (3) `confirmedSendIntoLengthUnknownInTransitOnSameCellIsRejected`, `quantitativeSendWithoutGroupsCannotBypassConfirmedCompositionOnSharedCell`, `unrecordedBarLengthSendDoesNotExposeConfirmedOutstandingForQuantitativeReceive`, `lengthUnknownTransferPreservesUnknownComposition`, `lengthUnknownAndUnrecordedBarLengthMoveWithoutInventingBars`.
+**Prior pass (реализация):** 36 + 170 + ArchUnit 87 + Production 34 — см. запись ниже.
+**`git diff --check`:** PASS (exit 0; CRLF warnings only)
+**Commit / push:** NOT EXECUTED
+**STAGE8-001F started:** no
+
+---
+
+## 2026-12-28 — STAGE8-001E — перемещение, передача и частичные операции BAR_LENGTH
+
+**Date:** 2026-12-28
+**Scope:** `tmp-warehouse` Move / Transfer send-receive-return; V63 transfer-scoped composition
+**Overall:** DONE (промежуточная верификация реализации; см. запись выше — финальная приёмка PO)
+**HEAD:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
+**STAGE8-001E:** DONE
+**STAGE8-001F:** READY — не начиналась
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+
+### Commands and results
+
+| Step | Command | Result |
+|---|---|---|
+| Model + Move/Transfer IT + V63 | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=WarehouseBarLengthMoveTransferIntegrationTest,TransferDimensionalCompositionV62ToV63MigrationIT,StockPositionDimensionalCompositionTest" test` | **36** tests — 0/0/0 (`WarehouseBarLengthMoveTransferIntegrationTest` **17**; V63 **2**; composition **17**) |
+| Receipt / Query / History / Transfer regressions | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=WarehouseBarLengthReceiptIntegrationTest,WarehouseDimensionalPublicQueryTest,WarehouseHistoryIntegrationTest,WarehouseMoveServiceTest,WarehouseMoveServiceIntegrationTest,WarehouseTransferDocumentPartialReceiveIntegrationTest,WarehouseTransferDocumentRejectReturnIntegrationTest,WarehouseTransferDocumentReceiveIntegrationTest,WarehouseTransferDocumentSendIntegrationTest,WarehouseTransferServiceIntegrationTest,WarehouseTransferServiceTest,WarehouseReceiptServiceIntegrationTest,WarehouseReceiptServiceTest,WarehouseSchemaFlywayTest,WarehouseApiContractTest,WarehouseTransferIntegrityIntegrationTest,DefaultWarehouseReferenceQueryApiTest" test` | **170** tests — 0/0/0 |
+| SNAPSHOT install | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse install -DskipTests` | BUILD SUCCESS |
+| Architecture | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-architecture-tests "-Dtest=Stage6WarehouseArchitectureTest,Stage7ProductionArchitectureTest" test` | **87** tests — 0/0/0 |
+| Production | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-production "-Dtest=DefaultWarehouseAvailabilityQueryAdapterTest,ReleaseProductsServiceTest,ListConsumedMaterialsPostgresIT,DefaultWarehouseReferenceQueryAdapterTest" test` | **34** tests — 0/0/0 (Flyway до **V63**) |
+
+**Numeric control:** source 55.5 м / IN_TRANSIT 12.5 м / dest 24.5 м; after return source 6000×7 + 6500×4; global 15 bars / 92.5 м.
+**`git diff --check`:** PASS (exit 0; CRLF warnings only)
+**Commit / push:** NOT EXECUTED
+**STAGE8-001F started:** no
+
+---
+
+## 2026-12-28 — STAGE8-001D — финальная верификация и приёмка
+
+**Date:** 2026-12-28
+**Scope:** все пути Receipt, повторное проведение, конкурентность, статус Excel
+**Overall:** DONE
+**HEAD:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
+**STAGE8-001D:** DONE
+**STAGE8-001E:** READY — не начиналась
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+
+### Paths
+
+Публичные `WarehouseCommandApi.receive(ReceiptCommand)` и `executeWarehouseOperation(RECEIPT)` сходятся в `WarehouseReceiptService.receive`. UI вызывает второй путь без состава. Отдельного публичного проведения ранее созданного DRAFT Receipt нет: операция создаётся и проводится в одном вызове. Повторный `WarehouseOperationEngine.execute` завершённой операции отклоняется `ensureDraft`. Состав не применяется к MOVE. Receipt не вызывает `saveAccountingMethod`.
+
+### Commands and results
+
+| Step | Command | Result |
+|---|---|---|
+| Receipt paths / repeat / concurrency | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=WarehouseBarLengthReceiptIntegrationTest,WarehouseOperationEngineTest" test` | **21** tests — 0/0/0 (`WarehouseBarLengthReceiptIntegrationTest` **16**; `WarehouseOperationEngineTest` **5**, including `completedOperationCannotBeExecutedAgain`) |
+
+**`git diff --check`:** PASS (exit 0; CRLF warnings only)
+**Commit / push:** NOT EXECUTED
+**STAGE8-001E started:** no
+
+---
+
+## 2026-12-28 — STAGE8-001D — поступление BAR_LENGTH
+
+**Date:** 2026-12-28
+**Scope:** `tmp-warehouse` Receipt write path; Public API Receipt composition
+**Overall:** DONE
+**HEAD:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
+**STAGE8-001D:** DONE
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+
+### Commands and results
+
+| Step | Command | Result |
+|---|---|---|
+| Targeted receipt | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=StockPositionDimensionalCompositionTest,WarehouseApiContractTest,WarehouseReceiptServiceTest,WarehouseReceiptServiceIntegrationTest,WarehouseBarLengthReceiptIntegrationTest,WarehouseMaterialReferenceReceiptIntegrationTest" test` | first run 53 tests, 1 failure (`BigDecimal` scale assertion); after fix BAR_LENGTH IT **12/12 PASS** |
+| History / API / Query | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=WarehouseBarLengthReceiptIntegrationTest,WarehouseHistoryIntegrationTest,DefaultWarehouseApiTest,WarehouseDimensionalPublicQueryTest" test` | **47** tests — 0/0/0 |
+| Isolated warehouse module | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse test` | **558** tests — 0/0/0 |
+| SNAPSHOT install | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse install -DskipTests` | BUILD SUCCESS |
+| Architecture | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-architecture-tests "-Dtest=Stage6WarehouseArchitectureTest,Stage7ProductionArchitectureTest" test` | **87** tests — 0/0/0 |
+| Excel / receipt dialog | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-ui-shell "-Dtest=WarehouseReceiptDialogSupportTest,OneCSupplierOrderXlsxParserTest" test` | **30** tests — 0/0/0 |
+| Production test compile | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-production -DskipTests test-compile` | BUILD SUCCESS |
+
+**`git diff --check`:** PASS (exit 0; CRLF warnings only)
+**Commit / push:** NOT EXECUTED
+**STAGE8-001E started:** no
+
+---
+
+## 2026-12-28 — STAGE8-001C — финальная верификация и приёмка PO
+
+**Date:** 2026-12-28
+**Scope:** межмодульная совместимость Production, default-методы, Security
+**Overall:** DONE
+**STAGE8-001C:** DONE
+**STAGE8-001D:** READY (не начиналась)
+
+### Проверки PO
+
+| Area | Result |
+|---|---|
+| tmp-production test delta | 3 файла — только wiring `DefaultWarehouseReferenceQueryApi` → `WarehouseDimensionalStockQueryService`; production `src/main` не менялся |
+| `MaterialDimensionalCatalogView` | единственное определение: `WarehouseApi.MaterialDimensionalCatalogView`; устаревших `WarehouseReferenceQueryApi.MaterialDimensional*` импортов нет |
+| Default-методы `WarehouseQueryApi` | бросают `UnsupportedOperationException`, не пустой остаток; `DefaultWarehouseApi` переопределяет все три метода |
+| Security | как `getStock*`: `warehouse.stock.view`; `getMaterialDimensionalCatalog` — `requireMaterialDisplayAccess()`; responsibility scope как у классических stock query (без расширения modern stocks) |
+| Production targeted tests | см. ниже |
+
+| Step | Command | Result |
+|---|---|---|
+| SNAPSHOT refresh | `mvn -pl :tmp-warehouse install -DskipTests` | BUILD SUCCESS |
+| Production | `mvn -pl :tmp-production -Dtest=DefaultWarehouseAvailabilityQueryAdapterTest,ReleaseProductsServiceTest,ListConsumedMaterialsPostgresIT test` | **32** tests — 0/0/0 (`ListConsumedMaterialsPostgresIT` — Flyway `classpath:db/migration` incl. **V62**) |
+
+**Итого ранее + дополнительно (acceptance):** **632** automated tests cited by PO cycle (543 warehouse + 87 arch + 2 availability); доп. Production **32** — PASS.
+**`git diff --check`:** PASS
+**tmp_pilot / full reactor:** NOT RUN
+**Commit / push:** NOT EXECUTED
+
+---
+
+## 2026-12-28 — STAGE8-001C — Warehouse Public Query размерных данных
+
+**Date:** 2026-12-28
+**Scope:** `tmp-warehouse` Public Query / Reference Query read-only DTOs
+**Overall:** DONE
+**HEAD:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
+**STAGE8-001C:** VERIFYING
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+
+### Commands and results
+
+| Step | Command | Result |
+|---|---|---|
+| Dimensional public query | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=WarehouseDimensionalPublicQueryTest,WarehouseSecurityAuthorizationTest#dimensionalStockQueryRequiresWarehouseViewPermission,DefaultWarehouseReferenceQueryApiTest" test` | **31** tests — 0/0/0 |
+| Warehouse module | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse test` | **543** tests — 0/0/0 |
+| Production availability regression | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-production "-Dtest=DefaultWarehouseAvailabilityQueryAdapterTest" test` | **2** tests — 0/0/0 |
+| Architecture | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-architecture-tests "-Dtest=Stage6WarehouseArchitectureTest,Stage7ProductionArchitectureTest" test` | **87** tests — 0/0/0 |
+
+**`git diff --check`:** PASS (exit 0; CRLF warnings only)
+**Commit / push:** NOT EXECUTED
+**STAGE8-001D started:** no
+
+---
+
+## 2026-12-28 — STAGE8-001B — финальная проверка точности отдельного хлыста и приёмка
+
+**Date:** 2026-12-28
+**Scope:** проверка представимости метража одного физического хлыста; закрытие STAGE8-001B
+**Overall:** DONE
+**HEAD:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
+**STAGE8-001B:** DONE
+**STAGE8-001C:** READY — не начата
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+
+### Finding
+
+Исходная проверка смотрела только суммарный метраж группы. Для `6000,0005 мм × 2` сумма `12,000001 м` представима в `NUMERIC(19,6)`, но один хлыст `6,0000005 м` — нет. Выполнено минимальное исправление: при создании подтверждённого состава проверяется метраж каждого отдельного хлыста. Точность колонок V61/V62 и стандартные длины STAGE8-001A не менялись.
+
+### Commands and results
+
+| Step | Command | Result |
+|---|---|---|
+| Composition unit | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=StockPositionDimensionalCompositionTest" test` | **14** tests — 0/0/0; including `unrepresentableSingleBarMeterageIsRejectedEvenWhenGroupTotalFits` |
+
+**`git diff --check`:** PASS (exit 0; CRLF warning only)
+**Commit / push:** NOT EXECUTED
+**STAGE8-001C started:** no
+
+---
+
+## 2026-12-28 — STAGE8-001B — размерный состав и LENGTH_UNKNOWN
+
+**Date:** 2026-12-28
+**Scope:** `tmp-warehouse` domain + persistence + Flyway V62
+**Overall:** VERIFYING — superseded by PO acceptance after single-bar precision check
+**HEAD начала:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
+**STAGE8-001A:** DONE
+**STAGE8-001B:** VERIFYING
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+
+### Commands and results
+
+| Step | Command | Result |
+|---|---|---|
+| Model + Warehouse unit | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=StockPositionDimensionalCompositionTest,WarehouseDimensionalCatalogModelTest,StockPositionTest,MaterialReferenceTest" test` | **29** tests — 0/0/0 |
+| Persistence + Flyway | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=JdbcStockPositionDimensionalCompositionRepositoryIT,DimensionalCompositionV61ToV62MigrationIT,MaterialAccountingV60ToV61MigrationIT,JdbcMaterialReferenceDimensionalSettingsRepositoryIT,WarehouseSchemaFlywayTest" test` | **26** tests — 0/0/0; clean V62 + V61→V62 nonempty |
+| Warehouse regression | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=JdbcStockPositionRepositoryTest,WarehouseMaterialReferenceReceiptIntegrationTest,WarehouseReceiptServiceIntegrationTest,WarehouseMoveServiceIntegrationTest,WarehouseConsumptionServiceIntegrationTest" test` | **18** tests — 0/0/0 |
+| Artifact refresh | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse -am install -DskipTests` then `-pl :tmp-warehouse install -DskipTests` after SpotBugs getter fix | BUILD SUCCESS; Checkstyle 0; SpotBugs 0 |
+| Architecture | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-architecture-tests "-Dtest=Stage6WarehouseArchitectureTest" test` | **12** tests — 0/0/0 |
+| Composition re-run | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=StockPositionDimensionalCompositionTest" test` | **13** tests — 0/0/0 |
+
+**Total automated (STAGE8-001B target set):** **85** tests; failures **0**; errors **0**; skipped **0**.
+**Flyway nonempty V61→V62:** PASS — materials/ids/`size`/quantity/standard lengths/operations/movements/`operation_id` preserved; composition tables empty; `BAR_LENGTH` not auto-assigned.
+**`git diff --check`:** PASS (exit 0; CRLF warning only)
+**Commit / push:** NOT EXECUTED
+**STAGE8-001C:** NOT STARTED
+
+---
+
+## 2026-12-28 — STAGE8-001A — дополнительная верификация (Production IT)
+
+**Date:** 2026-12-28
+**Scope:** подтверждение compile-only адаптации `tmp-production` tests; без изменения production main
+**Overall:** DONE (доп. верификация PO)
+**HEAD / control commit:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
+**STAGE8-001A:** DONE
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+
+### Production test files (только тесты)
+
+| File | Change |
+|---|---|
+| `CancelOrderProductionPostgresIT.java` | 3-й аргумент `DefaultWarehouseReferenceQueryApi` — `JdbcMaterialReferenceDimensionalSettingsRepository` |
+| `ListConsumedMaterialsPostgresIT.java` | то же (путь `ConsumedMaterialsQueryService` → `WarehouseReferenceQueryApi`) |
+| `ReleaseProductsPostgresIT.java` | то же в `productionQueryApiForConsumedMaterials()` |
+
+`tmp-production/src/main/**` — **без изменений** в коммите `ac60ba01`.
+
+### Commands and results
+
+| Step | Command | Result |
+|---|---|---|
+| Artifact refresh | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-production -am install -DskipTests` | BUILD SUCCESS (~116 s) |
+| ListConsumedMaterials | `mvn -pl :tmp-production -Dtest=ListConsumedMaterialsPostgresIT test` | **4** — 0/0/0 (~18 s); Flyway **v61** on Testcontainers |
+| CancelOrderProduction | `mvn -pl :tmp-production -Dtest=CancelOrderProductionPostgresIT test` | **6** — 0/0/0 (~25 s) |
+| ReleaseProducts | `mvn -pl :tmp-production -Dtest=ReleaseProductsPostgresIT test` | **12** — 0/0/0 (~31 s) |
+| Stage 7 ArchUnit | `mvn -pl :tmp-architecture-tests -Dtest=Stage7ProductionArchitectureTest test` | **75** — 0/0/0 (~9 s) |
+
+**Warehouse artifact:** `tmp-warehouse-0.1.0-SNAPSHOT.jar` содержит `WarehouseReferenceQueryApi` (+ `MaterialDimensionalCatalogView`), JDBC dimensional repo, `V61__…sql`.
+
+**Precision note (PO):** `length_mm` и метраж остатка — NUMERIC(19,6); согласованность при 001B+ — см. IMPLEMENTATION-LOG STAGE8-001A.
+
+**`git diff --check`:** PASS
+**Commit / push (этот шаг):** NOT EXECUTED
+
+---
+
 ## 2026-12-28 — STAGE8-001A — способы учёта и стандартные длины
 
 **Date:** 2026-12-28
 **Scope:** `tmp-warehouse` (+ compile-only test wiring в `tmp-production`)
-**Overall:** VERIFYING — ожидает приёмки PO
+**Overall:** DONE
 **HEAD начала:** `e893586f823f7c7109fe21b80889a946454fdce0`
-**STAGE8-001A:** VERIFYING
+**Control commit:** `ac60ba010a7e657f68ae105b30861f754cd738fe`
+**STAGE8-001A:** DONE
 **tmp_pilot:** NOT TOUCHED
 **Full reactor:** NOT RUN
 

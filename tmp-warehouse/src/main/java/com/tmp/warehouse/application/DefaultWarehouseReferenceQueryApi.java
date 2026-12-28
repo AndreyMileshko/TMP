@@ -1,18 +1,17 @@
 package com.tmp.warehouse.application;
 
+import com.tmp.warehouse.api.WarehouseApi.MaterialDimensionalCatalogView;
 import com.tmp.warehouse.api.WarehouseApi.MaterialReferenceView;
+import com.tmp.warehouse.api.WarehouseApi.StockPositionDimensionalView;
 import com.tmp.warehouse.api.WarehouseReferenceQueryApi;
 import com.tmp.warehouse.domain.MaterialReference;
 import com.tmp.warehouse.domain.MaterialReferenceId;
 import com.tmp.warehouse.domain.UnitOfMeasure;
 import com.tmp.warehouse.domain.Warehouse;
 import com.tmp.warehouse.domain.WarehouseId;
-import com.tmp.warehouse.domain.BarLengthMm;
-import com.tmp.warehouse.domain.repository.MaterialReferenceDimensionalSettingsRepository;
 import com.tmp.warehouse.domain.repository.MaterialReferenceRepository;
 import com.tmp.warehouse.domain.repository.WarehouseCatalogRepository;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,16 +32,16 @@ public final class DefaultWarehouseReferenceQueryApi implements WarehouseReferen
 
     private final WarehouseCatalogRepository warehouses;
     private final MaterialReferenceRepository materials;
-    private final MaterialReferenceDimensionalSettingsRepository dimensionalSettings;
+    private final WarehouseDimensionalStockQueryService dimensionalStockQuery;
 
     public DefaultWarehouseReferenceQueryApi(
             WarehouseCatalogRepository warehouses,
             MaterialReferenceRepository materials,
-            MaterialReferenceDimensionalSettingsRepository dimensionalSettings) {
+            WarehouseDimensionalStockQueryService dimensionalStockQuery) {
         this.warehouses = Objects.requireNonNull(warehouses, "warehouses");
         this.materials = Objects.requireNonNull(materials, "materials");
-        this.dimensionalSettings =
-                Objects.requireNonNull(dimensionalSettings, "dimensionalSettings");
+        this.dimensionalStockQuery =
+                Objects.requireNonNull(dimensionalStockQuery, "dimensionalStockQuery");
     }
 
     @Override
@@ -101,15 +100,20 @@ public final class DefaultWarehouseReferenceQueryApi implements WarehouseReferen
 
     @Override
     public MaterialDimensionalCatalogView getMaterialDimensionalCatalog(UUID materialReferenceId) {
-        Objects.requireNonNull(materialReferenceId, "materialReferenceId");
-        MaterialReferenceId id = MaterialReferenceId.of(materialReferenceId);
-        Optional<String> method =
-                dimensionalSettings.findAccountingMethod(id).map(methodValue -> methodValue.code());
-        List<BigDecimal> lengths =
-                dimensionalSettings.listStandardBarLengths(id).stream()
-                        .map(BarLengthMm::value)
-                        .toList();
-        return new MaterialDimensionalCatalogView(method, lengths);
+        return dimensionalStockQuery.getMaterialDimensionalCatalog(materialReferenceId);
+    }
+
+    @Override
+    public Optional<StockPositionDimensionalView> getStockPositionDimensionalView(
+            UUID stockPositionId) {
+        return dimensionalStockQuery.findStockPositionDimensionalView(stockPositionId);
+    }
+
+    @Override
+    public List<StockPositionDimensionalView> listStockPositionDimensionalViews(
+            UUID materialReferenceId, UUID warehouseId, UUID storageCellId) {
+        return dimensionalStockQuery.listStockPositionDimensionalViews(
+                materialReferenceId, warehouseId, storageCellId);
     }
 
     private WarehouseReferenceView toView(Warehouse warehouse) {

@@ -363,6 +363,28 @@ class WarehouseSecurityAuthorizationTest {
     }
 
     @Test
+    void dimensionalStockQueryRequiresWarehouseViewPermission() {
+        MaterialReference material =
+                materials.create(
+                        MaterialReference.create("DIM-AUTH", "Dim", "WHITE", "70", "м."));
+        DefaultWarehouseApi denied = api(Set.of());
+        DefaultWarehouseApi allowed = api(Set.of(WarehousePermissions.WAREHOUSE_VIEW));
+
+        assertThrows(
+                AccessDeniedException.class,
+                () ->
+                        denied.listStockPositionDimensionalViews(
+                                material.id().value(), null, null));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> allowed.listStockPositionDimensionalViews(UUID.randomUUID(), null, null));
+        assertDoesNotThrow(
+                () ->
+                        allowed.listStockPositionDimensionalViews(
+                                material.id().value(), null, null));
+    }
+
+    @Test
     void receiveTransferRequiresWarehouseTransferPermission() {
         UUID sendOperationId = UUID.randomUUID();
         DefaultWarehouseApi denied = api(Set.of(WarehousePermissions.WAREHOUSE_VIEW));
@@ -400,7 +422,30 @@ class WarehouseSecurityAuthorizationTest {
                 consumptions,
                 adjustments,
                 operations,
-                transferContexts);
+                transferContexts,
+                new MaterialSourceRoutingService(
+                        new CatalogAvailableStockAggregationQuery(
+                                stockPositions, new EmptyWarehouseCatalog(), materials)),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                new WarehouseDimensionalStockQueryService(
+                        materials,
+                        new com.tmp.warehouse.testsupport
+                                .InMemoryMaterialReferenceDimensionalSettingsRepository(),
+                        stockPositions,
+                        new com.tmp.warehouse.testsupport
+                                .InMemoryStockPositionDimensionalCompositionRepository()));
     }
 
     private static final class EmptyWarehouseCatalog

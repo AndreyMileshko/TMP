@@ -9,6 +9,7 @@ import com.tmp.security.api.PermissionId;
 import com.tmp.warehouse.api.TransferDocumentOrderReferenceQuery;
 import com.tmp.warehouse.api.WarehouseApi;
 import com.tmp.warehouse.api.WarehouseApi.ConsumptionOrigin;
+import com.tmp.warehouse.api.WarehouseApi.ReceiptBarGroup;
 import com.tmp.warehouse.api.WarehouseApi.CreateStorageCellCommand;
 import com.tmp.warehouse.api.WarehouseApi.CreateWarehouseCommand;
 import com.tmp.warehouse.api.WarehouseApi.StorageCellView;
@@ -141,6 +142,7 @@ public final class DefaultWarehouseApi implements WarehouseApi {
     private final WarehouseHistoryReadQuery historyRead;
     private final DocumentEngine documentEngine;
     private final TransferDocumentOrderReferenceQuery orderReferences;
+    private final WarehouseDimensionalStockQueryService dimensionalStockQuery;
 
     public DefaultWarehouseApi(
             AuthorizationService authorization,
@@ -608,6 +610,74 @@ public final class DefaultWarehouseApi implements WarehouseApi {
             WarehouseHistoryReadQuery historyRead,
             DocumentEngine documentEngine,
             TransferDocumentOrderReferenceQuery orderReferences) {
+        this(
+                authorization,
+                authentication,
+                responsibilityGuard,
+                responsibilities,
+                warehouses,
+                stockPositions,
+                materials,
+                materialDisplay,
+                reservationLinks,
+                receipts,
+                moves,
+                transfers,
+                transferDocuments,
+                consumptions,
+                adjustments,
+                operations,
+                transferContexts,
+                sourceRouting,
+                operationalInbox,
+                transferSend,
+                transferReceive,
+                transferReject,
+                transferReturn,
+                sendAllocations,
+                settlements,
+                receiptItems,
+                returnItems,
+                stockRead,
+                historyRead,
+                documentEngine,
+                orderReferences,
+                null);
+    }
+
+    public DefaultWarehouseApi(
+            AuthorizationService authorization,
+            AuthenticationService authentication,
+            WarehouseResponsibilityGuard responsibilityGuard,
+            WarehouseUserResponsibilityRepository responsibilities,
+            WarehouseCatalogRepository warehouses,
+            StockPositionRepository stockPositions,
+            MaterialReferenceRepository materials,
+            MaterialReferenceDisplayPort materialDisplay,
+            WarehouseReservationLinkService reservationLinks,
+            WarehouseReceiptService receipts,
+            WarehouseMoveService moves,
+            WarehouseTransferService transfers,
+            WarehouseTransferDocumentService transferDocuments,
+            WarehouseConsumptionService consumptions,
+            WarehouseAdjustmentService adjustments,
+            WarehouseOperationRepository operations,
+            TransferOperationContextRepository transferContexts,
+            MaterialSourceRoutingService sourceRouting,
+            WarehouseOperationalInboxService operationalInbox,
+            WarehouseTransferSendService transferSend,
+            WarehouseTransferReceiveService transferReceive,
+            WarehouseTransferRejectService transferReject,
+            WarehouseTransferReturnService transferReturn,
+            TransferDocumentSendAllocationRepository sendAllocations,
+            TransferDocumentSettlementRepository settlements,
+            TransferReceiptSettlementItemRepository receiptItems,
+            TransferReturnSettlementItemRepository returnItems,
+            WarehouseStockReadQuery stockRead,
+            WarehouseHistoryReadQuery historyRead,
+            DocumentEngine documentEngine,
+            TransferDocumentOrderReferenceQuery orderReferences,
+            WarehouseDimensionalStockQueryService dimensionalStockQuery) {
         this.authorization = Objects.requireNonNull(authorization, "authorization");
         this.authentication = Objects.requireNonNull(authentication, "authentication");
         this.responsibilityGuard =
@@ -640,6 +710,7 @@ public final class DefaultWarehouseApi implements WarehouseApi {
         this.historyRead = historyRead;
         this.documentEngine = documentEngine;
         this.orderReferences = orderReferences;
+        this.dimensionalStockQuery = dimensionalStockQuery;
     }
 
     @Override
@@ -925,6 +996,35 @@ public final class DefaultWarehouseApi implements WarehouseApi {
     }
 
     @Override
+    public com.tmp.warehouse.api.WarehouseApi.MaterialDimensionalCatalogView
+            getMaterialDimensionalCatalog(UUID materialReferenceId) {
+        requireMaterialDisplayAccess();
+        MaterialReference material = requireMaterial(materialReferenceId);
+        return requireDimensionalStockQuery()
+                .getMaterialDimensionalCatalog(material.id().value());
+    }
+
+    @Override
+    public Optional<com.tmp.warehouse.api.WarehouseApi.StockPositionDimensionalView>
+            getStockPositionDimensionalView(UUID stockPositionId) {
+        Objects.requireNonNull(stockPositionId, "stockPositionId");
+        authorization.requirePermission(WarehousePermissions.WAREHOUSE_VIEW);
+        return requireDimensionalStockQuery().findStockPositionDimensionalView(stockPositionId);
+    }
+
+    @Override
+    public List<com.tmp.warehouse.api.WarehouseApi.StockPositionDimensionalView>
+            listStockPositionDimensionalViews(
+                    UUID materialReferenceId, UUID warehouseId, UUID storageCellId) {
+        Objects.requireNonNull(materialReferenceId, "materialReferenceId");
+        authorization.requirePermission(WarehousePermissions.WAREHOUSE_VIEW);
+        requireMaterial(materialReferenceId);
+        return requireDimensionalStockQuery()
+                .listStockPositionDimensionalViews(
+                        materialReferenceId, warehouseId, storageCellId);
+    }
+
+    @Override
     public AvailabilityResult checkAvailability(MaterialIdentityRequest identity, BigDecimal quantity) {
         Objects.requireNonNull(identity, "identity");
         MaterialReference material = requireMaterialByIdentity(identity);
@@ -1155,7 +1255,8 @@ public final class DefaultWarehouseApi implements WarehouseApi {
                                 normalize(command.unitOfMeasure()),
                                 StockQuantity.of(command.quantity()),
                                 WarehouseId.of(command.warehouseId()),
-                                StorageCellId.of(command.storageCellId())));
+                                StorageCellId.of(command.storageCellId()),
+                                toConfirmedBarGroups(command.confirmedBarGroups())));
         return toOperationResult(OperationKind.RECEIPT, completed);
     }
 
@@ -1171,7 +1272,8 @@ public final class DefaultWarehouseApi implements WarehouseApi {
                                 StockQuantity.of(command.quantity()),
                                 WarehouseId.of(command.warehouseId()),
                                 StorageCellId.of(command.storageCellId()),
-                                toOperationOrigin(command.origin())));
+                                toOperationOrigin(command.origin()),
+                                toConfirmedBarGroups(command.confirmedBarGroups())));
         return toOperationResult(OperationKind.CONSUMPTION, completed);
     }
 
@@ -1219,6 +1321,26 @@ public final class DefaultWarehouseApi implements WarehouseApi {
     }
 
     @Override
+    public OperationResult sendTransfer(
+            UUID transferDraftOperationId, List<ReceiptBarGroup> confirmedBarGroups) {
+        Objects.requireNonNull(transferDraftOperationId, "transferDraftOperationId");
+        authorization.requirePermission(WarehousePermissions.WAREHOUSE_TRANSFER);
+        WarehouseOperationId draftId = WarehouseOperationId.of(transferDraftOperationId);
+        WarehouseOperation draft =
+                operations
+                        .findById(draftId)
+                        .orElseThrow(
+                                () ->
+                                        new IllegalArgumentException(
+                                                "Warehouse operation not found: "
+                                                        + transferDraftOperationId));
+        responsibilityGuard.requireResponsible(draft.warehouseId());
+        WarehouseOperation completed =
+                transfers.sendDraft(draftId, toConfirmedBarGroups(confirmedBarGroups));
+        return toOperationResult(OperationKind.TRANSFER_SEND, completed);
+    }
+
+    @Override
     public OperationResult receiveTransfer(UUID sendOperationId) {
         Objects.requireNonNull(sendOperationId, "sendOperationId");
         authorization.requirePermission(WarehousePermissions.WAREHOUSE_TRANSFER);
@@ -1258,7 +1380,9 @@ public final class DefaultWarehouseApi implements WarehouseApi {
                                                                         .DestinationAllocationInput(
                                                                         a.lineId(),
                                                                         a.destinationStorageCellId(),
-                                                                        a.quantity()))
+                                                                        a.quantity(),
+                                                                        toConfirmedBarGroups(
+                                                                                a.confirmedBarGroups())))
                                                 .toList()));
         return new TransferDocumentReceiveResult(
                 result.documentId(),
@@ -1376,7 +1500,9 @@ public final class DefaultWarehouseApi implements WarehouseApi {
                                                                         .SourceAllocationInput(
                                                                         a.lineId(),
                                                                         a.sourceStorageCellId(),
-                                                                        a.quantity()))
+                                                                        a.quantity(),
+                                                                        toConfirmedBarGroups(
+                                                                                a.confirmedBarGroups())))
                                                 .toList()));
         return new TransferDocumentSendResult(
                 result.documentId(),
@@ -1921,6 +2047,13 @@ public final class DefaultWarehouseApi implements WarehouseApi {
         return stockRead;
     }
 
+    private WarehouseDimensionalStockQueryService requireDimensionalStockQuery() {
+        if (dimensionalStockQuery == null) {
+            throw new IllegalStateException("Warehouse dimensional stock query is not configured");
+        }
+        return dimensionalStockQuery;
+    }
+
     private WarehouseHistoryReadQuery requireHistoryRead() {
         if (historyRead == null) {
             throw new IllegalStateException("Warehouse history read query is not configured");
@@ -2192,7 +2325,8 @@ public final class DefaultWarehouseApi implements WarehouseApi {
                                             normalize(command.unitOfMeasure()),
                                             StockQuantity.of(command.quantity()),
                                             WarehouseId.of(command.warehouseId()),
-                                            StorageCellId.of(command.storageCellId())));
+                                            StorageCellId.of(command.storageCellId()),
+                                            toConfirmedBarGroups(command.confirmedBarGroups())));
                     case MOVE ->
                             moves.move(
                                     new MoveRequest(
@@ -2201,14 +2335,17 @@ public final class DefaultWarehouseApi implements WarehouseApi {
                                             WarehouseId.of(command.warehouseId()),
                                             StorageCellId.of(command.storageCellId()),
                                             WarehouseId.of(requireDestinationWarehouse(command)),
-                                            StorageCellId.of(requireDestinationCell(command))));
+                                            StorageCellId.of(requireDestinationCell(command)),
+                                            toConfirmedBarGroups(command.confirmedBarGroups())));
                     case CONSUMPTION ->
                             consumptions.consume(
                                     new ConsumptionRequest(
                                             requireMaterial(command.materialReferenceId()),
                                             StockQuantity.of(command.quantity()),
                                             WarehouseId.of(command.warehouseId()),
-                                            StorageCellId.of(command.storageCellId())));
+                                            StorageCellId.of(command.storageCellId()),
+                                            null,
+                                            toConfirmedBarGroups(command.confirmedBarGroups())));
                     case ADJUSTMENT ->
                             adjustments.adjust(
                                     new AdjustmentRequest(
@@ -2216,7 +2353,8 @@ public final class DefaultWarehouseApi implements WarehouseApi {
                                             command.quantity(),
                                             WarehouseId.of(command.warehouseId()),
                                             StorageCellId.of(command.storageCellId()),
-                                            requireAdjustmentComment(command)));
+                                            requireAdjustmentComment(command),
+                                            toConfirmedBarGroups(command.confirmedBarGroups())));
                     case TRANSFER_SEND, TRANSFER_RECEIVE, TRANSFER_RETURN ->
                             throw new AssertionError(
                                     "Standalone transfer execute kinds must be rejected before switch: "
@@ -2523,5 +2661,17 @@ public final class DefaultWarehouseApi implements WarehouseApi {
 
     private static String normalize(String value) {
         return value == null ? "" : value.trim();
+    }
+
+    private static List<ReceiptRequest.ConfirmedBarGroup> toConfirmedBarGroups(
+            List<ReceiptBarGroup> groups) {
+        if (groups == null || groups.isEmpty()) {
+            return List.of();
+        }
+        List<ReceiptRequest.ConfirmedBarGroup> converted = new ArrayList<>();
+        for (ReceiptBarGroup group : groups) {
+            converted.add(new ReceiptRequest.ConfirmedBarGroup(group.lengthMm(), group.barCount()));
+        }
+        return List.copyOf(converted);
     }
 }

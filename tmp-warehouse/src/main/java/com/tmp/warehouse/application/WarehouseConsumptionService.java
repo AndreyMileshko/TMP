@@ -10,6 +10,7 @@ import com.tmp.warehouse.domain.WarehouseOperationType;
 import com.tmp.warehouse.domain.repository.StockPositionRepository;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.Objects;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Consumption operation — decreases stock via {@link WarehouseOperationEngine} (Specification §14).
@@ -17,6 +18,9 @@ import java.util.Objects;
  * <p>Flow: Consumption Request → Warehouse Operation (CONSUMPTION) → Warehouse Movement (negative
  * quantityDelta) → Stock Position update. Production defines what and how much to consume; Warehouse
  * validates availability and records history. Does not implement Reservation.
+ *
+ * <p>Confirmed {@code BAR_LENGTH} composition decreases with the consumed bars in the same
+ * transaction (STAGE8-001F).
  */
 @SuppressFBWarnings(
         value = "EI_EXPOSE_REP2",
@@ -25,11 +29,23 @@ public final class WarehouseConsumptionService {
 
     private final WarehouseOperationEngine operationEngine;
     private final StockPositionRepository stockPositions;
+    private final WarehouseDimensionalStockMutationService dimensionalMutation;
+    private final TransactionTemplate transactionTemplate;
 
     public WarehouseConsumptionService(
             WarehouseOperationEngine operationEngine, StockPositionRepository stockPositions) {
+        this(operationEngine, stockPositions, null, null);
+    }
+
+    public WarehouseConsumptionService(
+            WarehouseOperationEngine operationEngine,
+            StockPositionRepository stockPositions,
+            WarehouseDimensionalStockMutationService dimensionalMutation,
+            TransactionTemplate transactionTemplate) {
         this.operationEngine = Objects.requireNonNull(operationEngine, "operationEngine");
         this.stockPositions = Objects.requireNonNull(stockPositions, "stockPositions");
+        this.dimensionalMutation = dimensionalMutation;
+        this.transactionTemplate = transactionTemplate;
     }
 
     /**
@@ -41,10 +57,35 @@ public final class WarehouseConsumptionService {
      */
     public WarehouseOperation consume(ConsumptionRequest request) {
         Objects.requireNonNull(request, "request");
+        if (transactionTemplate == null || dimensionalMutation == null) {
+            return consumeInternal(request);
+        }
+        WarehouseOperation completed =
+                transactionTemplate.execute(status -> consumeInternal(request));
+        if (completed == null) {
+            throw new InvalidWarehouseStateException("Warehouse consumption returned null");
+        }
+        return completed;
+    }
+
+    private WarehouseOperation consumeInternal(ConsumptionRequest request) {
         StockPosition existing = requireAvailableStock(request);
+        WarehouseDimensionalStockMutationService.ConsumptionPlan plan =
+                dimensionalMutation == null
+                        ? WarehouseDimensionalStockMutationService.ConsumptionPlan.quantitative(
+                                request.quantity())
+                        : dimensionalMutation.planConsumption(
+                                request.material(),
+                                request.warehouseId(),
+                                request.storageCellId(),
+                                request.quantity(),
+                                request.confirmedBarGroups(),
+                                existing);
         StockQuantity targetQuantity =
                 StockQuantity.of(
-                        existing.quantity().value().subtract(request.quantity().value()));
+                        existing.quantity()
+                                .value()
+                                .subtract(plan.effectiveQuantity().value()));
         OperationOrigin origin = request.originOptional().orElse(null);
         WarehouseOperation draft =
                 operationEngine.create(
@@ -56,7 +97,12 @@ public final class WarehouseConsumptionService {
                         targetQuantity,
                         null,
                         origin);
-        return operationEngine.execute(draft.id());
+        WarehouseOperation completed = operationEngine.execute(draft.id());
+        if (dimensionalMutation != null) {
+            dimensionalMutation.finalizeConsumption(
+                    existing.id(), plan, completed.id());
+        }
+        return completed;
     }
 
     private StockPosition requireAvailableStock(ConsumptionRequest request) {
