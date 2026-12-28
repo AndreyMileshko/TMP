@@ -4,8 +4,9 @@
 **Project status:** Stage 6 complete; Stage 7 Production complete (closure audit PASS); Stage 8 NOT STARTED
 **Current Stage:** Stage 7 - DONE / 100% (Start Gate PASSED; Closure Audit PASS; post-closure corrective pass 2026-08-31 PASS)
 **Post-closure Warehouse Demand / Production MA:** **B3-MA-13-02-FIX1 PARTIAL** (2026-10-20 — V54 applied to stage+pilot; pilot backfill of 3 orders DONE; pilot app started; manual Order List/Details GUI PENDING); **B3-MA-13-01 PARTIAL** (2026-10-16 pilot DB/backup/launch; awaiting manual GUI smoke); prior **B3-MA-12-CLEANUP DONE**; **B3-MA-05 DONE**; Warehouse Tasks visual standards / UX polish / B3-MA-09 DONE. No commit.
-**UI Modernization:** Stage 3.4 Orders IMPLEMENTED + Stage 3.4.1–3.4.6 + Orders/Roles corrective (2026-09-04) + Customer DESC nulls-last / Roles read-only tree / Assignment USERS_VIEW gating (2026-09-07) — FINAL MANUAL UI ACCEPTANCE PENDING; **Stage 3.5 Warehouse IN PROGRESS** (3.5.0–3.5.14 COMPLETE; **3.5.15 IN PROGRESS** — Final Regression & Checkpoint PASS 2026-09-28; awaiting manual confirmation; Write-off deferred)
-**Current Task:** **STAGE-3.5.15 IN PROGRESS** (manual acceptance path). **DEFECT-WH-HISTORY-CONSUMPTION-DELTA DONE** (принято PO 2026-12-28). **DEFECT-WH-UI-UOM-BOUNDARY DONE** (принято PO 2026-12-28). **STAGE-8-CUTTING-DOCS-000 DONE** (принято PO 2026-12-23). Stage 8 implementation **NOT STARTED**. Start Gate **NOT PASSED**. Implementation tasks **PLANNED**. Track **PROD-CONSUMPTION** **CLOSED** 2026-12-22.
+**UI Modernization:** Stage 3.4 Orders IMPLEMENTED + Stage 3.4.1–3.4.6 + Orders/Roles corrective (2026-09-04) + Customer DESC nulls-last / Roles read-only tree / Assignment USERS_VIEW gating (2026-09-07) — FINAL MANUAL UI ACCEPTANCE PENDING; **Stage 3.5 Warehouse DONE** (3.5.0–3.5.14 COMPLETE; **STAGE-3.5.15 DONE** PO 2026-12-28 **75/75 PASS**; Write-off deferred)
+**Current Task:** none mandatory on Stage 3.5 track (ожидание указаний PO). **STAGE-3.5.15 DONE** (PO 2026-12-28). **PILOT-RESET-001 DONE**. **DEFECT-WH-HISTORY-CONSUMPTION-DELTA DONE** / **DEFECT-WH-UI-UOM-BOUNDARY DONE**. Stage 8 implementation **NOT STARTED**. Start Gate **NOT PASSED**; STAGE8-001…012 **PLANNED**. Track **PROD-CONSUMPTION** **CLOSED** 2026-12-22.
+**Last completed (Stage 3.5):** **STAGE-3.5.15** manual GUI PO **75/75 PASS** (2026-12-28); `STAGE-3.5.15-MANUAL-ACCEPTANCE-CHECKLIST.md`.
 **Last completed (Warehouse defects):** **DEFECT-WH-HISTORY-CONSUMPTION-DELTA** + **DEFECT-WH-UI-UOM-BOUNDARY** — PO acceptance 2026-12-28; незакоммиченные изменения сохранены; commit/push не выполнялись.
 **Last completed (PROD-CONSUMPTION):** **PROD-CONSUMPTION-004** pilot GUI PASS (2026-12-22); track **000…004 DONE**; audit ACCEPTED 2026-12-21; spec v2.10 §15.4 delivered end-to-end (query + вкладка + Excel + pilot №26127337 / empty №26095229).
 **Last completed (packaging):** **PKG-JPACKAGE-001** — `-Ppackage` jpackage lifecycle ordering (**DONE** 2026-12-21; двойная `pre-integration-test -Ppackage` PASS; pilot relaunch PASS).
@@ -15,7 +16,7 @@
 **Last completed (DONE) task:** **UI-NAV-001** disabled shell history arrows (GUI PO **3/3 PASS** 2026-12-01; `MainWindowControllerFxTest` 10/10; packaged fat JAR SHA `3907226D…`; baseline HEAD `b8a0b49551b5d98192c7ced6672d09b82ef59749`).
 **Prior completed:** **COL-060B** packaged acceptance (Final Review Gate PASS 2026-11-30; HEAD `8e1047e00fda675183668faa8ea3d2da163d8ba9`).
 **Reference Data / Colors (COL track):** **`CLOSED WITH ACCEPTED QUALIFICATIONS` (2026-12-01)** — **19/19 DONE**; COL-AC **30/3/0** (PARTIAL **01, 02, 33** only; не дефекты); Final Review Gate COL-060B **PASS**; audit `COL-STAGE-CLOSURE-AUDIT.md`; ComboBox `b8a0b495` GUI **7/7 PASS** (post-stage).
-**Pilot DB (PO-confirmed, не SQL closure):** `tmp_pilot` V59; mappings **254** активных (последнее подтверждённое PO); *исторически COL-060B:* **246**; *Flyway seed:* **245**. Кашировочные: **8** направленных вариантов ( **6** добавлены вручную в pilot — не V59). Orders **2** (AC-24); matching **ON v11**; colors **861**; см. `VERIFICATION-LOG` COL-060B / closure.
+**Pilot DB:** `tmp_pilot` @ `tmp-stage5-pg:55432` — **PILOT-RESET-001 DONE**; Flyway **V60**; после приёмки 3.5.15 — **данные PO** (не очищались агентом). Детали — `VERIFICATION-LOG` / `STAGE-3.5.15-MANUAL-ACCEPTANCE-CHECKLIST.md`.
 **Full verify baseline (COL):** GREEN — `mvn clean verify` PASS @ `8e1047e` (2026-11-30, ~35:26; 3342 tests; ArchUnit 144/144).
 **Stage 3.5 Checkpoint (2026-09-28):** PASS — `docs/development-control/STAGE-3.5-CHECKPOINT.md`; DB delta 0; Flyway 47; Full reactor NOT RUN
 **RBAC UX completion (2026-09-28):** PASS — User double-click card; roles + effective permissions (roles ∪ GRANT/REVOKE via `listEffectivePermissionsForUser` / EffectivePermissionCalculator); Roles assignment search no longer faded; Apply button dirty gating; no migration / no RBAC model change
@@ -33,9 +34,9 @@
 **Warehouse Specification:** v1.23 Accepted (V60 movement↔operation link; §16A dimensional accounting — future Stage 8)
 **Cutting Optimization Specification:** v2.1 Accepted (STAGE-8-CUTTING-DOCS-000 DONE)
 **Stage 8 Start Gate:** NOT PASSED
-**STAGE8-001 dependency:** `STAGE-3.5.15` acceptance (IN PROGRESS; not closed by this task)
-**Full verify baseline:** GREEN — B3B-3C4 `mvn clean verify` PASS (2026-10-06) ~30m; prior Stage 3.5.10 baseline at `49592e11c1e0b3694bcc81fb93ba55b8f7705f8d`
-**First READY implementation task:** none (PROD-CONSUMPTION track CLOSED; 3.5.15 acceptance in progress)
+**STAGE8-001 dependency:** `STAGE-3.5.15` acceptance **DONE** (PO 2026-12-28); Start Gate Stage 8 **NOT PASSED** — STAGE8-001 остаётся **PLANNED**
+**Full verify baseline:** GREEN @ historic commits; post-3.5.15 full reactor **`mvn clean verify` DEFERRED** (не PASS, не блокирует приёмку 3.5.15)
+**First READY implementation task:** none (Stage 8 tasks не переводить в READY без PO)
 **Warehouse Operational Task Actions UI:** COMPLETE (take/takeover, preparation send, receive, reject, return; **Tasks list-only + «Задача склада» dialog**; Supply Task prepare wired)
 **Warehouse History:** COMPLETE (read-only; physical movements; multi-cell aggregation corrective PASS; **actor audit V46**; History redesign + jitter PASS)
 **Warehouse Settings:** COMPLETE (Склады / Ячейки / Ответственные; secondary admin entry; **«Склад производства»** checkbox — form-only until Сохранить)
@@ -121,7 +122,7 @@ Stage 7 Production = DONE / 100% (27/27 mandatory)
 Stage 7 Start Gate = PASSED
 Stage 7 Closure Audit = PASS
 Full reactor baseline = GREEN
-Stage 3.5 Warehouse = IN PROGRESS
+Stage 3.5 Warehouse = DONE
 Stage 3.5.0 Architecture Alignment = COMPLETE
 Stage 3.5.1 Warehouse Responsibility = COMPLETE
 Stage 3.5.2 Transfer Document Foundation = COMPLETE
@@ -141,9 +142,9 @@ Stage 3.5.11 Modern Остатки = COMPLETE (+ Tasks inbox corrective; + Opera
 Stage 3.5.12 История = COMPLETE (+ multi-cell History aggregation corrective)
 Stage 3.5.13 Warehouse Settings = COMPLETE
 Stage 3.5.14 Warehouse UI Polish = COMPLETE
-Stage 3.5.15 = IN PROGRESS (Task Dialog + Adjustment reason V47 + History codes/comments COMPLETE 2026-09-25; Write-off deferred; Manual acceptance READY FROM Склад → Задачи)
-First READY implementation task = none (acceptance in progress)
-Manual Warehouse acceptance = READY FROM Склад → Задачи (then История / Остатки; write-off OUT OF SCOPE this cycle)
+Stage 3.5.15 = DONE (PO manual GUI 75/75 PASS 2026-12-28; Write-off deferred)
+First READY implementation task = none (Stage 8 PLANNED only)
+Manual Warehouse acceptance = DONE (PO 2026-12-28; write-off OUT OF SCOPE)
 ```
 
 ---
@@ -160,7 +161,7 @@ Manual Warehouse acceptance = READY FROM Склад → Задачи (then Ис�
 | 5 | Order Management | DONE | 100% |
 | 6 | Warehouse | DONE | 100% |
 | 7 | Production | DONE | 100% |
-| 3.5 | Warehouse Operational / UI (UI Modernization track) | IN PROGRESS | 3.5.0–3.5.14 COMPLETE; 3.5.15 IN PROGRESS (History redesign + jitter COMPLETE 2026-09-24; write-off deferred; manual UX from Склад → История) |
+| 3.5 | Warehouse Operational / UI (UI Modernization track) | **DONE** | 3.5.0–3.5.15 COMPLETE (3.5.15 PO **75/75 PASS** 2026-12-28; write-off deferred; full reactor DEFERRED) |
 | 8 | Cutting Optimization | NOT STARTED (docs DONE: STAGE-8-CUTTING-DOCS-000; Start Gate NOT PASSED) | 0% |
 | 9 | Analytics | NOT STARTED | 0% |
 | COL | Reference Data / Colors | **CLOSED WITH ACCEPTED QUALIFICATIONS** 2026-12-01; 19/19 DONE; matrix **30/3/0**; audit `COL-STAGE-CLOSURE-AUDIT.md` | **CLOSED** |

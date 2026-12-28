@@ -11928,8 +11928,8 @@ See VERIFICATION-LOG Stage 3.5.14 entry (2026-09-11).
 
 ### Next on success
 
-Stage 3.5.15 — Final Warehouse Acceptance = IN PROGRESS
-Final Regression & Checkpoint (2026-09-28) = COMPLETE (targeted GREEN; empty-state fix; package+startup; STAGE-3.5-CHECKPOINT.md; awaiting manual confirmation)
+Stage 3.5.15 — Final Warehouse Acceptance = **DONE** (PO 2026-12-28, 75/75 PASS)
+Final Regression & Checkpoint (2026-09-28) = COMPLETE (targeted GREEN; empty-state fix; package+startup; STAGE-3.5-CHECKPOINT.md)
 Final UX Corrective = COMPLETE (table Move dialog; Adjustment visual; Stocks ALL + auto-refresh; task qty formatRu; History actor V46; order-number composition; Write-off deferred)
 Move dialog runtime wiring = COMPLETE (`WarehouseMoveDialogSupport.createMoveDialog`; toolbar+context → openMoveDialog; packaging stale-jar root cause)
 Move dialog responsive layout = COMPLETE (VBox grow; dialog 1100×600 / min 880×450; sane column mins; Name takes free width; Write-off/Adjustment untouched)
@@ -11959,9 +11959,28 @@ Manual acceptance = READY FROM Склад → Задачи (createdAt + final co
 **Commit:** NONE
 
 ---
+## STAGE-3.5.15 — Final manual GUI acceptance (PO)
+
+**Status:** DONE (PO 2026-12-28; **75/75 PASS** блоки A–H)
+**Stage:** 3.5
+**Depends on:** PILOT-RESET-001 DONE; `STAGE-3.5.15-MANUAL-ACCEPTANCE-CHECKLIST.md`
+**Module:** documentation + manual GUI on `tmp_pilot`
+
+**Goal:** Окончательная ручная приёмка Warehouse + Production + Order intake по критериям AC-01…AC-14.
+
+**Acceptance criteria:**
+
+- [x] PO выполнил все блоки A–H; **75/75 PASS**
+- [x] Write-off redesign вне scope
+- [x] STAGE-3.5.15 закрыта PO 2026-12-28
+
+**Verification:** PO sign-off 2026-12-28; `mvn clean verify` — **DEFERRED** (не PASS, не блокирует приёмку).
+
+---
+
 ## STAGE-3.5.15 — Final Regression & Checkpoint (Warehouse + Security Stabilization)
 
-**Status:** DONE (stabilization); Stage 3.5.15 overall remains IN_PROGRESS until manual confirmation
+**Status:** DONE (stabilization); Stage 3.5.15 overall **DONE** (manual GUI PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** RBAC UX completion + Stage 3.5.15 Task Dialog / Adjustment / History
 **Modules:** `tmp-ui-shell` (empty-state only); verification across warehouse/security/architecture
@@ -11983,7 +12002,7 @@ Manual confirmation of Stage 3.5 closure; then next module.
 ---
 ## STAGE-3.5.15 — Task Dialog controls + Adjustment reason/history + History warehouse codes/comments
 
-**Status:** DONE (implementation); Stage 3.5.15 overall remains IN_PROGRESS
+**Status:** DONE (implementation); Stage 3.5.15 overall **DONE** (PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** Stage 3.5.15 Tasks creation timestamp + final column order
 **Modules:** `tmp-ui-shell`, `tmp-warehouse`
@@ -12009,7 +12028,7 @@ Manual acceptance: Склад → Задачи → Остатки → Корре
 ---
 ## STAGE-3.5.15 — Tasks creation timestamp + final column order
 
-**Status:** DONE (implementation); Stage 3.5.15 overall remains IN_PROGRESS
+**Status:** DONE (implementation); Stage 3.5.15 overall **DONE** (PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** Stage 3.5.15 Tasks UX redesign + task dialog + Tasks jitter fix
 **Modules:** `tmp-warehouse` (inbox projection), `tmp-ui-shell`
@@ -12033,7 +12052,7 @@ Manual acceptance: Склад → Задачи (timestamp + column order + newes
 ---
 ## STAGE-3.5.15 — Tasks UX redesign + task dialog + Tasks jitter fix
 
-**Status:** DONE (implementation); Stage 3.5.15 overall remains IN_PROGRESS
+**Status:** DONE (implementation); Stage 3.5.15 overall **DONE** (PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** Stage 3.5.15 History table redesign + refresh jitter fix
 **Modules:** `tmp-ui-shell`
@@ -12058,7 +12077,7 @@ Manual acceptance: Склад → Задачи (A–I checklist).
 ---
 ## STAGE-3.5.15 — History table redesign + refresh jitter fix
 
-**Status:** DONE (implementation); Stage 3.5.15 overall remains IN_PROGRESS
+**Status:** DONE (implementation); Stage 3.5.15 overall **DONE** (PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** Stage 3.5.15 Receipt validation / Name / button palette corrective
 **Modules:** `tmp-ui-shell`, `tmp-warehouse` (History read-model color/size only)
@@ -12083,7 +12102,7 @@ Manual acceptance: Склад → История; then Склад → Остат
 ---
 ## STAGE-3.5.15 — Receipt validation / Name / button palette corrective
 
-**Status:** DONE (implementation); Stage 3.5.15 overall remains IN_PROGRESS
+**Status:** DONE (implementation); Stage 3.5.15 overall **DONE** (PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** Stage 3.5.15 Fix Warehouse Receipt Dialog UX
 **Module:** `tmp-ui-shell` (receipt dialog + theme CSS + controller; tests)
@@ -12108,7 +12127,7 @@ Manual acceptance: Склад → + Поступление (scenarios 1–4).
 ---
 ## STAGE-3.5.15 — Fix Warehouse Receipt Dialog UX
 
-**Status:** DONE (implementation); Stage 3.5.15 overall remains IN_PROGRESS
+**Status:** DONE (implementation); Stage 3.5.15 overall **DONE** (PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** Stage 3.5.15 Warehouse Final UX Cleanup
 **Module:** `tmp-ui-shell` (`WarehouseReceiptDialogSupport` + test only)
@@ -12133,7 +12152,7 @@ Manual acceptance: Склад → + Поступление.
 ---
 ## STAGE-3.5.15 — Warehouse Final UX Cleanup
 
-**Status:** DONE (implementation); Stage 3.5.15 overall remains IN_PROGRESS
+**Status:** DONE (implementation); Stage 3.5.15 overall **DONE** (PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** Stage 3.5.15 Stocks Table UI jitter corrective
 **Modules:** `tmp-ui-shell`, `tmp-warehouse`
@@ -12158,7 +12177,7 @@ Manual acceptance FROM: Склад.
 ---
 ## STAGE-3.5.15 — Stocks Table UI jitter corrective
 
-**Status:** DONE (implementation); Stage 3.5.15 overall remains IN_PROGRESS
+**Status:** DONE (implementation); Stage 3.5.15 overall **DONE** (PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** Stage 3.5.15 Move dialog responsive layout
 **Module:** `tmp-ui-shell` (Warehouse workspace Stocks table only)
@@ -12182,7 +12201,7 @@ Manual acceptance: Склад → Остатки — filter/search/checkbox/move
 ---
 ## STAGE-3.5.15 — Move dialog responsive layout corrective
 
-**Status:** DONE (implementation); Stage 3.5.15 overall remains IN_PROGRESS
+**Status:** DONE (implementation); Stage 3.5.15 overall **DONE** (PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** Stage 3.5.15 Move dialog runtime wiring
 **Module:** `tmp-ui-shell` (`WarehouseMoveDialogSupport` only)
@@ -12206,7 +12225,7 @@ Manual acceptance: Склад → Остатки → 2 rows → Перемест
 ---
 ## STAGE-3.5.15 — Final UX Corrective after manual acceptance
 
-**Status:** DONE (implementation); Stage 3.5.15 overall remains IN_PROGRESS
+**Status:** DONE (implementation); Stage 3.5.15 overall **DONE** (PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** Stage 3.5.15 Stocks-centric UX
 **Module:** `tmp-ui-shell` + `tmp-warehouse` (V46 actor) + `tmp-bootstrap-app` (order composition) + architecture tests
@@ -12234,7 +12253,7 @@ Manual acceptance from Склад → Остатки (write-off out of scope).
 ---
 ## STAGE-3.5.15 — Stocks-centric UX corrective
 
-**Status:** DONE (implementation); Stage 3.5.15 overall remains IN_PROGRESS
+**Status:** DONE (implementation); Stage 3.5.15 overall **DONE** (PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** Stage 3.5.15 Warehouse-managed production destination
 **Module:** `tmp-ui-shell` (+ bootstrap AuthenticationService wiring)
@@ -12261,7 +12280,7 @@ Manual acceptance from Склад → Остатки.
 ---
 ## STAGE-3.5.15 — Warehouse-managed production destination
 
-**Status:** DONE (implementation); Stage 3.5.15 overall remains IN_PROGRESS
+**Status:** DONE (implementation); Stage 3.5.15 overall **DONE** (PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** Stage 3.5.15 Production acceptance-state corrective
 **Module:** `tmp-warehouse` (domain/persistence/API/V45) + `tmp-production` (destination resolution) + `tmp-ui-shell` (Settings checkbox) + package scripts/yml
@@ -12295,7 +12314,7 @@ Manual assignment → Production Requirement flow → MANUAL PASS → final full
 ---
 ## STAGE-3.5.15 — Production acceptance-state corrective (manual defect)
 
-**Status:** DONE (corrective); Stage 3.5.15 overall remains IN_PROGRESS
+**Status:** DONE (corrective); Stage 3.5.15 overall **DONE** (PO 2026-12-28)
 **Stage:** 3.5
 **Depends on:** Stage 3.5.15 Stocks UX corrective
 **Module:** `tmp-ui-shell` (Production workbench) + `scripts/run-tmp-package.ps1` / `application-package.yml` (production warehouse destination)
@@ -13993,7 +14012,41 @@ git diff --check
 - [x] V60 миграция; engine write path; MOVE destination; legacy «—»; specs обновлены; targeted tests PASS.
 - [x] PO acceptance → DONE (2026-12-28; AC-01…AC-17; дополнительные тесты 104/104 PASS).
 
-**Next on success:** не блокирует PROD-CONSUMPTION. STAGE-3.5.15 overall остаётся **IN PROGRESS**.
+**Next on success:** не блокирует PROD-CONSUMPTION. STAGE-3.5.15 overall **DONE** (PO 2026-12-28).
+
+---
+
+## PILOT-RESET-001 — полная очистка tmp_pilot и подготовка ручной приёмки
+
+**Status:** DONE
+**PO acceptance:** 2026-12-28 (7/7 ручных пунктов; login тройки пользователей)
+**Stage:** Pilot / STAGE-3.5.15 environment
+**Depends on:** PO decision 2026-12-28; контрольный коммит `6cf7c27800816ca518353055f519b9834d53b4cc`
+**Module:** operations only (`tmp_pilot` @ `tmp-stage5-pg`; `scripts/pilot/`; packaged TMP)
+
+### Goal
+
+Полностью очистить `tmp_pilot`, сохранить только `pilot_admin`, `pilot_storekeeper`, `pilot_master` (логины, идентификаторы, password_hash без изменения), применить актуальный Flyway (вкл. V58–V60), собрать пакет TMP, подготовить чистую среду для ручной приёмки STAGE-3.5.15.
+
+### Acceptance criteria
+
+- [x] Pre-reset full backup + restore-check (TOC; временная `tmp_pilot_restore_check`)
+- [x] Только `tmp_pilot` затронута; другие БД / Docker volumes не изменялись
+- [x] Три согласованных пользователя ACTIVE; прочие пользователи приложения удалены
+- [x] Роли/права трёх пользователей восстановлены из pre-reset export (вкл. Security Administrator / Кладовщик / Мастер производства)
+- [x] Бизнес-данные (заказы, склады, остатки, движения, production states) — 0
+- [x] Системные справочники V58/V59 (colors **860**, mappings **245**) присутствуют
+- [x] Flyway **V60**; `warehouse_movements.operation_id` + FK + индекс
+- [x] Пакет TMP собран (`install` + `pre-integration-test -Ppackage`); полный reactor не запускался
+- [x] Пилотный запуск без `-ApplyMigrations`; JDBC → `tmp_pilot` как `tmp_pilot_app`
+- [x] Финальная проверка: users **3** (все статусы); `user_ui_preferences` очищены; export вне Git
+- [x] PO acceptance → DONE (2026-12-28)
+
+### Forbidden (observed)
+
+- Новая постоянная БД; commit/push; изменение кода/миграций/pom; полный reactor; тестовые заказы/склады в рамках задачи.
+
+**Next on success:** ожидание ручной приёмки STAGE-3.5.15 PO; не заполнять пилот автоматически.
 
 ---
 
@@ -14064,7 +14117,7 @@ git diff --check
 
 **Status:** PLANNED
 **Stage:** 8
-**Depends on:** STAGE-8-CUTTING-DOCS-000 DONE; Start Gate PASSED; приёмка `STAGE-3.5.15` по существующим критериям (overall остаётся IN_PROGRESS до ручного подтверждения). Полный Maven reactor для этой зависимости не требуется. `STAGE-3.5.15` этой задачей не выполняется и не закрывается.
+**Depends on:** STAGE-8-CUTTING-DOCS-000 DONE; **STAGE-3.5.15 DONE** (PO 2026-12-28); **Start Gate PASSED** — **ещё нет**. Полный Maven reactor на пути к Stage 8 — **DEFERRED** по решению PO (не блокирует закрытие 3.5.15). Задача остаётся **PLANNED**; не переводить в READY/IN_PROGRESS без явного разрешения PO.
 **Module:** `tmp-warehouse`
 
 ### Goal

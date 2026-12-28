@@ -3,7 +3,7 @@
 **Stage:** 3.5 — Warehouse (UI Modernization + operational workflow alignment)  
 **Primary specification:** `docs/TMP/TMP_Initial_Documents/architecture/11-Warehouse/Warehouse-Specification.md` (**v1.8**)  
 **Governing ADR:** ADR-037  
-**Status:** **IN PROGRESS**
+**Status:** **DONE** (STAGE-3.5.15 manual GUI PO **75/75 PASS**, 2026-12-28)
 
 ---
 
@@ -36,7 +36,7 @@
 | 3.5.12 | История | **COMPLETE** (+ multi-cell aggregation corrective) |
 | 3.5.13 | Warehouse Settings | **COMPLETE** |
 | 3.5.14 | Warehouse UI Polish | **COMPLETE** |
-| 3.5.15 | Manual Warehouse acceptance | **IN PROGRESS** (Final UX Corrective COMPLETE; Move dialog runtime wiring + responsive layout COMPLETE — TableView fills dialog width / sane column mins; Write-off deferred; Manual acceptance READY TO VERIFY wide TableView from Склад → Остатки; Full reactor NOT YET RUN) |
+| 3.5.15 | Manual Warehouse acceptance | **COMPLETE** (PO **75/75 PASS** 2026-12-28; Write-off deferred; full `mvn clean verify` **DEFERRED**) |
 | 3.5.16 | 1C Supplier Order XLSX Parser (Receipt) | **COMPLETE** (2026-12-21) |
 | 3.5.17 | Receipt Dialog Excel Import | **COMPLETE** (2026-12-21; PO GUI **PASS**) |
 

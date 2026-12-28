@@ -1,7 +1,58 @@
+## STAGE-3.5.15 — окончательная ручная GUI-приёмка PO — DONE — 2026-12-28
+
+**Status:** **DONE** — PO **75/75 PASS** (блоки A–H); приёмка **PO в GUI** на `tmp_pilot` V60 (не агентом)
+**Документ:** `docs/development-control/STAGE-3.5.15-MANUAL-ACCEPTANCE-CHECKLIST.md`
+**Связанные задачи:** PILOT-RESET-001 **DONE**; DEFECT-WH-HISTORY-CONSUMPTION-DELTA **DONE** (ручное подтверждение History в блоке G); DEFECT-WH-UI-UOM-BOUNDARY **DONE**
+**STAGE8-001:** зависимость приёмки 3.5.15 **выполнена**; Stage 8 **NOT STARTED**; Start Gate **NOT PASSED**; STAGE8-001…012 **PLANNED**
+**Отложено:** Write-off redesign; `mvn clean verify` full reactor — **DEFERRED** (не PASS)
+**Не блокирующий дефект:** encoding `verify-tmp-pilot-backup.ps1` (VERIFICATION-LOG)
+**Commit / push:** не выполнялись
+
+---
+
+## STAGE-3.5.15 — подготовка окончательной ручной GUI-приёмки — 2026-12-28
+
+**Status:** superseded by PO acceptance entry above
+**Документ:** `docs/development-control/STAGE-3.5.15-MANUAL-ACCEPTANCE-CHECKLIST.md`
+
+---
+
+## PILOT-RESET-001 — tmp_pilot full reset — DONE — 2026-12-28
+
+**Status:** DONE (принято PO 2026-12-28; 7/7 ручных пунктов; login pilot_admin / pilot_storekeeper / pilot_master)
+**HEAD:** `6cf7c27800816ca518353055f519b9834d53b4cc`
+**Scope:** `tmp_pilot` only; operations; development-control; без изменения Java/SQL/pom
+**Commit / push:** не выполнялись
+
+### Способ очистки
+
+`DROP DATABASE tmp_pilot` → `CREATE DATABASE tmp_pilot WITH OWNER tmp_pilot_app` → штатный `run-tmp-pilot.ps1 -ApplyMigrations` (Flyway V1…V60) → замена bootstrap security на pre-reset export трёх пилотных пользователей (CSV в `%LOCALAPPDATA%\TMP-Pilot\pilot-reset-001\`, вне Git).
+
+### Сохранение пользователей
+
+Экспорт до reset: `security.users`, `roles`, `role_permissions`, `user_roles`, `user_ui_preferences` для `pilot_admin`, `pilot_storekeeper`, `pilot_master`. Password_hash не изменялись и не логировались. Удалены прочие ACTIVE пользователи (в т.ч. `Evgeniy`); DELETED записи не переносились.
+
+### Сборка
+
+`mvn -pl :tmp-bootstrap-app -am install -DskipTests` (~2:44); `mvn -pl :tmp-bootstrap-app pre-integration-test -Ppackage -DskipTests` — SUCCESS.
+
+### Финальная проверка (2026-12-28, PO pre-acceptance)
+
+- `security.users` всего **3** (только согласованная тройка; все ACTIVE).
+- `security.user_ui_preferences` — удалены (**4** строки); users / roles / permissions не тронуты.
+- Export CSV остаётся в `%LOCALAPPDATA%\TMP-Pilot\pilot-reset-001\` (не в Git).
+- `verify-tmp-pilot-backup.ps1` encoding ParserError — зафиксирован в VERIFICATION-LOG; в этой задаче не исправлялся.
+
+### Next
+
+STAGE-3.5.15 **DONE** (PO 2026-12-28). Stage 8 not started; STAGE8-001 dependency satisfied.
+
+---
+
 ## DEFECT-WH-HISTORY-CONSUMPTION-DELTA — PO acceptance — DONE — 2026-12-28
 
 **Status:** DONE (принято PO 2026-12-28)
-**Stage:** Warehouse History; STAGE-3.5.15 remains IN PROGRESS
+**Stage:** Warehouse History; STAGE-3.5.15 **DONE** (PO 2026-12-28; ручное подтверждение History в GUI)
 **Commit / push / tmp_pilot migration:** не выполнялись
 
 ### Acceptance
@@ -10,7 +61,7 @@ PO принял реализацию DEFECT-WH-HISTORY-CONSUMPTION-DELTA и до
 
 ### Next
 
-STAGE-3.5.15 не закрывать. Stage 8 implementation не начинать; Start Gate не пройден. Ожидать указаний PO по контрольному коммиту.
+Stage 8 implementation не начинать без Start Gate PO.
 
 ---
 
@@ -45,7 +96,7 @@ Warehouse Specification v1.23; Database Specification v1.3.
 ## DEFECT-WH-UI-UOM-BOUNDARY — UI parser Warehouse domain import — DONE — 2026-12-28
 
 **Status:** DONE (принято PO 2026-12-28)
-**Stage:** Warehouse / UI boundary; STAGE-3.5.15 remains IN PROGRESS
+**Stage:** Warehouse / UI boundary; STAGE-3.5.15 **DONE** (PO 2026-12-28)
 **Commit / push:** не выполнялись
 
 ### Acceptance

@@ -1,3 +1,142 @@
+## 2026-12-28 — STAGE-3.5.15 — PO manual GUI acceptance (closure)
+
+**Date:** 2026-12-28
+**Scope:** ручная GUI-приёмка **PO** на актуальной сборке TMP; БД `tmp_pilot` Flyway **V60**
+**Overall:** **DONE**
+**Evidence:** PO sign-off — блоки A–H **75/75 PASS**; AC-01…AC-14 **PASS**; DEFECT-WH-HISTORY-CONSUMPTION-DELTA подтверждён в сценарии History/CONSUMPTION (блок G)
+**Документ:** `docs/development-control/STAGE-3.5.15-MANUAL-ACCEPTANCE-CHECKLIST.md`
+**Не зачтено:** `mvn clean verify` full reactor — **DEFERRED** (не выполнялся; не PASS; не блокирует приёмку)
+**Вне scope:** Write-off redesign
+**PILOT-RESET-001 / DEFECT-WH-UI-UOM-BOUNDARY / DEFECT-WH-HISTORY-CONSUMPTION-DELTA:** **DONE**
+**STAGE8-001:** зависимость 3.5.15 **satisfied**; Start Gate **NOT PASSED**; implementation **NOT STARTED**; STAGE8-001…012 **PLANNED**
+**Агент:** только обновление development-control; GUI/данные tmp_pilot не менялись
+**Commit / push:** NOT EXECUTED
+**Non-blocking:** `verify-tmp-pilot-backup.ps1` encoding (отдельный дефект)
+
+---
+
+## 2026-12-28 — STAGE-3.5.15 — подготовка ручной GUI-приёмки
+
+**Date:** 2026-12-28
+**Scope:** чек-лист PO; матрица AC-01…AC-14; без GUI/SQL-мутаций агентом
+**Overall:** superseded by PO acceptance entry above
+
+---
+
+## 2026-12-28 — PILOT-RESET-001 — PO acceptance
+
+**Date:** 2026-12-28
+**Overall:** **DONE**
+**Подтверждено PO:** login **pilot_admin**, **pilot_storekeeper**, **pilot_master**; чистые бизнес-данные; системные справочники V58/V59; финальная точечная проверка (users=3, UI prefs cleared, export вне Git).
+
+---
+
+## 2026-12-28 — PILOT-RESET-001 — финальная точечная проверка (PO pre-acceptance)
+
+**Date:** 2026-12-28
+**Scope:** дополнительные read-only/SQL проверки после pre-acceptance PO; без сборок и тестов
+**Overall:** superseded by PO acceptance entry above
+**Commit / push:** NOT EXECUTED
+
+| Check | Result |
+|---|---|
+| `security.users` (все статусы) | **3** — только `pilot_admin`, `pilot_storekeeper`, `pilot_master` (все ACTIVE) |
+| `security.user_ui_preferences` | **очищено** (`DELETE` 4 → 0); не обязательные служебные данные; users / roles / `role_permissions` без изменений |
+| `security.user_roles` | **3** |
+| Экспорт pre-reset | только `%LOCALAPPDATA%\TMP-Pilot\pilot-reset-001\` (вне репозитория; в `git status` отсутствует) |
+| Резервные копии | не удалялись |
+| Системные справочники (colors/mappings/doc types) | не изменялись |
+| Готовность к ручной приёмке STAGE-3.5.15 | **READY** — чистые бизнес-данные; Flyway V60; пилотный JDBC штатный |
+
+### Known issue (out of scope PILOT-RESET-001)
+
+`scripts/pilot/verify-tmp-pilot-backup.ps1` — при запуске через `powershell -File` в среде Windows (сессия 2026-12-28) **ParserError** на кириллических `throw`/`Write-Host` (строки ~37–119): файл, вероятно, сохранён в UTF-8, а оболочка интерпретирует иначе (mojibake `Р"Р°РјРї…`, разрыв строки ~103–104). `backup-tmp-pilot.ps1` в той же сессии отработал. **Исправление отложено** (локальная нормализация encoding / BOM / ASCII-сообщения в отдельной задаче). Restore-check выполнялся вручную по процедуре скрипта.
+
+**STOP.** Ожидать финальное подтверждение PO.
+
+---
+
+## 2026-12-28 — PILOT-RESET-001
+
+**Date:** 2026-12-28
+**Scope:** полная очистка `tmp_pilot`; сохранение 3 пилотных пользователей; Flyway V60; сборка TMP
+**Overall:** **VERIFYING** (ожидание PO; ручной login)
+**HEAD:** `6cf7c27800816ca518353055f519b9834d53b4cc`
+**Full reactor:** NOT RUN
+**Tests:** NOT RUN (кроме штатных backup TOC / restore-check)
+**Commit / push:** NOT EXECUTED
+**Other DBs / volumes:** только `postgres`, `template0/1`, `tmp_pilot` на `tmp-stage5-pg`; `tmp_gui_stage5` отсутствует
+
+### Резервное копирование
+
+| Phase | File | Size (bytes) | SHA-256 | TOC | Restore-check |
+|---|---|---:|---|---|---|
+| Pre-reset | `%LOCALAPPDATA%\TMP-Pilot\backups\tmp_pilot_20261228_095704.dump` | 323 139 | `CBD10ED3A0624429FE9CD94560962322074EDDBBF9F9B70CE12205A1EFDB124D` | PASS (`backup-tmp-pilot.ps1`) | PASS (ручная процедура как `verify-tmp-pilot-backup.ps1`; сам скрипт — parser error encoding в этой сессии) |
+| Post-reset | `%LOCALAPPDATA%\TMP-Pilot\backups\tmp_pilot_20261228_100224.dump` | 257 623 | `F7455E21319FA8F5E60CB8FF8A8792084BE64BC1E3E3C3D3473F1936D3B0EA0B` | PASS | PASS (временная `tmp_pilot_restore_check`, 3 ACTIVE users) |
+
+Артефакты export: `%LOCALAPPDATA%\TMP-Pilot\pilot-reset-001\` (CSV + `counts_before.csv` / `counts_after.csv`).
+
+### Способ очистки
+
+`DROP` / `CREATE` `tmp_pilot` (owner `tmp_pilot_app`) → `run-tmp-pilot.ps1 -ApplyMigrations` → flyway success **60** (версии **58, 59, 60** в history) → SQL restore security из export.
+
+### Количество записей (до → после)
+
+| Metric | Before | After |
+|---|---:|---:|
+| security.users ACTIVE | 4 | **3** |
+| order_management.orders | 5 | **0** |
+| documents.documents | 96 | **0** |
+| warehouse.warehouses | 4 | **0** |
+| warehouse.storage_cells | 5 | **0** |
+| warehouse.material_references | 14 | **0** |
+| warehouse.stock_positions | 31 | **0** |
+| warehouse.warehouse_operations | 118 | **0** |
+| warehouse.warehouse_movements | 148 | **0** |
+| production.production_item_states | 22 | **0** |
+| reference.colors (active) | 861 | **860** (V58 seed) |
+| reference.so7_color_mappings (active) | 253 | **245** (V59 seed) |
+| Flyway max version | 59 | **60** |
+
+### Пользователи и права (без секретов)
+
+| login | status | roles (post-reset) |
+|---|---|---|
+| pilot_admin | ACTIVE | Security Administrator |
+| pilot_storekeeper | ACTIVE | Кладовщик |
+| pilot_master | ACTIVE | Мастер производства |
+
+`password_hash` / пароли не выводились; значения восстановлены из pre-reset export.
+
+### V60 schema
+
+- `warehouse.warehouse_movements.operation_id` — nullable UUID **present**
+- FK `fk_warehouse_movements_operation` — **present**
+- Index `idx_warehouse_movements_operation_id` — **present**
+
+### Сборка и запуск
+
+| Step | Result |
+|---|---|
+| `mvn -pl :tmp-bootstrap-app -am install -DskipTests` | **SUCCESS** (~164 s) |
+| `mvn -pl :tmp-bootstrap-app pre-integration-test -Ppackage -DskipTests` | **SUCCESS** (~14 s) |
+| `run-tmp-pilot.ps1` (без `-ApplyMigrations`) | **STARTED** — **10** idle JDBC sessions `tmp_pilot_app` → `tmp_pilot` |
+
+Ручной login PO: ввести учётные данные для `pilot_admin`, `pilot_storekeeper`, `pilot_master` (пароли без изменения относительно pre-reset export; для `pilot_admin` должны совпадать с `credentials.env`, если bootstrap использовался ранее на том же hash).
+
+### Task status
+
+| Item | Status |
+|---|---|
+| PILOT-RESET-001 | **VERIFYING** |
+| STAGE-3.5.15 | **IN PROGRESS** |
+| Stage 8 implementation | **NOT STARTED** |
+| Stage 8 Start Gate | **NOT PASSED** |
+
+**STOP.** Не заполнять пилот тестовыми данными до приёмки PO.
+
+---
+
 ## 2026-12-28 — DEFECT-WH-HISTORY-CONSUMPTION-DELTA — PO acceptance
 
 **Date:** 2026-12-28

@@ -4,7 +4,14 @@
 **Base HEAD:** `703e3721800f32d0a7949163413a0e036c6cc381`  
 **Working tree:** dirty (empty-state placeholder fix only; no commit / no push)  
 **Flyway:** V47 (no new migration)  
-**Stage 3.5 status:** IN PROGRESS until manual confirmation
+**Stage 3.5 status:** **DONE** (STAGE-3.5.15 manual GUI PO **75/75 PASS**, 2026-12-28)
+
+## Amendment 2026-12-28 — PO manual acceptance
+
+- **STAGE-3.5.15** closed: чек-лист `STAGE-3.5.15-MANUAL-ACCEPTANCE-CHECKLIST.md`; `tmp_pilot` Flyway **V60**.
+- **Deferred unchanged:** Write-off redesign; full `mvn clean verify` after 3.5 cycles (**DEFERRED**, not PASS).
+- **Non-blocking:** `scripts/pilot/verify-tmp-pilot-backup.ps1` encoding on Windows PowerShell 5.1 (см. VERIFICATION-LOG).
+- Historical snapshot below (2026-09-28) сохранён для аудита; не отменяет закрытие 3.5.15.
 
 ## Completed
 
@@ -58,4 +65,4 @@
 
 READY FOR NEXT MODULE
 
-(Stage 3.5 remains formally IN PROGRESS until manual confirmation.)
+(Stage 3.5.15 manual acceptance **DONE** 2026-12-28; Stage 3.5 Warehouse operational track **DONE**; Write-off и full reactor — deferred.)
