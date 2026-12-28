@@ -14,14 +14,17 @@ import com.tmp.warehouse.domain.Warehouse;
 import com.tmp.warehouse.domain.WarehouseId;
 import com.tmp.warehouse.domain.WarehouseMovement;
 import com.tmp.warehouse.domain.WarehouseMovementId;
+import com.tmp.warehouse.domain.WarehouseOperationId;
 import com.tmp.warehouse.domain.WarehouseOperationType;
 import com.tmp.warehouse.domain.repository.StockPositionRepository;
 import com.tmp.warehouse.domain.repository.WarehouseMovementRepository;
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -138,5 +141,62 @@ class JdbcWarehouseMovementRepositoryTest {
     @Test
     void movementHistoryIsEmptyForUnknownStockPosition() {
         assertTrue(movements.findHistoryByStockPosition(StockPositionId.generate()).isEmpty());
+    }
+
+    @Test
+    void appendPersistsOptionalWarehouseOperationLink() {
+        WarehouseId warehouseId = WarehouseId.generate();
+        StorageCellId cellId = StorageCellId.generate();
+        new JdbcWarehouseCatalogRepository(jdbc, CLOCK).insert(Warehouse.create(warehouseId, "WH-MV-2", "Movement"));
+        new JdbcWarehouseCatalogRepository(jdbc, CLOCK)
+                .insert(StorageCell.create(cellId, warehouseId, "A-02"));
+
+        StockPositionId positionId = StockPositionId.generate();
+        MaterialReference material =
+                new JdbcMaterialReferenceRepository(jdbc, CLOCK)
+                        .create(MaterialReference.legacyArticle("ALU-LINK"));
+        stockPositions.create(
+                StockPosition.of(
+                        positionId,
+                        warehouseId,
+                        cellId,
+                        material,
+                        StockState.AVAILABLE,
+                        StockQuantity.of(10L)));
+
+        WarehouseOperationId operationId = WarehouseOperationId.generate();
+        jdbc.update(
+                """
+                INSERT INTO warehouse.warehouse_operations (
+                    id, operation_type, status, warehouse_id, storage_cell_id,
+                    material_reference_id, quantity, stock_state, version,
+                    created_at, updated_at)
+                VALUES (?, 'RECEIPT', 'COMPLETED', ?, ?, ?, 13, 'AVAILABLE', 0, ?, ?)
+                """,
+                operationId.value(),
+                warehouseId.value(),
+                cellId.value(),
+                material.id().value(),
+                Timestamp.from(FIXED_TIME),
+                Timestamp.from(FIXED_TIME));
+        WarehouseMovementId movementId = WarehouseMovementId.generate();
+        movements.append(
+                WarehouseMovement.record(
+                        movementId,
+                        positionId,
+                        WarehouseOperationType.RECEIPT,
+                        new BigDecimal("3.000000"),
+                        FIXED_TIME,
+                        operationId));
+
+        UUID persistedOperationId =
+                jdbc.queryForObject(
+                        "SELECT operation_id FROM warehouse.warehouse_movements WHERE id = ?",
+                        UUID.class,
+                        movementId.value());
+        assertEquals(operationId.value(), persistedOperationId);
+
+        WarehouseMovement loaded = movements.findHistoryByStockPosition(positionId).get(0);
+        assertEquals(operationId, loaded.warehouseOperationId().orElseThrow());
     }
 }

@@ -1,7 +1,7 @@
 package com.tmp.ui.shell.screen.warehouse;
 
 import com.tmp.ui.shell.order.DecimalQuantityParser;
-import com.tmp.warehouse.domain.UnitOfMeasure;
+import com.tmp.warehouse.api.UnitOfMeasureKeys;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -334,7 +334,7 @@ public final class OneCSupplierOrderXlsxParser {
 
     private static boolean isSupportedUnit(String text) {
         try {
-            UnitOfMeasure.requireCode(text);
+            UnitOfMeasureKeys.requireCode(text);
             return true;
         } catch (IllegalArgumentException ex) {
             return false;
@@ -411,7 +411,7 @@ public final class OneCSupplierOrderXlsxParser {
             }
             String unitOfMeasure;
             try {
-                unitOfMeasure = UnitOfMeasure.requireCode(unitRaw);
+                unitOfMeasure = UnitOfMeasureKeys.requireCode(unitRaw);
             } catch (IllegalArgumentException ex) {
                 throw rowError(
                         excelRow,

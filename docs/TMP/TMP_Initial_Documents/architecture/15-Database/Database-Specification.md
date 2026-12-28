@@ -2,7 +2,7 @@
 
 **Document ID:** TMP-SPEC-008  
 **Status:** Accepted  
-**Version:** 1.2
+**Version:** 1.3
 **Stage:** MVP
 
 ---
@@ -1529,3 +1529,4 @@ Cross-capability FK запрещены. Связи между модулями �
 | 1.0 | Базовая спецификация хранения данных MVP. |
 | 1.1 | STAGE-8-CUTTING-DOCS-000: схема `cutting` в перечне; приложение Д — целевая логическая модель Stage 8 без SQL и без изменения applied migrations. |
 | 1.2 | Финальная приёмка PO: приложение Д.5 — дробные длины и квант `NUMERIC(19,6)` метров. Схема БД не изменялась. |
+| 1.3 | V60 (schema `warehouse`): `warehouse_movements.operation_id` UUID NULL → FK `warehouse_operations.id`, индекс; обязательность для новых движений — write path приложения; backfill не выполняется; удаление операции не каскадирует на движения. |

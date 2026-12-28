@@ -13925,12 +13925,51 @@ git diff --check
 
 ---
 
+## DEFECT-WH-UI-UOM-BOUNDARY — UI parser must not import Warehouse domain UnitOfMeasure
+
+**Status:** DONE
+**Stage:** Warehouse / UI boundary (обнаружено целевыми проверками STAGE-3.5.15)
+**PO acceptance:** 2026-12-28
+**Depends on:** none
+**Module:** `tmp-warehouse` (public `UnitOfMeasureKeys`) + `tmp-ui-shell` (parser)
+
+### Problem
+
+`Stage6WarehouseArchitectureTest.uiShellUsesOnlyWarehousePublicApi` и `externalModulesUseOnlyWarehousePublicApi` падают: `OneCSupplierOrderXlsxParser` импортирует `com.tmp.warehouse.domain.UnitOfMeasure` и вызывает `UnitOfMeasure.requireCode`.
+
+### Goal
+
+Убрать зависимость `tmp-ui-shell` от Warehouse domain. Сохранить семантику Excel-импорта STAGE-3.5.16/3.5.17. Единый источник правил ЕИ остаётся Warehouse domain; UI вызывает только Public API.
+
+### Allowed code scope
+
+- `tmp-warehouse/src/main/java/com/tmp/warehouse/api/UnitOfMeasureKeys.java`
+- `tmp-ui-shell/src/main/java/com/tmp/ui/shell/screen/warehouse/OneCSupplierOrderXlsxParser.java`
+- небольшой регрессионный тест публичного контракта
+- development-control
+
+### Forbidden
+
+- ослабление ArchUnit; исключения для парсера; дублирование списка ЕИ в UI; изменение правил импорта; схема БД; `tmp_pilot`; DEFECT-WH-HISTORY-CONSUMPTION-DELTA; Stage 8; commit/push
+
+### Acceptance criteria
+
+- [x] парсер не импортирует `com.tmp.warehouse.domain`
+- [x] нормализация/отказ ЕИ делегированы существующему `UnitOfMeasure.requireCode` через Public API
+- [x] `OneCSupplierOrderXlsxParserTest` PASS
+- [x] `WarehouseReceiptDialogSupportTest` PASS
+- [x] `Stage6WarehouseArchitectureTest` 12/12 PASS
+- [x] `git diff --check` PASS
+
+---
+
 ## DEFECT-WH-HISTORY-CONSUMPTION-DELTA — корреляция движений CONSUMPTION в истории склада
 
-**Status:** PLANNED
+**Status:** DONE
+**PO acceptance:** 2026-12-28
 **Stage:** Warehouse History (вне трека PROD-CONSUMPTION)
 **Depends on:** none
-**Module:** `tmp-warehouse`
+**Module:** `tmp-warehouse` (+ `tmp-ui-shell` History display; `tmp-production` IT regression)
 
 ### Problem
 
@@ -13946,13 +13985,15 @@ git diff --check
 
 - любые правки `JdbcWarehouseHistoryReadQuery` и UI Истории.
 
-### Acceptance criteria (когда задача будет взята отдельно)
+### Acceptance criteria (implementation 2026-12-28)
 
-- [ ] История `CONSUMPTION` показывает величину именно этой операции.
-- [ ] Несколько последовательных списаний одного материала/ячейки не смешивают дельты.
-- [ ] Production consumed-materials query по-прежнему не использует History SQL.
+- [x] История `CONSUMPTION` показывает величину именно этой операции (через `operation_id` + `quantity_delta`).
+- [x] Несколько последовательных списаний одного материала/ячейки не смешивают дельты.
+- [x] Production consumed-materials query по-прежнему не использует History SQL.
+- [x] V60 миграция; engine write path; MOVE destination; legacy «—»; specs обновлены; targeted tests PASS.
+- [x] PO acceptance → DONE (2026-12-28; AC-01…AC-17; дополнительные тесты 104/104 PASS).
 
-**Next on success:** не блокирует PROD-CONSUMPTION.
+**Next on success:** не блокирует PROD-CONSUMPTION. STAGE-3.5.15 overall остаётся **IN PROGRESS**.
 
 ---
 

@@ -41,14 +41,20 @@ public final class JdbcWarehouseMovementRepository implements WarehouseMovementR
         jdbcTemplate.update(
                 """
                 INSERT INTO warehouse.warehouse_movements (
-                    id, stock_position_id, operation_type, quantity_delta, created_at)
-                VALUES (?, ?, ?, ?, ?)
+                    id,
+                    stock_position_id,
+                    operation_type,
+                    quantity_delta,
+                    created_at,
+                    operation_id)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
                 row.id(),
                 row.stockPositionId(),
                 row.operationType().name(),
                 row.quantityDelta(),
-                Timestamp.from(row.createdAt()));
+                Timestamp.from(row.createdAt()),
+                row.operationId());
         return row.toDomain();
     }
 
@@ -57,7 +63,13 @@ public final class JdbcWarehouseMovementRepository implements WarehouseMovementR
         Objects.requireNonNull(stockPositionId, "stockPositionId");
         return jdbcTemplate.query(
                         """
-                        SELECT id, stock_position_id, operation_type, quantity_delta, created_at
+                        SELECT
+                            id,
+                            stock_position_id,
+                            operation_type,
+                            quantity_delta,
+                            created_at,
+                            operation_id
                         FROM warehouse.warehouse_movements
                         WHERE stock_position_id = ?
                         ORDER BY created_at, id
@@ -75,6 +87,7 @@ public final class JdbcWarehouseMovementRepository implements WarehouseMovementR
                 rs.getObject("stock_position_id", UUID.class),
                 WarehouseOperationType.valueOf(rs.getString("operation_type")),
                 rs.getBigDecimal("quantity_delta"),
-                rs.getTimestamp("created_at").toInstant());
+                rs.getTimestamp("created_at").toInstant(),
+                rs.getObject("operation_id", UUID.class));
     }
 }

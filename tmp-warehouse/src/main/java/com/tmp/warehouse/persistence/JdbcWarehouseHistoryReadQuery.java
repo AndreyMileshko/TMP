@@ -164,7 +164,10 @@ public final class JdbcWarehouseHistoryReadQuery implements WarehouseHistoryRead
                            WHEN 'TRANSFER_RECEIVE' THEN wo.quantity
                            WHEN 'TRANSFER_RETURN' THEN wo.quantity
                            WHEN 'MOVE' THEN wo.quantity
-                           ELSE COALESCE(phys.quantity_delta, wo.quantity)
+                           WHEN 'RECEIPT' THEN phys.quantity_delta
+                           WHEN 'CONSUMPTION' THEN phys.quantity_delta
+                           WHEN 'ADJUSTMENT' THEN phys.quantity_delta
+                           ELSE phys.quantity_delta
                          END
                        ) AS quantity,
                        (MIN(
@@ -338,12 +341,9 @@ public final class JdbcWarehouseHistoryReadQuery implements WarehouseHistoryRead
                   SELECT wm.quantity_delta
                   FROM warehouse.warehouse_movements wm
                   INNER JOIN warehouse.stock_positions sp ON sp.id = wm.stock_position_id
-                  WHERE sp.warehouse_id = wo.warehouse_id
+                  WHERE wm.operation_id = wo.id
                     AND sp.storage_cell_id = wo.storage_cell_id
-                    AND sp.material_reference_id = wo.material_reference_id
                     AND wm.operation_type = wo.operation_type
-                    AND wm.created_at >= wo.created_at
-                    AND wm.created_at <= wo.updated_at + INTERVAL '5 seconds'
                   ORDER BY wm.id
                   LIMIT 1
                 ) phys ON TRUE
@@ -353,14 +353,10 @@ public final class JdbcWarehouseHistoryReadQuery implements WarehouseHistoryRead
                   INNER JOIN warehouse.stock_positions sp ON sp.id = wm.stock_position_id
                   INNER JOIN warehouse.storage_cells sc
                     ON sc.id = sp.storage_cell_id AND sc.warehouse_id = sp.warehouse_id
-                  WHERE wo.operation_type = 'MOVE'
-                    AND sp.warehouse_id = wo.warehouse_id
-                    AND sp.material_reference_id = wo.material_reference_id
-                    AND sp.storage_cell_id <> wo.storage_cell_id
+                  WHERE wm.operation_id = wo.id
+                    AND wo.operation_type = 'MOVE'
                     AND wm.operation_type = 'MOVE'
                     AND wm.quantity_delta > 0
-                    AND wm.created_at >= wo.created_at
-                    AND wm.created_at <= wo.updated_at + INTERVAL '5 seconds'
                   ORDER BY wm.id
                   LIMIT 1
                 ) move_dest ON TRUE

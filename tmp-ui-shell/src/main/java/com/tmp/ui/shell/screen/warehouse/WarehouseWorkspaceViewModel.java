@@ -4315,7 +4315,9 @@ public final class WarehouseWorkspaceViewModel {
     }
 
     static String formatHistoryQuantity(String operationType, BigDecimal quantity) {
-        Objects.requireNonNull(quantity, "quantity");
+        if (quantity == null) {
+            return "—";
+        }
         if ("MOVE".equals(operationType)) {
             return DecimalUiFormat.formatRu(quantity.abs());
         }

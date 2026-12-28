@@ -1154,7 +1154,6 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
             Objects.requireNonNull(materialArticle, "materialArticle");
             Objects.requireNonNull(materialName, "materialName");
             Objects.requireNonNull(unitOfMeasure, "unitOfMeasure");
-            Objects.requireNonNull(quantity, "quantity");
             materialColor = materialColor == null ? "" : materialColor;
             materialSize = materialSize == null ? "" : materialSize;
             originOrderNumbers =

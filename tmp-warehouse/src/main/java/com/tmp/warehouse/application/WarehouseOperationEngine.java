@@ -5,6 +5,7 @@ import com.tmp.warehouse.domain.InvalidWarehouseStateException;
 import com.tmp.warehouse.domain.MaterialReference;
 import com.tmp.warehouse.domain.OperationOrigin;
 import com.tmp.warehouse.domain.StockPosition;
+import com.tmp.warehouse.domain.StockPositionId;
 import com.tmp.warehouse.domain.StockQuantity;
 import com.tmp.warehouse.domain.StockState;
 import com.tmp.warehouse.domain.StorageCellId;
@@ -229,13 +230,15 @@ public final class WarehouseOperationEngine {
                                         available,
                                         StockState.AVAILABLE,
                                         quantity.value().negate(),
-                                        WarehouseOperationType.TRANSFER_SEND);
+                                        WarehouseOperationType.TRANSFER_SEND,
+                                        operationId);
                                 applyInTransitIncrease(
                                         sourceWarehouseId,
                                         sourceCellId,
                                         material,
                                         quantity,
-                                        WarehouseOperationType.TRANSFER_SEND);
+                                        WarehouseOperationType.TRANSFER_SEND,
+                                        operationId);
                                 return operations.update(draft.complete());
                             }),
                     "Warehouse transfer send returned null: operationId=" + operationId);
@@ -311,13 +314,15 @@ public final class WarehouseOperationEngine {
                                         inTransit,
                                         StockState.IN_TRANSIT,
                                         quantity.value().negate(),
-                                        WarehouseOperationType.TRANSFER_RECEIVE);
+                                        WarehouseOperationType.TRANSFER_RECEIVE,
+                                        operationId);
                                 applyDestinationAvailableIncrease(
                                         destinationWarehouseId,
                                         destinationCellId,
                                         material,
                                         quantity,
-                                        WarehouseOperationType.TRANSFER_RECEIVE);
+                                        WarehouseOperationType.TRANSFER_RECEIVE,
+                                        operationId);
                                 return operations.update(draft.complete());
                             }),
                     "Warehouse transfer receive returned null: operationId=" + operationId);
@@ -388,13 +393,15 @@ public final class WarehouseOperationEngine {
                                         inTransit,
                                         StockState.IN_TRANSIT,
                                         quantity.value().negate(),
-                                        WarehouseOperationType.TRANSFER_RETURN);
+                                        WarehouseOperationType.TRANSFER_RETURN,
+                                        operationId);
                                 applyDestinationAvailableIncrease(
                                         warehouseId,
                                         returnStorageCellId,
                                         material,
                                         quantity,
-                                        WarehouseOperationType.TRANSFER_RETURN);
+                                        WarehouseOperationType.TRANSFER_RETURN,
+                                        operationId);
                                 return operations.update(draft.complete());
                             }),
                     "Warehouse transfer return returned null: operationId=" + operationId);
@@ -492,13 +499,8 @@ public final class WarehouseOperationEngine {
                             before.version());
         }
 
-        movements.append(
-                WarehouseMovement.record(
-                        WarehouseMovementId.generate(),
-                        resulting.id(),
-                        operation.type(),
-                        quantityDelta,
-                        clock.instant()));
+        appendMovement(
+                resulting.id(), operation.type(), quantityDelta, operation.id());
     }
 
     private void applyMoveLegs(
@@ -510,7 +512,8 @@ public final class WarehouseOperationEngine {
                 sourceBefore,
                 StockState.AVAILABLE,
                 moveQuantity.value().negate(),
-                WarehouseOperationType.MOVE);
+                WarehouseOperationType.MOVE,
+                operation.id());
 
         Optional<StockPosition> destinationExisting =
                 stockPositions.findByNaturalKey(
@@ -550,13 +553,11 @@ public final class WarehouseOperationEngine {
                             changed.stockState(),
                             before.version());
         }
-        movements.append(
-                WarehouseMovement.record(
-                        WarehouseMovementId.generate(),
-                        destinationUpdated.id(),
-                        WarehouseOperationType.MOVE,
-                        moveQuantity.value(),
-                        clock.instant()));
+        appendMovement(
+                destinationUpdated.id(),
+                WarehouseOperationType.MOVE,
+                moveQuantity.value(),
+                operation.id());
     }
 
     private void applyInTransitIncrease(
@@ -564,7 +565,8 @@ public final class WarehouseOperationEngine {
             StorageCellId cellId,
             MaterialReference material,
             StockQuantity quantity,
-            WarehouseOperationType operationType) {
+            WarehouseOperationType operationType,
+            WarehouseOperationId warehouseOperationId) {
         Optional<StockPosition> existing =
                 stockPositions.findByNaturalKey(
                         warehouseId, cellId, material, StockState.IN_TRANSIT);
@@ -573,16 +575,15 @@ public final class WarehouseOperationEngine {
                     StockPosition.of(
                             warehouseId, cellId, material, StockState.IN_TRANSIT, quantity);
             StockPosition persisted = stockPositions.create(created);
-            movements.append(
-                    WarehouseMovement.record(
-                            WarehouseMovementId.generate(),
-                            persisted.id(),
-                            operationType,
-                            quantity.value(),
-                            clock.instant()));
+            appendMovement(persisted.id(), operationType, quantity.value(), warehouseOperationId);
             return;
         }
-        applyQuantityDelta(existing.get(), StockState.IN_TRANSIT, quantity.value(), operationType);
+        applyQuantityDelta(
+                existing.get(),
+                StockState.IN_TRANSIT,
+                quantity.value(),
+                operationType,
+                warehouseOperationId);
     }
 
     private void applyDestinationAvailableIncrease(
@@ -590,7 +591,8 @@ public final class WarehouseOperationEngine {
             StorageCellId cellId,
             MaterialReference material,
             StockQuantity quantity,
-            WarehouseOperationType operationType) {
+            WarehouseOperationType operationType,
+            WarehouseOperationId warehouseOperationId) {
         Optional<StockPosition> existing =
                 stockPositions.findByNaturalKey(
                         warehouseId, cellId, material, StockState.AVAILABLE);
@@ -599,27 +601,23 @@ public final class WarehouseOperationEngine {
                     StockPosition.of(
                             warehouseId, cellId, material, StockState.AVAILABLE, quantity);
             StockPosition persisted = stockPositions.create(created);
-            movements.append(
-                    WarehouseMovement.record(
-                            WarehouseMovementId.generate(),
-                            persisted.id(),
-                            operationType,
-                            quantity.value(),
-                            clock.instant()));
+            appendMovement(persisted.id(), operationType, quantity.value(), warehouseOperationId);
             return;
         }
-        applyQuantityDelta(existing.get(), StockState.AVAILABLE, quantity.value(), operationType);
+        applyQuantityDelta(
+                existing.get(), StockState.AVAILABLE, quantity.value(), operationType, warehouseOperationId);
     }
 
     private void applyQuantityDelta(
             StockPosition before,
             StockState state,
             BigDecimal delta,
-            WarehouseOperationType operationType) {
+            WarehouseOperationType operationType,
+            WarehouseOperationId warehouseOperationId) {
         StockQuantity after = StockQuantity.of(before.quantity().value().add(delta));
         WarehouseOperation write =
                 WarehouseOperation.draft(
-                        WarehouseOperationId.generate(),
+                        warehouseOperationId,
                         operationType,
                         before.material(),
                         before.warehouseId(),
@@ -630,13 +628,23 @@ public final class WarehouseOperationEngine {
         StockPosition updated =
                 stockPositions.updateQuantityAndState(
                         changed.id(), changed.quantity(), changed.stockState(), before.version());
+        appendMovement(updated.id(), operationType, delta, warehouseOperationId);
+    }
+
+    private void appendMovement(
+            StockPositionId stockPositionId,
+            WarehouseOperationType operationType,
+            BigDecimal quantityDelta,
+            WarehouseOperationId warehouseOperationId) {
+        Objects.requireNonNull(warehouseOperationId, "warehouseOperationId");
         movements.append(
                 WarehouseMovement.record(
                         WarehouseMovementId.generate(),
-                        updated.id(),
+                        stockPositionId,
                         operationType,
-                        delta,
-                        clock.instant()));
+                        quantityDelta,
+                        clock.instant(),
+                        warehouseOperationId));
     }
 
     private WarehouseOperation attachActor(WarehouseOperation operation) {
@@ -758,13 +766,15 @@ public final class WarehouseOperationEngine {
                                         available,
                                         StockState.AVAILABLE,
                                         locked.quantity().value().negate(),
-                                        WarehouseOperationType.TRANSFER_SEND);
+                                        WarehouseOperationType.TRANSFER_SEND,
+                                        locked.id());
                                 applyInTransitIncrease(
                                         locked.warehouseId(),
                                         locked.storageCellId(),
                                         locked.material(),
                                         locked.quantity(),
-                                        WarehouseOperationType.TRANSFER_SEND);
+                                        WarehouseOperationType.TRANSFER_SEND,
+                                        locked.id());
                                 return operations.update(locked.complete());
                             }),
                     "Warehouse transfer send draft returned null: operationId=" + id);

@@ -664,6 +664,55 @@ class WarehouseSchemaFlywayTest {
         assertEquals(1, productionCount);
     }
 
+    @Test
+    void flywayRecordsV60WarehouseMovementOperationIdMigration() {
+        Integer applied =
+                jdbc.queryForObject(
+                        """
+                        SELECT COUNT(*) FROM flyway_schema_history
+                        WHERE version = '60' AND success = TRUE
+                        """,
+                        Integer.class);
+        assertEquals(1, applied);
+
+        String nullable =
+                jdbc.queryForObject(
+                        """
+                        SELECT is_nullable FROM information_schema.columns
+                        WHERE table_schema = 'warehouse'
+                          AND table_name = 'warehouse_movements'
+                          AND column_name = 'operation_id'
+                        """,
+                        String.class);
+        assertEquals("YES", nullable);
+
+        Integer fkCount =
+                jdbc.queryForObject(
+                        """
+                        SELECT COUNT(*) FROM information_schema.table_constraints tc
+                        JOIN information_schema.key_column_usage kcu
+                          ON tc.constraint_name = kcu.constraint_name
+                         AND tc.table_schema = kcu.table_schema
+                        WHERE tc.table_schema = 'warehouse'
+                          AND tc.table_name = 'warehouse_movements'
+                          AND tc.constraint_type = 'FOREIGN KEY'
+                          AND kcu.column_name = 'operation_id'
+                        """,
+                        Integer.class);
+        assertEquals(1, fkCount);
+
+        Integer indexCount =
+                jdbc.queryForObject(
+                        """
+                        SELECT COUNT(*) FROM pg_indexes
+                        WHERE schemaname = 'warehouse'
+                          AND tablename = 'warehouse_movements'
+                          AND indexname = 'idx_warehouse_movements_operation_id'
+                        """,
+                        Integer.class);
+        assertEquals(1, indexCount);
+    }
+
     private UUID insertMaterialReference(String article) {
         UUID materialId = UUID.randomUUID();
         jdbc.update(

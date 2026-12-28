@@ -1,3 +1,89 @@
+## DEFECT-WH-HISTORY-CONSUMPTION-DELTA — PO acceptance — DONE — 2026-12-28
+
+**Status:** DONE (принято PO 2026-12-28)
+**Stage:** Warehouse History; STAGE-3.5.15 remains IN PROGRESS
+**Commit / push / tmp_pilot migration:** не выполнялись
+
+### Acceptance
+
+PO принял реализацию DEFECT-WH-HISTORY-CONSUMPTION-DELTA и дополнительную верификацию (Production IT / Flyway V60; непустая БД). Все замечания устранены. Критерии **AC-01…AC-17** — выполнены. Дополнительные тесты **104/104 PASS**. Незакоммиченные изменения обоих warehouse-дефектов сохранены. Код и тесты в этой фиксации не менялись; повторные сборки не запускались.
+
+### Next
+
+STAGE-3.5.15 не закрывать. Stage 8 implementation не начинать; Start Gate не пройден. Ожидать указаний PO по контрольному коммиту.
+
+---
+
+## DEFECT-WH-HISTORY-CONSUMPTION-DELTA — operation_id + History correlation — VERIFYING — 2026-12-28
+
+**Status:** VERIFYING (позднее принято PO 2026-12-28 → DONE)
+**Stage:** Warehouse History; STAGE-3.5.15 IN PROGRESS
+**Commit / push / tmp_pilot migration:** не выполнялись
+
+### Решение
+
+Вариант Б1: `warehouse_movements.operation_id` → `warehouse_operations.id` (1:N, nullable для legacy). Новые движения пишутся из `WarehouseOperationEngine` в той же транзакции, что операция и остаток. `JdbcWarehouseHistoryReadQuery` использует прямую связь; для RECEIPT/CONSUMPTION/ADJUSTMENT — `quantity_delta` движения операции; MOVE destination — входящее движение по `operation_id`; без временного окна и без fallback на `warehouse_operations.quantity` как дельту. Неизвестные исторические количества → null → UI «—». Backfill не выполняется.
+
+### Миграция
+
+`V60__warehouse_movement_operation_id.sql` — колонка, FK, индекс `idx_warehouse_movements_operation_id`.
+
+### Документация
+
+Warehouse Specification v1.23; Database Specification v1.3.
+
+### Проверки (целевые, не full reactor)
+
+См. VERIFICATION-LOG запись 2026-12-28 DEFECT-WH-HISTORY-CONSUMPTION-DELTA.
+
+### Next
+
+Ожидание приёмки PO. Не закрывать в DONE автоматически. Stage 8 не начинать.
+
+---
+
+## DEFECT-WH-UI-UOM-BOUNDARY — UI parser Warehouse domain import — DONE — 2026-12-28
+
+**Status:** DONE (принято PO 2026-12-28)
+**Stage:** Warehouse / UI boundary; STAGE-3.5.15 remains IN PROGRESS
+**Commit / push:** не выполнялись
+
+### Acceptance
+
+PO принял DEFECT-WH-UI-UOM-BOUNDARY. Незакоммиченные изменения предыдущей реализации сохранены. Код, тесты и схема в этой фиксации не менялись.
+
+### Next
+
+На дату приёмки UOM дефект History оставался в работе; оба дефекта закрыты PO 2026-12-28 (см. записи выше).
+
+---
+
+## DEFECT-WH-UI-UOM-BOUNDARY — UI parser Warehouse domain import — VERIFYING — 2026-12-23
+
+**Status:** VERIFYING (позднее принято PO 2026-12-28 → DONE)
+**Stage:** Warehouse / UI boundary; STAGE-3.5.15 remains IN PROGRESS
+**Commit / push:** не выполнялись
+
+### Root cause
+
+`OneCSupplierOrderXlsxParser` импортировал `com.tmp.warehouse.domain.UnitOfMeasure` и вызывал `requireCode`. Это нарушало `Stage6WarehouseArchitectureTest` (`uiShellUsesOnlyWarehousePublicApi`, `externalModulesUseOnlyWarehousePublicApi`). Существующий Public API `listUnitOfMeasures()` возвращает только канонические коды и не нормализует алиасы. `UnitOfMeasureKeys` умел только `equalForKey`.
+
+### Fix
+
+- `UnitOfMeasureKeys.requireCode` делегирует `UnitOfMeasure.requireCode` без раскрытия domain-типа.
+- Парсер вызывает `UnitOfMeasureKeys.requireCode`. Правила ЕИ и сообщения импорта не менялись.
+- Регрессия: `UnitOfMeasureKeysTest`.
+
+### Verification
+
+См. VERIFICATION-LOG DEFECT-WH-UI-UOM-BOUNDARY (2026-12-23). Parser 14/14, Receipt 16/16, UoM 6+3, Architecture 12/12 PASS.
+
+### Next
+
+STOP. Ожидать приёмку PO. STAGE-3.5.15 не закрывать. Stage 8 не начинать.
+
+---
+
 ## STAGE-8-CUTTING-DOCS-000 — финальная приёмка — DONE — 2026-12-23
 
 **Status:** DONE

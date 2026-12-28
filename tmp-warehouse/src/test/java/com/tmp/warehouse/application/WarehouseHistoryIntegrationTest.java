@@ -186,6 +186,192 @@ class WarehouseHistoryIntegrationTest {
     }
 
     @Test
+    void sequentialConsumptionsFromSameCellShowEachOperationDelta() {
+        UUID warehouseId = createWarehouse("WH-DELTA", "Delta WH");
+        assign(warehouseId);
+        UUID cell = createCell(warehouseId, "D-01");
+        bundle.api()
+                .receive(
+                        new ReceiptCommand(
+                                "DELTA-1",
+                                "Delta Material",
+                                "",
+                                "",
+                                "шт",
+                                new BigDecimal("100"),
+                                warehouseId,
+                                cell));
+        UUID materialId = materialId("DELTA-1");
+
+        bundle.api()
+                .consume(new ConsumptionCommand(materialId, new BigDecimal("7"), warehouseId, cell));
+        bundle.api()
+                .consume(new ConsumptionCommand(materialId, new BigDecimal("3"), warehouseId, cell));
+
+        Instant sameTime = Instant.parse("2026-09-11T10:05:00Z");
+        jdbc.update(
+                """
+                UPDATE warehouse.warehouse_operations
+                   SET created_at = ?, updated_at = ?
+                 WHERE operation_type = 'CONSUMPTION'
+                   AND warehouse_id = ?
+                """,
+                Timestamp.from(sameTime),
+                Timestamp.from(sameTime),
+                warehouseId);
+
+        WarehouseHistoryPage page = listAll(warehouseId);
+        List<WarehouseHistoryEntryView> consumptions =
+                page.content().stream()
+                        .filter(row -> "CONSUMPTION".equals(row.operationType()))
+                        .toList();
+        assertEquals(2, consumptions.size());
+        List<BigDecimal> deltas =
+                consumptions.stream().map(WarehouseHistoryEntryView::quantity).toList();
+        assertTrue(
+                deltas.stream().anyMatch(q -> q != null && q.compareTo(new BigDecimal("-7")) == 0));
+        assertTrue(
+                deltas.stream().anyMatch(q -> q != null && q.compareTo(new BigDecimal("-3")) == 0));
+    }
+
+    @Test
+    void multipleReceiptsInSameCellShowDistinctQuantities() {
+        UUID warehouseId = createWarehouse("WH-RCPT", "Receipt WH");
+        assign(warehouseId);
+        UUID cell = createCell(warehouseId, "R-01");
+        bundle.api()
+                .receive(
+                        new ReceiptCommand(
+                                "R-MAT",
+                                "Receipt Mat",
+                                "",
+                                "",
+                                "шт",
+                                new BigDecimal("11"),
+                                warehouseId,
+                                cell));
+        bundle.api()
+                .receive(
+                        new ReceiptCommand(
+                                "R-MAT",
+                                "Receipt Mat",
+                                "",
+                                "",
+                                "шт",
+                                new BigDecimal("5"),
+                                warehouseId,
+                                cell));
+
+        WarehouseHistoryPage page = listAll(warehouseId);
+        List<WarehouseHistoryEntryView> receipts =
+                page.content().stream()
+                        .filter(row -> "RECEIPT".equals(row.operationType()))
+                        .toList();
+        assertEquals(2, receipts.size());
+        List<BigDecimal> amounts =
+                receipts.stream().map(WarehouseHistoryEntryView::quantity).toList();
+        assertTrue(
+                amounts.stream().anyMatch(q -> q != null && q.compareTo(new BigDecimal("11")) == 0));
+        assertTrue(
+                amounts.stream().anyMatch(q -> q != null && q.compareTo(new BigDecimal("5")) == 0));
+    }
+
+    @Test
+    void legacyConsumptionWithoutOperationLinkShowsUnknownQuantity() {
+        UUID warehouseId = createWarehouse("WH-LEG", "Legacy WH");
+        assign(warehouseId);
+        UUID cell = createCell(warehouseId, "L-01");
+        bundle.api()
+                .receive(
+                        new ReceiptCommand(
+                                "LEG-1",
+                                "Legacy",
+                                "",
+                                "",
+                                "шт",
+                                new BigDecimal("10"),
+                                warehouseId,
+                                cell));
+        UUID materialId = materialId("LEG-1");
+        UUID positionId =
+                jdbc.queryForObject(
+                        """
+                        SELECT id FROM warehouse.stock_positions
+                         WHERE material_reference_id = ? AND storage_cell_id = ?
+                        """,
+                        UUID.class,
+                        materialId,
+                        cell);
+        UUID operationId = UUID.randomUUID();
+        Instant occurred = Instant.parse("2026-09-11T11:00:00Z");
+        jdbc.update(
+                """
+                INSERT INTO warehouse.warehouse_operations (
+                    id, operation_type, status, warehouse_id, storage_cell_id,
+                    material_reference_id, quantity, stock_state, version,
+                    created_at, updated_at)
+                VALUES (?, 'CONSUMPTION', 'COMPLETED', ?, ?, ?, ?, 'AVAILABLE', 0, ?, ?)
+                """,
+                operationId,
+                warehouseId,
+                cell,
+                materialId,
+                new BigDecimal("8"),
+                Timestamp.from(occurred),
+                Timestamp.from(occurred));
+        jdbc.update(
+                """
+                INSERT INTO warehouse.warehouse_movements (
+                    id, stock_position_id, operation_type, quantity_delta, created_at, operation_id)
+                VALUES (?, ?, 'CONSUMPTION', ?, ?, NULL)
+                """,
+                UUID.randomUUID(),
+                positionId,
+                new BigDecimal("-2"),
+                Timestamp.from(occurred));
+
+        WarehouseHistoryPage page = listAll(warehouseId);
+        WarehouseHistoryEntryView legacy =
+                page.content().stream()
+                        .filter(row -> "CONSUMPTION".equals(row.operationType()))
+                        .findFirst()
+                        .orElseThrow();
+        assertNull(legacy.quantity());
+    }
+
+    @Test
+    void newMovementsPersistWarehouseOperationLink() {
+        UUID warehouseId = createWarehouse("WH-LINK", "Link WH");
+        assign(warehouseId);
+        UUID cell = createCell(warehouseId, "K-01");
+        bundle.api()
+                .receive(
+                        new ReceiptCommand(
+                                "LINK-1",
+                                "Link Mat",
+                                "",
+                                "",
+                                "шт",
+                                new BigDecimal("6"),
+                                warehouseId,
+                                cell));
+        UUID materialId = materialId("LINK-1");
+        bundle.api()
+                .consume(new ConsumptionCommand(materialId, new BigDecimal("2"), warehouseId, cell));
+
+        Long unlinked =
+                jdbc.queryForObject(
+                        """
+                        SELECT COUNT(*) FROM warehouse.warehouse_movements wm
+                        INNER JOIN warehouse.warehouse_operations wo
+                          ON wo.id = wm.operation_id
+                        WHERE wo.operation_type = 'CONSUMPTION'
+                        """,
+                        Long.class);
+        assertEquals(1L, unlinked);
+    }
+
+    @Test
     void receiptMoveConsumptionAdjustmentAppearWithPhysicalQuantities() {
         UUID warehouseId = createWarehouse("WH-H1", "History One");
         assign(warehouseId);

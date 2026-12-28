@@ -787,6 +787,9 @@ class WarehouseWorkspaceViewModelTest {
                 "-0,5",
                 WarehouseWorkspaceViewModel.formatHistoryQuantity(
                         "TRANSFER_SEND", new BigDecimal("-0.500000")));
+        assertEquals(
+                "—",
+                WarehouseWorkspaceViewModel.formatHistoryQuantity("CONSUMPTION", null));
     }
 
     @Test

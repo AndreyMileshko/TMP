@@ -165,7 +165,8 @@ public final class WarehousePersistenceModels {
             UUID stockPositionId,
             WarehouseOperationType operationType,
             BigDecimal quantityDelta,
-            Instant createdAt) {
+            Instant createdAt,
+            UUID operationId) {
 
         public WarehouseMovementRow {
             Objects.requireNonNull(id, "id");
@@ -177,12 +178,15 @@ public final class WarehousePersistenceModels {
 
         public static WarehouseMovementRow fromDomain(WarehouseMovement movement) {
             Objects.requireNonNull(movement, "movement");
+            UUID linkedOperationId =
+                    movement.warehouseOperationId().map(WarehouseOperationId::value).orElse(null);
             return new WarehouseMovementRow(
                     movement.id().value(),
                     movement.stockPositionId().value(),
                     movement.operationType(),
                     movement.quantityDelta(),
-                    movement.createdAt());
+                    movement.createdAt(),
+                    linkedOperationId);
         }
 
         public WarehouseMovement toDomain() {
@@ -191,7 +195,8 @@ public final class WarehousePersistenceModels {
                     StockPositionId.of(stockPositionId),
                     operationType,
                     quantityDelta,
-                    createdAt);
+                    createdAt,
+                    operationId == null ? null : WarehouseOperationId.of(operationId));
         }
     }
 

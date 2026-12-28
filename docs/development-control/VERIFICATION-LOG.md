@@ -1,3 +1,221 @@
+## 2026-12-28 — DEFECT-WH-HISTORY-CONSUMPTION-DELTA — PO acceptance
+
+**Date:** 2026-12-28
+**Scope:** приёмка PO пакета DEFECT-WH-HISTORY-CONSUMPTION-DELTA (+ совместная фиксация DEFECT-WH-UI-UOM-BOUNDARY DONE)
+**Overall:** **DONE** (принято PO)
+**Повторные сборки / тесты:** NOT RUN (по указанию PO)
+**tmp_pilot:** NOT touched; V60 NOT applied
+**Full reactor:** NOT RUN
+**Commit / push:** NOT EXECUTED
+
+### Подтверждение PO
+
+| Check | Result |
+|---|---|
+| Acceptance criteria **AC-01…AC-17** | **PASS** (все выполнены) |
+| Дополнительные targeted tests (после install) | **104/104 PASS** — Production IT 16; Stage6+Stage7 architecture 87; `WarehouseMovementOperationIdV57ToV60MigrationIT` 1 |
+| Production IT Flyway | **v60** на актуальном `tmp-warehouse` classpath (см. запись дополнительной верификации ниже) |
+| Миграция V60 на непустой тестовой БД | **PASS** — `WarehouseMovementOperationIdV57ToV60MigrationIT` |
+| `tmp_pilot` | NOT modified |
+| Незакоммиченные изменения обоих дефектов | сохранены |
+| `git diff --check` | **PASS** (на момент приёмки) |
+
+### Task status after acceptance
+
+| Task | Status |
+|---|---|
+| DEFECT-WH-HISTORY-CONSUMPTION-DELTA | **DONE** |
+| DEFECT-WH-UI-UOM-BOUNDARY | **DONE** |
+| STAGE-3.5.15 | **IN PROGRESS** |
+| Stage 8 implementation | **NOT STARTED** |
+| Stage 8 Start Gate | **NOT PASSED** |
+
+**STOP.** Ожидать указаний PO по контрольному коммиту (предлагаемая тема: `fix(warehouse): restore module boundaries and movement traceability`).
+
+---
+
+## 2026-12-28 — DEFECT-WH-HISTORY-CONSUMPTION-DELTA — дополнительная верификация (Production IT / V60)
+
+**Date:** 2026-12-28
+**Scope:** устранение замечания PO к Production IT; повторная проверка на актуальных артефактах
+**Overall:** **PASS**
+**tmp_pilot:** NOT touched
+**Full reactor:** NOT RUN
+**Commit / push:** NOT EXECUTED
+
+### Причина остановки Flyway на v57 в первом отчёте
+
+1. **`mvn -pl tmp-production -Dtest=… test` без предварительного `install` обновлённого `tmp-warehouse`.** Test classpath подтягивает `com.tmp:tmp-warehouse:0.1.0-SNAPSHOT` из `~/.m2`. Установленный JAR **не содержал** `db/migration/V60__…` (проверка: `jar tf …/tmp-warehouse-0.1.0-SNAPSHOT.jar` — пусто до install, после install — есть V60).
+2. **Fixture Production IT не ограничивает версию:** `Flyway.configure().locations("classpath:db/migration").load().migrate()` — без `.target()`. Остановка на v57 была следствием **отсутствия V60 в classpath**, не намеренной конфигурации.
+3. **Состав миграций:** объединённый `classpath:db/migration` из транзитивных модулей (`tmp-infra-db`, `tmp-document-engine`, `tmp-security`, `tmp-warehouse`, `tmp-order-management`, `tmp-production`). Модуль **`tmp-reference-data` не в зависимостях** Production → V58/V59 на этом classpath отсутствуют (нормально); после V57 следующая доступная — **V60**.
+4. **WarehouseOperationEngine** — из того же обновлённого `tmp-warehouse` JAR после `install`.
+
+### Актуализация артефактов
+
+```text
+.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-production,:tmp-ui-shell,:tmp-architecture-tests -am install -DskipTests
+```
+
+~**3:01** — SUCCESS (модули reactor по `-am`, без прогона тестов).
+
+### Повторные целевые прогоны (после install)
+
+| Команда | Tests | Failures | Skipped | ~Duration |
+|---|---:|---:|---:|---|
+| `mvn -pl tmp-production -Dtest=ReleaseProductsPostgresIT,ListConsumedMaterialsPostgresIT test` | **16** (12 + 4) | 0 | 0 | ~46 s |
+| `mvn -pl tmp-architecture-tests -Dtest=Stage6WarehouseArchitectureTest,Stage7ProductionArchitectureTest test` | **87** (Stage6: 12; Stage7: 75) | 0 | 0 | ~13 s |
+| `mvn -pl tmp-warehouse -Dtest=WarehouseMovementOperationIdV57ToV60MigrationIT test` | **1** | 0 | 0 | ~24 s |
+
+**Flyway в Production IT (после install):** лог migrate — `now at version v60` (58 migrations applied; V60 `warehouse movement operation id`).
+
+**Подтверждение интеграции:**
+
+- `ReleaseProductsPostgresIT.flywayClasspathIncludesWarehouseMovementOperationIdMigration` — history version **60**, колонка `operation_id` nullable.
+- `ReleaseProductsPostgresIT.releaseConsumptionMovementsReferenceWarehouseOperations` — после Release движение CONSUMPTION имеет `operation_id` операции; unlinked CONSUMPTION movements = 0.
+- Существующий `releasePostFailureAfterSuccessfulConsumptionRollsBackStock` — rollback без частичного проведения (без изменений).
+- `ListConsumedMaterialsPostgresIT` — 4/4 PASS на схеме v60.
+
+### Миграция на непустой БД
+
+**Тест:** `WarehouseMovementOperationIdV57ToV60MigrationIT.v60OnNonemptyDatabasePreservesLegacyRowsAndLinksNewMovements`
+
+Сценарий: Flyway `target("57")` → seed operations/movements (legacy movement без `operation_id`) → полный migrate до **v60** → counts сохранены, legacy `operation_id` NULL → новый consume через `WarehouseOperationEngine` записывает связь.
+
+`WarehouseSchemaFlywayTest.flywayRecordsV60WarehouseMovementOperationIdMigration` — только **чистая** БД (колонка/FK/индекс); непустая БД покрыта отдельным IT выше.
+
+### Дополнительные изменения кода (верификация)
+
+- `tmp-warehouse/.../WarehouseMovementOperationIdV57ToV60MigrationIT.java` (new)
+- `tmp-production/.../ReleaseProductsPostgresIT.java` — 2 регрессионных теста V60 / `operation_id`
+
+`git diff --check` — PASS.
+
+---
+
+## 2026-12-28 — DEFECT-WH-HISTORY-CONSUMPTION-DELTA
+
+**Date:** 2026-12-28
+**Scope:** V60 `operation_id`; WarehouseOperationEngine write path; JdbcWarehouseHistoryReadQuery; History nullable quantity + UI «—»; specs v1.23 / v1.3
+**Overall:** **PASS** (targeted; full reactor NOT RUN)
+**tmp_pilot:** NOT touched; V60 NOT applied
+**Commit / push:** NOT EXECUTED
+
+| Command | Duration (approx) | Result |
+|---|---|---|
+| `mvn -pl tmp-warehouse -am -DskipTests compile` | ~11 s | PASS |
+| `mvn -pl tmp-warehouse -Dtest=WarehouseHistoryIntegrationTest,JdbcWarehouseMovementRepositoryTest,WarehouseSchemaFlywayTest,WarehouseOperationEngineIntegrationTest,WarehouseConsumptionServiceIntegrationTest test` | ~76 s | **30 tests, 0 fail** |
+| `mvn -pl tmp-warehouse -Dtest=WarehouseOperationEngineTest,WarehouseMovementTest,WarehouseOperationEngineTransferReturnTest test` | ~17 s | PASS |
+| `mvn -pl tmp-architecture-tests -Dtest=Stage6WarehouseArchitectureTest test` | ~16 s | **12/12 PASS** |
+| `mvn -pl tmp-architecture-tests -Dtest=Stage7ProductionArchitectureTest test` | ~12 s | PASS |
+| `mvn -pl tmp-production -Dtest=ReleaseProductsPostgresIT,ListConsumedMaterialsPostgresIT test` | ~41 s | PASS |
+| `mvn -pl tmp-ui-shell -Dtest=WarehouseWorkspaceViewModelTest#formatHistoryQuantity* test` | ~23 s | PASS |
+| `git diff --check` | &lt;1 s | PASS |
+
+**Notes:** Testcontainers required Docker Desktop; daemon was started for integration runs. Production module IT classpath Flyway stopped at **v57** in isolated DB (warehouse V60 not on that test classpath); release/consumed-materials behavior unchanged.
+
+---
+
+## 2026-12-28 — DEFECT-WH-UI-UOM-BOUNDARY PO acceptance
+
+**Date:** 2026-12-28
+**Scope:** фиксация приёмки PO; повторные сборки и тесты не запускались
+**Overall:** **DONE** (принято PO)
+**HEAD baseline:** `870dcbbfbe4a63f5f28019a2e16c84189d08766a`
+**Full reactor:** NOT RUN
+**DB / tmp_pilot:** not used
+**STAGE-3.5.15:** remains **IN PROGRESS**
+**Stage 8 implementation:** NOT STARTED
+**Task status:** **DONE**
+**DEFECT-WH-HISTORY-CONSUMPTION-DELTA:** **DONE** (принято PO 2026-12-28; см. запись PO acceptance выше)
+**Commit / push:** NOT EXECUTED
+
+Предыдущие targeted checks 2026-12-23 остаются evidence: Parser 14/14, Receipt 16/16, UoM 9/9, Architecture 12/12 PASS. Незакоммиченные изменения обоих дефектов сохранены.
+
+---
+
+## 2026-12-23 — DEFECT-WH-UI-UOM-BOUNDARY
+
+**Date:** 2026-12-23
+**Scope:** устранение зависимости `OneCSupplierOrderXlsxParser` от `com.tmp.warehouse.domain.UnitOfMeasure`
+**Overall:** **PASS** (targeted parser / receipt / UoM / Stage 6 architecture)
+**HEAD baseline:** `870dcbbfbe4a63f5f28019a2e16c84189d08766a`
+**Full reactor:** NOT RUN
+**DB / tmp_pilot:** not used
+**STAGE-3.5.15:** remains **IN PROGRESS**
+**Stage 8 implementation:** NOT STARTED
+**Task status:** **DONE** (принято PO 2026-12-28; на дату прогона 2026-12-23 оставался VERIFYING)
+
+### Commands
+
+| Check | Command | Result |
+|---|---|---|
+| Prepare | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-ui-shell,:tmp-architecture-tests -am install -DskipTests` | **BUILD SUCCESS** (~2:59 min) |
+| Parser + Receipt | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-ui-shell "-Dtest=OneCSupplierOrderXlsxParserTest,WarehouseReceiptDialogSupportTest" test` | **PASS** — 30/30 (parser 14, receipt 16); Maven 10.929 s |
+| UoM rules | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=UnitOfMeasureTest,UnitOfMeasureKeysTest" test` | **PASS** — 9/9 (domain 6, public API 3); Maven 10.685 s |
+| Architecture | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-architecture-tests "-Dtest=Stage6WarehouseArchitectureTest" test` | **PASS** — 12/12; Maven 8.705 s |
+
+Failures: 0. Skipped: 0. Import aliases `м`/`шт` and unsupported unit rejection remain covered by existing parser tests.
+
+---
+
+## 2026-12-23 — STAGE-3.5.15 targeted automated verification
+
+**Date:** 2026-12-23
+**Scope:** STAGE-3.5.15 targeted automated checks A1 / A2 / A3 on current HEAD
+**Overall:** **PARTIAL** — A1 PASS, A2 PASS, A3 FAIL
+**HEAD:** `870dcbbfbe4a63f5f28019a2e16c84189d08766a` (`master`, working tree clean at start)
+**Java / Maven:** OpenJDK 21.0.11 Temurin; Apache Maven 3.9.9 (`.tools/apache-maven-3.9.9/bin/mvn.cmd`)
+**Docker:** Desktop 4.82.0 / Engine 29.6.1
+**DB:** Testcontainers `postgres:16-alpine` only; `tmp_pilot` not used
+**Full reactor:** NOT RUN
+**STAGE-3.5.15:** remains **IN PROGRESS**
+**Stage 8 implementation:** NOT STARTED
+
+### Artifact freshness
+
+Local `tmp-ui-shell` / `tmp-production` classes were older than last Java commit `4cb55e7` (2026-12-22 01:24 +07). Prepared limited module group with tests skipped:
+
+```powershell
+.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-ui-shell,:tmp-warehouse,:tmp-architecture-tests -am install -DskipTests
+```
+
+Result: **BUILD SUCCESS** (~2:44 min). `tmp-load-runner` not included. Subsequent targeted runs used these rebuilt artifacts.
+
+### Commands and results
+
+| Gate | Command | Result | Tests | Duration |
+|---|---|---|---|---|
+| A1 GUI | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-ui-shell "-Dtest=WarehouseWorkspaceViewModelTest,WarehouseWorkspaceTasksJitterFxTest,WarehouseWorkspaceHistoryJitterFxTest,WarehouseWorkspaceStocksJitterFxTest,WarehouseTaskDialogSupportTest,WarehouseMoveDialogSupportTest,WarehouseReceiptDialogSupportTest,WarehouseWorkspaceMoveDialogWiringTest" test` | **PASS** | 133 run / 0 fail / 0 error / 0 skip | Maven 13.598 s |
+| A1 Production VM | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-ui-shell "-Dtest=ProductionWorkbenchViewModelTest" test` | **PASS** | 39 / 0 / 0 / 0 | Maven 6.051 s |
+| A2 backend | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse "-Dtest=WarehouseStockByCellsIntegrationTest,WarehouseHistoryIntegrationTest,WarehouseAdjustmentServiceTest,WarehouseAdjustmentServiceIntegrationTest,WarehouseOperationalInboxIntegrationTest,WarehouseProductionAssignmentIntegrationTest" test` | **PASS** | 52 / 0 / 0 / 0 | Maven 1:50 min |
+| A3 architecture | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-architecture-tests "-Dtest=Stage6WarehouseArchitectureTest" test` | **FAIL** | 12 / 2 / 0 / 0 | Maven 8.863 s |
+
+A1 class counts: ViewModel 94, Receipt 16, TaskDialog 10, MoveDialog 4, Tasks jitter 3, Move wiring 3, History jitter 2, Stocks jitter 1.
+
+A2 class counts: Inbox 17, StockByCells 11, History 8, ProductionAssignment 8, AdjustmentService 6, Adjustment IT 2.
+
+### A3 failure
+
+`Stage6WarehouseArchitectureTest.uiShellUsesOnlyWarehousePublicApi` and `externalModulesUseOnlyWarehousePublicApi` failed.
+
+`OneCSupplierOrderXlsxParser` (`tmp-ui-shell`) imports `com.tmp.warehouse.domain.UnitOfMeasure` and calls `UnitOfMeasure.requireCode` at lines 337 and 414. Classification: architecture/module-boundary defect from STAGE-3.5.16 parser, not Maven/Docker/stale artifacts. Code not changed in this verification.
+
+Minimal proposed fix (not executed): UI parser must not depend on Warehouse domain; validate units through `com.tmp.warehouse.api` or a UI-local allowed-unit list; re-run `Stage6WarehouseArchitectureTest`.
+
+### Known defect DEFECT-WH-HISTORY-CONSUMPTION-DELTA
+
+Not fixed. History source/tests unchanged. `WarehouseHistoryIntegrationTest` **8/8 PASS**. Existing History tests do **not** assert distinct quantities for two rapid CONSUMPTION rows of the same cell/material (`consumptionOriginIsDurableInHistoryAndLegacyRowsRemainReadable` checks origin metadata only). PASS of current History tests is **not** evidence that the defect is gone.
+
+### AC-13 note
+
+`ProductionWorkbenchViewModelTest` 39/39 PASS, including `openOrderCardShowsHeaderFieldsAndPositions` and `acceptWholeOrderDelegatesToApplicationApi`. Current class no longer contains the 2026-09-14 methods for secondary material-availability failure / false «Заказ не найден». Mapper coverage remains in unrun `ProductionUiErrorMapperTest`.
+
+### Status
+
+STAGE-3.5.15 remains IN PROGRESS. Manual GUI acceptance not started. Stage 8 not started. No commit / no push.
+
+---
+
 ## 2026-12-23 — STAGE-8-CUTTING-DOCS-000 final acceptance
 
 | Verification | Result |

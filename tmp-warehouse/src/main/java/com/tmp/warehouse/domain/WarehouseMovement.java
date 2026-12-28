@@ -3,6 +3,7 @@ package com.tmp.warehouse.domain;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Immutable warehouse movement history record (Specification §9).
@@ -17,18 +18,21 @@ public final class WarehouseMovement {
     private final WarehouseOperationType operationType;
     private final BigDecimal quantityDelta;
     private final Instant createdAt;
+    private final WarehouseOperationId warehouseOperationId;
 
     private WarehouseMovement(
             WarehouseMovementId id,
             StockPositionId stockPositionId,
             WarehouseOperationType operationType,
             BigDecimal quantityDelta,
-            Instant createdAt) {
+            Instant createdAt,
+            WarehouseOperationId warehouseOperationId) {
         this.id = id;
         this.stockPositionId = stockPositionId;
         this.operationType = operationType;
         this.quantityDelta = quantityDelta;
         this.createdAt = createdAt;
+        this.warehouseOperationId = warehouseOperationId;
     }
 
     /**
@@ -40,12 +44,23 @@ public final class WarehouseMovement {
             WarehouseOperationType operationType,
             BigDecimal quantityDelta,
             Instant createdAt) {
+        return record(id, stockPositionId, operationType, quantityDelta, createdAt, null);
+    }
+
+    public static WarehouseMovement record(
+            WarehouseMovementId id,
+            StockPositionId stockPositionId,
+            WarehouseOperationType operationType,
+            BigDecimal quantityDelta,
+            Instant createdAt,
+            WarehouseOperationId warehouseOperationId) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(stockPositionId, "stockPositionId");
         Objects.requireNonNull(operationType, "operationType");
         Objects.requireNonNull(quantityDelta, "quantityDelta");
         Objects.requireNonNull(createdAt, "createdAt");
-        return new WarehouseMovement(id, stockPositionId, operationType, quantityDelta, createdAt);
+        return new WarehouseMovement(
+                id, stockPositionId, operationType, quantityDelta, createdAt, warehouseOperationId);
     }
 
     public WarehouseMovementId id() {
@@ -66,6 +81,10 @@ public final class WarehouseMovement {
 
     public Instant createdAt() {
         return createdAt;
+    }
+
+    public Optional<WarehouseOperationId> warehouseOperationId() {
+        return Optional.ofNullable(warehouseOperationId);
     }
 
     @Override
@@ -96,6 +115,8 @@ public final class WarehouseMovement {
                 + quantityDelta
                 + ", createdAt="
                 + createdAt
+                + ", warehouseOperationId="
+                + warehouseOperationId
                 + '}';
     }
 }

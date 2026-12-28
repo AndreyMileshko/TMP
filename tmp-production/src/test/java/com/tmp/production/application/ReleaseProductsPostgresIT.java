@@ -472,6 +472,57 @@ class ReleaseProductsPostgresIT {
     }
 
     @Test
+    void flywayClasspathIncludesWarehouseMovementOperationIdMigration() {
+        Integer applied =
+                jdbc.queryForObject(
+                        """
+                        SELECT COUNT(*) FROM flyway_schema_history
+                        WHERE version = '60' AND success = TRUE
+                        """,
+                        Integer.class);
+        assertEquals(1, applied);
+        String nullable =
+                jdbc.queryForObject(
+                        """
+                        SELECT is_nullable FROM information_schema.columns
+                        WHERE table_schema = 'warehouse'
+                          AND table_name = 'warehouse_movements'
+                          AND column_name = 'operation_id'
+                        """,
+                        String.class);
+        assertEquals("YES", nullable);
+    }
+
+    @Test
+    void releaseConsumptionMovementsReferenceWarehouseOperations() {
+        ReleaseScenario scenario = prepareScenario(bd(20));
+        ReleaseProductsService service = newService(warehouseApi, releaseDocumentService);
+        ReleaseProductsResult result =
+                service.releaseProducts(releaseCommand(scenario, bd("4.000000"), List.of()));
+
+        assertEquals(1, result.consumptionReferences().size());
+        UUID operationId = result.consumptionReferences().getFirst().operationId();
+        Integer linked =
+                jdbc.queryForObject(
+                        """
+                        SELECT COUNT(*) FROM warehouse.warehouse_movements
+                        WHERE operation_type = 'CONSUMPTION'
+                          AND operation_id = ?
+                        """,
+                        Integer.class,
+                        operationId);
+        assertEquals(1, linked);
+        Integer unlinkedConsumptions =
+                jdbc.queryForObject(
+                        """
+                        SELECT COUNT(*) FROM warehouse.warehouse_movements
+                        WHERE operation_type = 'CONSUMPTION' AND operation_id IS NULL
+                        """,
+                        Integer.class);
+        assertEquals(0, unlinkedConsumptions);
+    }
+
+    @Test
     void releasePersistsDurableConsumptionOriginLinkedToReleaseAndOrderNumber() {
         ReleaseScenario scenario = prepareScenario(bd(20));
         ReleaseProductsService service = newService(warehouseApi, releaseDocumentService);
