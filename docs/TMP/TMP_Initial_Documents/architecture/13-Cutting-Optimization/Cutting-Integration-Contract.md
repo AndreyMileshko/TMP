@@ -2,14 +2,14 @@
 
 **Document ID:** TMP-SPEC-013-INT
 **Status:** Accepted
-**Version:** 1.2
+**Version:** 1.3
 **Stage:** 8 documentation baseline (`STAGE-8-CUTTING-DOCS-000`; план STAGE-8-CUTTING-PLAN-000)
 
 Документ описывает взаимодействие модулей. Полные бизнес-правила остаются в канонических спецификациях:
 
-- Cutting Optimization Specification v2.1
+- Cutting Optimization Specification v2.2
 - Warehouse Specification v1.24
-- Production Specification v2.12
+- Production Specification v2.13
 - Order Management Specification v1.13
 
 Domain Events не используются как скрытые команды чужого модуля. Межмодульные изменения состояния выполняются владельцем данных внутри согласованной транзакции (ADR-036).
@@ -201,3 +201,4 @@ Release изделий сохраняется. Для оптимизирован
 | 1.0 | STAGE-8-CUTTING-DOCS-000: первый интеграционный контракт Stage 8. |
 | 1.1 | Финальная приёмка PO: распределение полностью испорченного хлыста и десятичная точность `NUMERIC(19,6)` без округления до целых миллиметров. |
 | 1.2 | STAGE-8-CUTTING-PLAN-000: ссылка на Warehouse Specification v1.24. Бизнес-сценарии контракта не изменялись. |
+| 1.3 | STAGE8-000: ссылка на Cutting Optimization Specification v2.2 и Production Specification v2.13. Бизнес-сценарии контракта не изменялись. |

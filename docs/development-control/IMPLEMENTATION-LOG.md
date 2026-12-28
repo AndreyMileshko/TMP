@@ -1,3 +1,61 @@
+## STAGE8-000 — окончательная приёмка Start Gate — DONE — 2026-12-28
+
+**Status:** DONE — Start Gate принят PO
+**HEAD / control commit:** `819d1f98b40cd0f39908e7af8480e81cc76825bd`
+**Stage 8 Start Gate:** PASSED
+**Stage 8 implementation:** NOT STARTED
+**STAGE8-001A:** READY — не начинать без отдельной команды PO
+**Остальные implementation-задачи / STAGE8-FINAL:** PLANNED
+**IN_PROGRESS:** none
+
+### Решение PO
+
+Все обязательные условия готовности выполнены. PO принимает Start Gate.
+
+### Точечная синхронизация ссылок
+
+- Production Specification **v2.13**: §17 ссылается на Cutting Specification v2.2; бизнес-правила не менялись.
+- Cutting Integration Contract **v1.3**: ссылка на Cutting Specification v2.2 и Production Specification v2.13.
+- Architecture Decisions **v1.27**: статус ADR-041…ADR-047 — пакет DOCS-000 принят PO 2026-12-23. Решения ADR не изменялись. Формулировка «ожидает приёмки» была устаревшим текущим статусом, не исторической записью changelog.
+- ADR-041 related document по-прежнему указывает Cutting Spec v2.0 как историческую ссылку на момент принятия ADR; текст решения не переписывался.
+
+### Verification strategy STAGE8-001A
+
+Целевые unit-тесты модели; целевые migration/persistence IT; необходимые регрессии Warehouse; релевантные architecture tests. При необходимости `-am install -DskipTests`. Неизбирательный `-am test` не используется. Полный reactor DEFERRED. Тесты при закрытии Start Gate не запускались.
+
+**Commit / push:** не выполнялись
+**Next:** отдельная команда PO на начало STAGE8-001A.
+
+---
+
+## STAGE8-000 — Start Gate Cutting Optimization — VERIFYING — 2026-12-28
+
+**Status:** VERIFYING — проверки Start Gate выполнены агентом; ожидает окончательной приёмки PO
+**HEAD / control commit:** `819d1f98b40cd0f39908e7af8480e81cc76825bd`
+**Branch:** `master`; working tree clean
+**Scope:** documentation / development-control only
+**Stage 8 implementation:** NOT STARTED
+**Start Gate:** NOT PASSED
+**STAGE8-001A / остальные implementation / STAGE8-FINAL:** PLANNED
+**READY / IN_PROGRESS:** none
+
+### Результат проверки
+
+- Git HEAD совпадает с контрольным коммитом; чужих незакоммиченных изменений нет.
+- Документационный комплект на месте: Cutting v2.2, Contract v1.2, Migration Policy v1.1, Warehouse v1.24, Production v2.12, OM v1.13, Database v1.3, Security v2.1, ADR v1.26.
+- Prerequisites DONE: STAGE-3.5.15 75/75; DEFECT-WH-UI-UOM-BOUNDARY; DEFECT-WH-HISTORY-CONSUMPTION-DELTA; PILOT-RESET-001; DOCS-000; PLAN-000.
+- Активных блокеров нет. Отложенные работы не считаются блокерами Start Gate.
+- Граф: 55 исполняемых задач; уникальные ID; без циклов; `STAGE8-FINAL` не является предком `STAGE8-012D`; закрытие FINAL требует DONE всех обязательных implementation-задач.
+- Инструменты: Java 21.0.11, Maven 3.9.9 (`.tools`), Docker 29.6.1, Git 2.50.1. Сборка, тесты, reactor и контейнеры не запускались.
+- Flyway latest по исходникам = V60. Повторное подключение к `tmp_pilot` не выполнялось.
+- Устаревшие номерные ссылки (Production §17 → Cutting v2.0; Contract → Cutting v2.1; ADR-041/043 формулировки приёмки пакета) не меняют принятые бизнес-правила и не оформлены как blocker.
+- STAGE8-001A подготовлена как пакет запуска; статус остаётся PLANNED. Точные физические имена таблиц Database Spec оставляет задачам реализации.
+
+**Commit / push:** не выполнялись
+**Next:** окончательная приёмка Start Gate PO. Реализацию не начинать.
+
+---
+
 ## STAGE-8-CUTTING-PLAN-000 — финальная корректировка и закрытие плана — DONE — 2026-12-28
 
 **Status:** DONE — детальный план принят PO

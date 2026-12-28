@@ -2,7 +2,7 @@
 
 **Document ID:** TMP-SPEC-012  
 **Status:** Accepted  
-**Version:** 2.12
+**Version:** 2.13
 
 ---
 
@@ -743,7 +743,7 @@ Production **не** изменяет lifecycle Order Management.
 
 # 17. Cutting Plan integration
 
-Cutting Plan — самостоятельный документ Cutting Optimization. Нормативная модель Stage 8 — Cutting Optimization Specification v2.0, ADR-041…ADR-047. ADR-034 superseded.
+Cutting Plan — самостоятельный документ Cutting Optimization. Нормативная модель Stage 8 — Cutting Optimization Specification v2.2, ADR-041…ADR-047. ADR-034 superseded.
 
 Правила для Production:
 
@@ -1066,6 +1066,7 @@ Order Management — владелец Order / Order Item / Revision / Specificat
 | 2.10 | §15.4 / §18.1 / §23: read-only вкладка «Списанные материалы»; источник — `actual_quantity` проведённых Production Release; агрегация по `material_reference_id`; Public Query `listConsumedMaterials(orderId)`; право `production.order.view`; справочник материалов через `WarehouseReferenceQueryApi` без расширения складских прав пользователя. Заголовок версии приведён к changelog (ранее в шапке оставалось 2.7 при записях 2.8–2.9). |
 | 2.11 | STAGE-8-CUTTING-DOCS-000: §3/§17 обновлены; добавлены §17A/§17B — партия Cutting, совместный запуск, отложенное списание оптимизированных материалов, завершение партии, размерный факт без Cutting, совместимость с PROD-CONSUMPTION. Текущий контур без Cutting сохранён. Реализация Stage 8 не начата. |
 | 2.12 | Финальная приёмка PO: §17A — испорченный хлыст не блокирует завершение; распределение по полезной длине материала партии; точность Cutting Spec §13.1. §15.1.1 без изменений. |
+| 2.13 | STAGE8-000: §17 — ссылка на актуальную Cutting Optimization Specification v2.2. Бизнес-правила Production не изменялись. |
 
 ---
 

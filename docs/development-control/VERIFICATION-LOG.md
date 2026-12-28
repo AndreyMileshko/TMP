@@ -1,3 +1,119 @@
+## 2026-12-28 — STAGE8-000 — окончательная приёмка Start Gate PO
+
+**Date:** 2026-12-28
+**Scope:** фиксация решения PO; точечная синхронизация ссылок; development-control. Код/тесты/pom/SQL/БД не изменялись. Сборки, тесты и полный reactor не запускались.
+**Overall:** DONE
+**HEAD:** `819d1f98b40cd0f39908e7af8480e81cc76825bd`
+**Start Gate:** PASSED
+**STAGE8-000:** DONE
+**STAGE8-001A:** READY
+**Implementation:** NOT STARTED
+**Full reactor:** DEFERRED; NOT RUN; not PASS
+**SG-14 / checklist #8:** PASS
+
+### Document sync
+
+| Document | Change |
+|---|---|
+| Production Specification | v2.12 → v2.13; §17 → Cutting Spec v2.2 |
+| Cutting Integration Contract | v1.2 → v1.3; Cutting Spec v2.2; Production Spec v2.13 |
+| Architecture Decisions | v1.26 → v1.27; ADR-041…047 status: DOCS-000 accepted |
+
+**`git status --short`:** 11 documentation files modified; no code/tests/pom/SQL
+**`git diff --check`:** PASS (exit 0)
+**Commit / push:** NOT EXECUTED
+**STAGE8-001A started:** no
+
+---
+
+## 2026-12-28 — STAGE8-000 — Start Gate Cutting Optimization
+
+**Date:** 2026-12-28
+**Scope:** readiness check / development-control only; код/тесты/миграции/БД не изменялись; сборки, автотесты, полный reactor и контейнеры не запускались; `tmp_pilot` не открывался
+**Overall:** VERIFYING — ожидает окончательной приёмки PO
+**HEAD:** `819d1f98b40cd0f39908e7af8480e81cc76825bd` (совпадает с контрольным коммитом)
+**Branch:** `master`
+**Working tree at start:** clean
+**Start Gate:** NOT PASSED
+**Implementation:** NOT STARTED; STAGE8-* PLANNED; none READY
+**STAGE8-000:** VERIFYING
+
+### Git
+
+| Check | Result |
+|---|---|
+| `git status --short` | empty; working tree clean |
+| `git branch --show-current` | `master` |
+| `git rev-parse HEAD` | `819d1f98b40cd0f39908e7af8480e81cc76825bd` |
+| `git log -5 --oneline` | `819d1f9` docs(stage8): accept the detailed Cutting Optimization implementation plan |
+
+### Documentation versions (file headers)
+
+| Document | Version | Status |
+|---|---|---|
+| Cutting Optimization Specification | 2.2 | Accepted |
+| Cutting Integration Contract | 1.2 | Accepted |
+| Cutting Dimensional Accounting Migration Policy | 1.1 | Accepted |
+| Warehouse Specification | 1.24 | Accepted |
+| Production Specification | 2.12 | Accepted |
+| Order Management Specification | 1.13 | Accepted |
+| Database Specification | 1.3 | Accepted |
+| Security Specification | 2.1 | Accepted |
+| Architecture Decisions | 1.26 | Accepted |
+| Stage 8 Manifest / Context Rules | present | NOT STARTED / Start Gate NOT PASSED |
+| Master Implementation Plan Stage 8 | 55 executable tasks | PLAN accepted; Start Gate NOT PASSED |
+
+### Prerequisites
+
+| Item | Result |
+|---|---|
+| STAGE-3.5.15 | DONE; PO 75/75 PASS |
+| DEFECT-WH-UI-UOM-BOUNDARY | DONE |
+| DEFECT-WH-HISTORY-CONSUMPTION-DELTA | DONE |
+| PILOT-RESET-001 | DONE |
+| STAGE-8-CUTTING-DOCS-000 | DONE |
+| STAGE-8-CUTTING-PLAN-000 | DONE |
+| Active blockers | NONE |
+| Full reactor | DEFERRED; NOT RUN; not PASS |
+
+### Task graph
+
+| Check | Result |
+|---|---|
+| Executable tasks | 55 (`STAGE8-001A`…`012D` + `STAGE8-FINAL`) |
+| Unique IDs | PASS |
+| Parent links | PASS |
+| Cycles | none |
+| Sequential order vs Depends on | PASS |
+| CP-0…CP-9 | present in Manifest |
+| `STAGE8-FINAL` ancestor of `STAGE8-012D` | no |
+| `STAGE8-012D` ancestor of `STAGE8-FINAL` | yes |
+| FINAL closure rule | all mandatory implementation tasks DONE and accepted by PO |
+
+### Tools (availability only)
+
+| Tool | Result |
+|---|---|
+| Java | OpenJDK 21.0.11 Temurin; `javac` 21.0.11 |
+| Maven | Apache Maven 3.9.9 via `.tools/apache-maven-3.9.9/bin/mvn.cmd` |
+| Docker | 29.6.1 Docker Desktop; containers not started |
+| Git | 2.50.1.windows.1 |
+| Flyway sources | latest `V60__warehouse_movement_operation_id.sql`; no V61+ |
+| tmp_pilot Flyway | V60 per prior VERIFICATION-LOG / STAGE-3.5.15 checklist; DB not reopened |
+
+### Notes (non-blocking)
+
+- Production Specification §17 cites Cutting Spec v2.0; Integration Contract cites Cutting Spec v2.1. Canonical Cutting Spec is v2.2. Business rules in Production §17A/§17B already include later accepted decisions.
+- ADR-041/043 status lines still mention package acceptance pending; ADR document status is Accepted v1.26; DOCS-000 is DONE.
+- Database Spec leaves physical table names to implementation tasks.
+
+**`git diff --check`:** PASS (exit 0)
+**Changed files:** development-control only (7 docs); no code, tests, pom, SQL, or DB
+**Commit / push:** NOT EXECUTED
+**Full reactor:** NOT RUN
+
+---
+
 ## 2026-12-28 — STAGE-8-CUTTING-PLAN-000 — финальная корректировка плана
 
 **Date:** 2026-12-28

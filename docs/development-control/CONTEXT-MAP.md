@@ -37,8 +37,8 @@ Cursor обновляет реальные пути во время CONTROL-001.
 | 4 | Security | Security Specification | Database Specification; audit and permission ADR |
 | 5 | Order Management | Order Management Specification (**v1.13**) | Document Engine public API; Platform Core Event API; Capability Engine; Security public API; Database Specification; Production public contracts (boundary only); ADR v1.14 (incl. ADR-028…037); Stage 5 Manifest |
 | 6 | Warehouse | Warehouse Specification (**v1.24**) | Order public Query API; Production contracts; Database Specification; ADR-037; Stage 8 dimensional rules only when a Stage 8 warehouse task is active |
-| 7 | Production | Production Specification (**v2.12**) | OM Public Query (`SpecificationId`); Warehouse Query + Document commands; Document Engine Spec v1.2 / ADR-036; ADR-033…037, ADR-045…047 when Stage 8 integration task is active; Stage 7 Manifest; Cutting Spec v2.2 только для Cutting Plan integration |
-| 8 | Cutting Optimization | Cutting Optimization Specification (**v2.2**) | Production Spec v2.12; Warehouse Spec v1.24; OM Spec v1.13; Cutting Integration Contract v1.2; Migration Policy v1.1; ADR-041…047; Stage 8 Manifest; Stage 8 Context Rules |
+| 7 | Production | Production Specification (**v2.13**) | OM Public Query (`SpecificationId`); Warehouse Query + Document commands; Document Engine Spec v1.2 / ADR-036; ADR-033…037, ADR-045…047 when Stage 8 integration task is active; Stage 7 Manifest; Cutting Spec v2.2 только для Cutting Plan integration |
+| 8 | Cutting Optimization | Cutting Optimization Specification (**v2.2**) | Production Spec v2.13; Warehouse Spec v1.24; OM Spec v1.13; Cutting Integration Contract v1.3; Migration Policy v1.1; ADR-041…047; Stage 8 Manifest; Stage 8 Context Rules |
 | 9 | Analytics | Analytics Specification | Warehouse read-only Public API; Capability Engine registration API; Security permission API; Order Management read-only references; UI/UX report screen rules |
 
 Нумерация папок архитектурной документации (`00-Constitution` … `14-Analytics`, `15-Database`, …) — структура документов, **не** последовательность Stage.
@@ -226,7 +226,7 @@ Read only:
 Основные документы (минимальный набор):
 
 - `docs/development-control/stages/STAGE-7-PRODUCTION.md`;
-- `docs/TMP/TMP_Initial_Documents/architecture/12-Production/12-Production-Specification.md` (**v2.12**);
+- `docs/TMP/TMP_Initial_Documents/architecture/12-Production/12-Production-Specification.md` (**v2.13**);
 - релевантные ADR текущей задачи (обычно ADR-033 / ADR-034 / ADR-035 / ADR-036; не весь ADR-файл без нужды);
 - Order Management Public Query contract (`SpecificationId`, ACTIVE Order/Item) — только нужные разделы Spec;
 - Warehouse: Public Query API + Application/Document commands boundary — только нужные разделы Spec;
@@ -302,8 +302,8 @@ Read only:
 Правила загрузки:
 
 1. Не загружать полные реализации Warehouse, Production, OM и UI.
-2. Stage 8 implementation = NOT STARTED до Start Gate. Детальный план PLAN-000 DONE.
-3. Implementation tasks не становятся READY без решения Start Gate PO.
+2. Start Gate PASSED (PO 2026-12-28). STAGE8-000 = DONE. Stage 8 implementation = NOT STARTED до фактического начала первой задачи.
+3. STAGE8-001A = READY и не начинается без отдельной команды PO. Остальные implementation tasks остаются PLANNED.
 4. Для implementation-задачи загружать контекст конкретной подзадачи WORK-QUEUE, не все STAGE8-*.
 5. Одновременно не более одной implementation-задачи.
 

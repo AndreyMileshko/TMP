@@ -3,10 +3,11 @@
 **Stage:** 8 — Cutting Optimization
 **Primary specification:** `docs/TMP/TMP_Initial_Documents/architecture/13-Cutting-Optimization/Cutting-Optimization-Specification.md` (**v2.2**)
 **Governing ADR:** ADR-024 (qualified), ADR-041…ADR-047
-**Status:** **NOT STARTED**
+**Status:** Start Gate **PASSED**; implementation **NOT STARTED**; `STAGE8-001A` **READY**
 **Documentation task:** `STAGE-8-CUTTING-DOCS-000` — DONE, принято PO 2026-12-23
 **Planning task:** `STAGE-8-CUTTING-PLAN-000` — DONE, детальный план принят PO 2026-12-28
 **Control commit (planning baseline):** `9a9e87881eef976f706bc3e5c1e7d92a02251284`
+**Control commit (Start Gate check):** `819d1f98b40cd0f39908e7af8480e81cc76825bd`
 
 ---
 
@@ -34,12 +35,12 @@
 
 - Order Management Public Query + `SpecificationId` + `lineNumber`;
 - Warehouse Query/Commands, Demand/Transfer, ADR-036/037/038; Warehouse Specification **v1.24**;
-- Production Launch/Release/Cancellation и PROD-CONSUMPTION; opaque 0..N `CuttingPlanId`;
+- Production Launch/Release/Cancellation и PROD-CONSUMPTION; Production Specification **v2.13**; opaque 0..N `CuttingPlanId`;
 - Document Engine REQUIRED / ambient TX;
 - Capability Engine registration;
 - Security `PermissionId`;
 - TMP UI Standard §39C;
-- Cutting Integration Contract **v1.2**; Migration Policy **v1.1**.
+- Cutting Integration Contract **v1.3**; Migration Policy **v1.1**.
 
 Фактический baseline на момент планирования:
 
@@ -55,22 +56,23 @@ Production сохраняет работу без Stage 8 runtime до вклю�
 
 ## 3. Start Gate
 
-Start Gate **не пройден**. Implementation tasks не могут стать READY до отдельного решения Start Gate PO.
+Start Gate **PASSED** решением PO 2026-12-28. `STAGE8-000` = **DONE**.
 
-Агент **не** проходит Start Gate и **не** переводит первую задачу в READY.
+`STAGE8-001A` = **READY**. Остальные implementation-задачи остаются **PLANNED**. Реализация Stage 8 **NOT STARTED** до фактического начала первой задачи. Агент не начинает `STAGE8-001A` без отдельной команды PO.
 
 | Item | Requirement | Result |
 |---|---|---|
-| Документация PO | Cutting Spec v2.2, ADR-041…047, Contract v1.2, Migration Policy v1.1, Warehouse v1.24 | **PASS** |
+| Документация PO | Cutting Spec v2.2, ADR-041…047, Contract v1.3, Migration Policy v1.1, Warehouse v1.24, Production v2.13 | **PASS** |
 | Аудит | STAGE-8-CUTTING-AUDIT принят PO | PASS |
 | `STAGE-3.5.15` | ручная приёмка Warehouse | **PASS** |
-| Контрольный коммит | `9a9e87881eef976f706bc3e5c1e7d92a02251284` | **PASS** |
+| Контрольный коммит Start Gate | `819d1f98b40cd0f39908e7af8480e81cc76825bd` | **PASS** |
 | Детальный план | STAGE-8-CUTTING-PLAN-000 | **PASS** — DONE, принято PO 2026-12-28 |
 | Решения PO плана | назначение учёта; PDF; ядро; reactor | **PASS** |
 | STAGE7-008A | PLANNED post-launch association | **не блокирует** Stage 8 |
 | Полный Maven reactor | `mvn clean verify` | **DEFERRED**; не условие Start Gate; не PASS |
-| Start Gate | отдельное решение PO | **NOT PASSED** |
-| Реализация | Stage 8 NOT STARTED | обязательно |
+| STAGE8-000 | проверки и приёмка PO | **DONE** |
+| Start Gate | отдельное решение PO | **PASSED** |
+| Реализация | Stage 8 NOT STARTED до начала первой задачи | обязательно |
 
 Подробный чеклист Start Gate — в WORK-QUEUE задачи `STAGE8-000`.
 
@@ -78,7 +80,7 @@ Start Gate **не пройден**. Implementation tasks не могут ста�
 
 ## 4. Этапы реализации
 
-Задачи регистрируются только как `PLANNED` до Start Gate.
+До Start Gate задачи регистрировались как `PLANNED`. После Start Gate первая разрешённая задача — `STAGE8-001A` **READY**; остальные implementation-задачи **PLANNED**.
 
 Родительские идентификаторы `STAGE8-001`…`STAGE8-012` сохранены как контейнеры. Исполняемые единицы — 55 задач: подзадачи `STAGE8-001A`…`STAGE8-012D` и `STAGE8-FINAL`.
 

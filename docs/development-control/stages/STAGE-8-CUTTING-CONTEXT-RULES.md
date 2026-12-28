@@ -2,7 +2,7 @@
 
 **Stage:** 8 — Cutting Optimization
 **Purpose:** Минимальный контекст задач Stage 8 без загрузки всего репозитория
-**Status:** Updated by STAGE-8-CUTTING-PLAN-000; implementation NOT STARTED; Start Gate NOT PASSED
+**Status:** Start Gate PASSED; STAGE8-000 DONE; STAGE8-001A READY; implementation NOT STARTED
 
 ---
 
@@ -63,7 +63,7 @@
 
 ## 5. Правила выполнения
 
-- Implementation tasks остаются PLANNED до Start Gate и разрешения PO.
+- Start Gate PASSED. STAGE8-001A = READY и не начинается без отдельной команды PO. Остальные implementation tasks остаются PLANNED.
 - Одна задача — один измеримый результат.
 - Исполняемая единица — подзадача WORK-QUEUE (`STAGE8-001A` …). Родительские `STAGE8-001`…`012` — контейнеры.
 - Одновременно выполняется не более одной implementation-задачи. Параллельные треки без разрешения PO запрещены.

@@ -14052,22 +14052,24 @@ git diff --check
 
 # Stage 8 — Cutting Optimization
 
-**Stage status:** NOT STARTED
-**Start Gate:** NOT PASSED
+**Stage status:** NOT STARTED (Start Gate PASSED; первая задача READY; реализация не начата)
+**Start Gate:** PASSED (PO 2026-12-28)
 **Documentation:** STAGE-8-CUTTING-DOCS-000 = DONE (принято PO 2026-12-23)
 **Planning:** STAGE-8-CUTTING-PLAN-000 = DONE (детальный план принят PO 2026-12-28)
-**Implementation tasks:** PLANNED only; none READY
-**Start Gate:** NOT PASSED
-**Control commit:** `9a9e87881eef976f706bc3e5c1e7d92a02251284`
+**Start Gate task:** STAGE8-000 = DONE
+**First implementation task:** STAGE8-001A = READY
+**Other implementation tasks:** PLANNED; STAGE8-FINAL = PLANNED
+**Control commit (Start Gate):** `819d1f98b40cd0f39908e7af8480e81cc76825bd`
+**Planning baseline commit:** `9a9e87881eef976f706bc3e5c1e7d92a02251284`
 **Manifest:** `docs/development-control/stages/STAGE-8-CUTTING-OPTIMIZATION.md`
 
 Родительские `STAGE8-001`…`STAGE8-012` сохранены как контейнеры. Исполняются 55 задач: подзадачи и `STAGE8-FINAL`. Родитель не переводится в READY.
 
 PO: реализация последовательная; одновременно не более одной implementation-задачи; параллельные треки без отдельного разрешения запрещены.
 
-Общие запреты всех implementation-задач до Start Gate: READY/IN_PROGRESS; изменение кода; commit/push; `tmp_pilot`; полный reactor как обязательный шаг.
+Общие запреты implementation-задач: commit/push без запроса PO; `tmp_pilot` без допуска; полный reactor как обязательный шаг. STAGE8-001A не начинается без отдельной команды PO.
 
-Общие правила verification implementation-задач: модульный `mvn -pl :<module> -am …`; SNAPSHOT соответствуют текущему коду; тест на устаревшем артефакте не подтверждает текущую реализацию; Flyway на чистой и непустой тестовой БД; `tmp_pilot` не используется; успешный тест не закрывает несвязанный AC; полный reactor DEFERRED и не PASS.
+Общие правила verification implementation-задач: целевые тесты модуля задачи; при необходимости `-am install -DskipTests` для ограниченной группы артефактов; неизбирательный `-am test` зависимых модулей не используется; SNAPSHOT соответствуют текущему коду; тест на устаревшем артефакте не подтверждает текущую реализацию; Flyway на чистой и непустой тестовой БД; `tmp_pilot` не используется; успешный тест не закрывает несвязанный AC; полный reactor DEFERRED и не PASS.
 
 Решения PO 2026-12-28: ручное назначение способа учёта; PDF-библиотека не утверждена до STAGE8-012B; собственное ядро без сторонних solver-зависимостей; полный reactor не условие Start Gate.
 
@@ -14191,7 +14193,7 @@ git diff --check
 
 ## STAGE8-000 — Start Gate Stage 8
 
-**Status:** PLANNED
+**Status:** DONE
 **Stage:** 8
 **Parent:** —
 **Depends on:** STAGE-8-CUTTING-PLAN-000 accepted by PO
@@ -14207,7 +14209,7 @@ git diff --check
 
 ### Out of scope
 
-Реализация Stage 8; изменение спецификаций; пилотные миграции.
+Реализация Stage 8; изменение спецификаций; пилотные миграции; STAGE8-001A.
 
 ### Dependencies / modules
 
@@ -14223,9 +14225,11 @@ Manifest §3; этот чеклист; STATUS; BLOCKERS.
 
 ### Acceptance criteria
 
-- [ ] PO явно принял детальный план.
-- [ ] PO явно объявил Start Gate PASSED либо зафиксировал отказ.
-- [ ] До решения PO все implementation tasks остаются PLANNED.
+- [x] PO явно принял детальный план.
+- [x] PO явно объявил Start Gate PASSED (2026-12-28).
+- [x] До решения PO все implementation tasks оставались PLANNED.
+- [x] Агент выполнил проверки Start Gate без реализации и без самостоятельного PASS.
+- [x] После приёмки PO: STAGE8-001A = READY; остальные implementation-задачи PLANNED; реализация не начата.
 
 ### Verification
 
@@ -14245,32 +14249,35 @@ Composer.
 
 ### STOP
 
-Без явного решения PO Start Gate не PASS; READY не выставлять.
+STAGE8-001A не начинать без отдельной команды PO.
 
 ### Expected result
 
-Запись решения PO. Реализация не начинается в чате планирования.
+Start Gate PASSED; STAGE8-000 DONE; STAGE8-001A READY; реализация не начата.
 
-### Start Gate checklist (фактическое состояние на 2026-12-28)
+### Start Gate checklist (фактическое состояние на 2026-12-28, STAGE8-000)
 
 | # | Требование | Факт | Доказательство | Статус | Действие |
 |---|---|---|---|---|---|
 | 1 | Документация Stage 8 принята PO | DOCS-000 DONE 2026-12-23 | WORK-QUEUE / STATUS | PASS | нет |
-| 2 | Cutting Spec v2.2, ADR-041…047, Contract v1.2, Migration Policy v1.1 | Accepted / updated | файлы спецификаций | PASS | нет |
-| 3 | Warehouse v1.24, Production v2.12, OM v1.13, Database v1.3 | версии в файлах | заголовки спецификаций | PASS | нет |
+| 2 | Cutting Spec v2.2, ADR-041…047, Contract v1.3, Migration Policy v1.1 | Accepted; ссылки синхронизированы | файлы спецификаций | PASS | нет |
+| 3 | Warehouse v1.24, Production v2.13, OM v1.13, Database v1.3, Security v2.1, ADR v1.27 | версии в файлах | заголовки спецификаций | PASS | нет |
 | 4 | STAGE-3.5.15 принят | DONE 75/75 | STATUS / checklist | PASS | нет |
-| 5 | Контрольный коммит | HEAD = `9a9e878…` | `git rev-parse HEAD` | PASS | нет |
+| 5 | Контрольный коммит Start Gate | HEAD = `819d1f98b40cd0f39908e7af8480e81cc76825bd` | `git rev-parse HEAD` | PASS | нет |
 | 6 | Нет активных blockers | BLOCKERS: NONE | BLOCKERS.md | PASS | нет |
 | 7 | Детальный план принят PO | PLAN-000 DONE 2026-12-28 | WORK-QUEUE / STATUS | PASS | нет |
-| 8 | Решение Start Gate PO | NOT PASSED | STATUS | NOT VERIFIED | отдельное решение PO |
+| 8 | Решение Start Gate PO | PASSED 2026-12-28 | STATUS / PO | PASS | нет |
 | 9 | STAGE7-008A | PLANNED | WORK-QUEUE | PASS (не блокирует) | не стартовать как зависимость Stage 8 |
 | 10 | Stage 3.4 final manual UI | PENDING | STATUS | PASS (не блокирует) | Cutting читает OM API |
 | 11 | Write-off redesign | deferred | STATUS | PASS (не блокирует) | использовать текущий Consumption |
 | 12 | B3-MA-13-01 / 13-02-FIX1 | PARTIAL manual GUI | WORK-QUEUE | PASS (не блокирует) | не смешивать с Stage 8 |
 | 13 | Encoding verify-tmp-pilot-backup.ps1 | non-blocking defect | VERIFICATION-LOG | PASS (не блокирует старт) | исправить до пилотной миграции Stage 8 |
-| 14 | Full reactor | DEFERRED | STATUS | PASS (не условие Start Gate; не PASS реактора) | не включать в каждую задачу |
-| 15 | Первая implementation не READY | все PLANNED | WORK-QUEUE | PASS | сохранить до Start Gate |
+| 14 | Full reactor | DEFERRED | STATUS | DEFERRED (не условие Start Gate; не PASS реактора) | не отмечать PASS |
+| 15 | Первая implementation после Start Gate | STAGE8-001A READY; остальные PLANNED | WORK-QUEUE | PASS | не начинать 001A без команды PO |
 | 16 | Решения PO плана | приняты 2026-12-28 | Manifest §10 | PASS | нет |
+| 17 | Граф 55 исполняемых задач | уникальные ID; без циклов; FINAL не предок 012D | WORK-QUEUE / Manifest | PASS | нет |
+| 18 | Инструменты Java 21 / Maven 3.9.9 / Docker / Git | версии доступны; сборка не запускалась | информационные команды | PASS | нет |
+| 19 | Flyway baseline | latest source = V60; tmp_pilot V60 по VERIFICATION-LOG | migration files; VERIFICATION-LOG | PASS | БД повторно не открывалась |
 
 ---
 
@@ -14287,7 +14294,7 @@ Composer.
 
 ## STAGE8-001A — способы учёта и стандартные длины
 
-**Status:** PLANNED
+**Status:** READY
 **Parent:** STAGE8-001
 **Depends on:** STAGE8-000
 **Module:** `tmp-warehouse`
@@ -14332,7 +14339,7 @@ Query: способ учёта и стандартные длины. Mutating Pu
 
 ### Tests
 
-Unit модели; Flyway clean + non-empty; warehouse module tests.
+Целевые unit-тесты модели; целевые migration/persistence IT (Flyway clean + non-empty); необходимые регрессионные тесты Warehouse; релевантные архитектурные тесты. Неизбирательный запуск тестов всех зависимых модулей не предусматривается.
 
 ### Negative
 
@@ -14356,9 +14363,21 @@ Composer. Можно продолжить чат склада. STOP: попыт�
 
 ### Verification
 
+При необходимости актуализировать ограниченную группу Maven-артефактов без прогона их тестов:
+
 ```powershell
-mvn -pl :tmp-warehouse -am test
+.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse -am install -DskipTests
 ```
+
+Целевые проверки STAGE8-001A (конкретные классы фиксируются при реализации):
+
+```powershell
+.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse -Dtest=<целевые unit-тесты модели и регрессии Warehouse> test
+.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse -Dit.test=<целевые migration/persistence IT> verify
+.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-architecture-tests -Dtest=<релевантные architecture tests Warehouse/границ> test
+```
+
+Полный Maven reactor — DEFERRED; не запускать как обязательный шаг; не отмечать PASS.
 
 ---
 
