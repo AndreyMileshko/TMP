@@ -1,6 +1,7 @@
 package com.tmp.warehouse.api;
 
 import com.tmp.warehouse.api.WarehouseApi.MaterialReferenceView;
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +50,29 @@ public interface WarehouseReferenceQueryApi {
      */
     Map<UUID, MaterialReferenceView> getMaterialReferencesByIds(
             Collection<UUID> materialReferenceIds);
+
+    /**
+     * Read-only dimensional catalog for a material: manually assigned stock accounting method (empty
+     * when not assigned) and configured standard bar lengths in millimetres. Does not mutate stock.
+     */
+    MaterialDimensionalCatalogView getMaterialDimensionalCatalog(UUID materialReferenceId);
+
+    /**
+     * Warehouse-owned dimensional settings snapshot (STAGE8-001A). {@code accountingMethod} is empty
+     * until a user assigns a mode in material settings; standard lengths do not imply BAR_LENGTH
+     * activation on stock.
+     */
+    record MaterialDimensionalCatalogView(
+            Optional<String> accountingMethod, List<BigDecimal> standardBarLengthsMm) {
+
+        public MaterialDimensionalCatalogView {
+            Objects.requireNonNull(accountingMethod, "accountingMethod");
+            standardBarLengthsMm =
+                    standardBarLengthsMm == null
+                            ? List.of()
+                            : List.copyOf(standardBarLengthsMm);
+        }
+    }
 
     /** Minimal warehouse identity snapshot for destination validation. */
     record WarehouseReferenceView(UUID warehouseId, String code, String name, boolean active) {

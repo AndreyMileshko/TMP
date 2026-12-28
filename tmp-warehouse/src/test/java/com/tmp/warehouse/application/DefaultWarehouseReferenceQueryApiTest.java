@@ -9,8 +9,12 @@ import com.tmp.warehouse.api.WarehouseReferenceQueryApi.WarehouseReferenceView;
 import com.tmp.warehouse.domain.MaterialReference;
 import com.tmp.warehouse.domain.Warehouse;
 import com.tmp.warehouse.domain.WarehouseId;
+import com.tmp.warehouse.domain.BarLengthMm;
+import com.tmp.warehouse.domain.WarehouseStockAccountingMethod;
+import com.tmp.warehouse.testsupport.InMemoryMaterialReferenceDimensionalSettingsRepository;
 import com.tmp.warehouse.testsupport.InMemoryMaterialReferenceRepository;
 import com.tmp.warehouse.testsupport.InMemoryWarehouseCatalogRepository;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,13 +25,15 @@ class DefaultWarehouseReferenceQueryApiTest {
 
     private InMemoryWarehouseCatalogRepository warehouses;
     private InMemoryMaterialReferenceRepository materials;
+    private InMemoryMaterialReferenceDimensionalSettingsRepository dimensionalSettings;
     private WarehouseReferenceQueryApi api;
 
     @BeforeEach
     void setUp() {
         warehouses = new InMemoryWarehouseCatalogRepository();
         materials = new InMemoryMaterialReferenceRepository();
-        api = new DefaultWarehouseReferenceQueryApi(warehouses, materials);
+        dimensionalSettings = new InMemoryMaterialReferenceDimensionalSettingsRepository();
+        api = new DefaultWarehouseReferenceQueryApi(warehouses, materials, dimensionalSettings);
     }
 
     @Test
@@ -132,5 +138,37 @@ class DefaultWarehouseReferenceQueryApiTest {
         assertEquals(2, found.size());
         assertEquals("MAT-A", found.get(first.id().value()).article());
         assertEquals("MAT-B", found.get(second.id().value()).article());
+    }
+
+    @Test
+    void getMaterialDimensionalCatalogReturnsEmptyMethodWhenUnassigned() {
+        MaterialReference material =
+                MaterialReference.create("DIM-1", "Dim", "WHITE", "70", "м.");
+        materials.create(material);
+
+        WarehouseReferenceQueryApi.MaterialDimensionalCatalogView catalog =
+                api.getMaterialDimensionalCatalog(material.id().value());
+
+        assertTrue(catalog.accountingMethod().isEmpty());
+        assertTrue(catalog.standardBarLengthsMm().isEmpty());
+    }
+
+    @Test
+    void getMaterialDimensionalCatalogReturnsPersistedMethodAndLengths() {
+        MaterialReference material =
+                MaterialReference.create("DIM-2", "Dim 2", "WHITE", "70", "м.");
+        materials.create(material);
+        dimensionalSettings.saveAccountingMethod(
+                material.id(), WarehouseStockAccountingMethod.METER_ONLY);
+        dimensionalSettings.addStandardBarLength(material.id(), BarLengthMm.ofMillimeters(6000));
+        dimensionalSettings.addStandardBarLength(material.id(), BarLengthMm.ofMillimeters(6500));
+
+        WarehouseReferenceQueryApi.MaterialDimensionalCatalogView catalog =
+                api.getMaterialDimensionalCatalog(material.id().value());
+
+        assertEquals(Optional.of("METER_ONLY"), catalog.accountingMethod());
+        assertEquals(
+                List.of(BigDecimal.valueOf(6000), BigDecimal.valueOf(6500)),
+                catalog.standardBarLengthsMm());
     }
 }

@@ -37,6 +37,7 @@ import com.tmp.warehouse.application.WarehouseTransferSendService;
 import com.tmp.warehouse.application.WarehouseTransferService;
 import com.tmp.warehouse.application.document.WarehouseTransferDocumentProcessor;
 import com.tmp.warehouse.domain.repository.AvailableStockAggregationQuery;
+import com.tmp.warehouse.domain.repository.MaterialReferenceDimensionalSettingsRepository;
 import com.tmp.warehouse.domain.repository.MaterialReferenceRepository;
 import com.tmp.warehouse.domain.repository.MaterialReservationLinkRepository;
 import com.tmp.warehouse.domain.repository.StockPositionRepository;
@@ -56,6 +57,7 @@ import com.tmp.warehouse.domain.repository.WarehouseTransferDocumentRepository;
 import com.tmp.warehouse.domain.repository.WarehouseStockReadQuery;
 import com.tmp.warehouse.domain.repository.WarehouseHistoryReadQuery;
 import com.tmp.warehouse.domain.repository.WarehouseUserResponsibilityRepository;
+import com.tmp.warehouse.persistence.JdbcMaterialReferenceDimensionalSettingsRepository;
 import com.tmp.warehouse.persistence.JdbcMaterialReferenceRepository;
 import com.tmp.warehouse.persistence.JdbcMaterialReservationLinkRepository;
 import com.tmp.warehouse.persistence.JdbcAvailableStockAggregationQuery;
@@ -141,6 +143,12 @@ public class WarehouseAutoConfiguration {
     MaterialReferenceRepository materialReferenceRepository(
             JdbcTemplate jdbcTemplate, Clock clock) {
         return new JdbcMaterialReferenceRepository(jdbcTemplate, clock);
+    }
+
+    @Bean
+    MaterialReferenceDimensionalSettingsRepository materialReferenceDimensionalSettingsRepository(
+            JdbcTemplate jdbcTemplate, Clock clock) {
+        return new JdbcMaterialReferenceDimensionalSettingsRepository(jdbcTemplate, clock);
     }
 
     @Bean
@@ -680,9 +688,13 @@ public class WarehouseAutoConfiguration {
     @Bean
     WarehouseReferenceQueryApi warehouseReferenceQueryApi(
             WarehouseCatalogRepository warehouseCatalogRepository,
-            MaterialReferenceRepository materialReferenceRepository) {
+            MaterialReferenceRepository materialReferenceRepository,
+            MaterialReferenceDimensionalSettingsRepository
+                    materialReferenceDimensionalSettingsRepository) {
         return new DefaultWarehouseReferenceQueryApi(
-                warehouseCatalogRepository, materialReferenceRepository);
+                warehouseCatalogRepository,
+                materialReferenceRepository,
+                materialReferenceDimensionalSettingsRepository);
     }
 
     @Bean

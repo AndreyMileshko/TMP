@@ -546,7 +546,12 @@ class CancelOrderProductionPostgresIT {
     private ProductionQueryApi productionQueryApiForConsumedMaterials() {
         var warehouseReferences =
                 new DefaultWarehouseReferenceQueryAdapter(
-                        new DefaultWarehouseReferenceQueryApi(catalog, materials));
+                        new DefaultWarehouseReferenceQueryApi(
+                                catalog,
+                                materials,
+                                new com.tmp.warehouse.persistence
+                                        .JdbcMaterialReferenceDimensionalSettingsRepository(
+                                                jdbc, CLOCK)));
         var consumedMaterialsQueryService =
                 new ConsumedMaterialsQueryService(releaseRepository, warehouseReferences);
         return new DefaultProductionQueryApi(

@@ -14294,7 +14294,7 @@ Start Gate PASSED; STAGE8-000 DONE; STAGE8-001A READY; реализация не
 
 ## STAGE8-001A — способы учёта и стандартные длины
 
-**Status:** READY
+**Status:** VERIFYING
 **Parent:** STAGE8-001
 **Depends on:** STAGE8-000
 **Module:** `tmp-warehouse`

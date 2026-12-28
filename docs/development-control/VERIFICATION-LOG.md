@@ -1,3 +1,29 @@
+## 2026-12-28 — STAGE8-001A — способы учёта и стандартные длины
+
+**Date:** 2026-12-28
+**Scope:** `tmp-warehouse` (+ compile-only test wiring в `tmp-production`)
+**Overall:** VERIFYING — ожидает приёмки PO
+**HEAD начала:** `e893586f823f7c7109fe21b80889a946454fdce0`
+**STAGE8-001A:** VERIFYING
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+
+### Commands and results
+
+| Step | Command | Result |
+|---|---|---|
+| Install (deps) | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse -am install -DskipTests` | BUILD SUCCESS |
+| Model + API unit | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse -Dtest=WarehouseDimensionalCatalogModelTest,DefaultWarehouseReferenceQueryApiTest,WarehouseApiContractTest test` | **22** tests — 0/0/0 (~14 s) |
+| Persistence IT | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse -Dtest=JdbcMaterialReferenceDimensionalSettingsRepositoryIT,MaterialAccountingV60ToV61MigrationIT test` | **5** tests — 0/0/0 (~27 s); clean V61 + V60→V61 nonempty |
+| Warehouse regression | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-warehouse -Dtest=JdbcStockPositionRepositoryTest,WarehouseMaterialReferenceReceiptIntegrationTest test` | **14** tests — 0/0/0 (~35 s) |
+| Architecture | `.tools/apache-maven-3.9.9/bin/mvn.cmd -pl :tmp-architecture-tests -Dtest=Stage6WarehouseArchitectureTest test` | **12** tests — 0/0/0 (~10 s) |
+
+**Total automated (STAGE8-001A target set):** **53** tests; failures **0**; errors **0**; skipped **0**; wall time ~**2 min** (sequential targeted runs).
+**`git diff --check`:** PASS (exit 0; CRLF warnings only)
+**Commit / push:** NOT EXECUTED
+
+---
+
 ## 2026-12-28 — STAGE8-000 — окончательная приёмка Start Gate PO
 
 **Date:** 2026-12-28

@@ -1,3 +1,26 @@
+## STAGE8-001A — способы учёта и стандартные длины — VERIFYING — 2026-12-28
+
+**Status:** VERIFYING — реализация и целевые проверки выполнены; ожидает приёмки PO
+**HEAD начала:** `e893586f823f7c7109fe21b80889a946454fdce0`
+**Module:** `tmp-warehouse`
+**Flyway:** `V61__warehouse_material_accounting_and_standard_lengths.sql`
+
+### Реализовано
+
+- Таблицы `warehouse.material_reference_accounting_settings` (ручное назначение `BAR_LENGTH` / `METER_ONLY` / `PIECE`; отсутствие строки = legacy количественный учёт) и `warehouse.material_reference_standard_lengths` (`length_mm` NUMERIC(19,6), уникальность пары material+length).
+- Домен: `WarehouseStockAccountingMethod`, `BarLengthMm`; репозиторий `MaterialReferenceDimensionalSettingsRepository` + JDBC.
+- Чтение через `WarehouseReferenceQueryApi.getMaterialDimensionalCatalog` / `MaterialDimensionalCatalogView` (без mutating API, без изменения Receipt/Move/Consumption).
+- Без backfill, без изменения `material_references.size`, без таблиц размерного состава остатков.
+
+### Смежные правки (compile-only)
+
+- Конструктор `DefaultWarehouseReferenceQueryApi` в тестах Production/Warehouse (передача JDBC dimensional repo).
+
+**Commit / push:** не выполнялись
+**Next:** приёмка PO; затем STAGE8-001B только по отдельной команде.
+
+---
+
 ## STAGE8-000 — окончательная приёмка Start Gate — DONE — 2026-12-28
 
 **Status:** DONE — Start Gate принят PO

@@ -99,7 +99,12 @@ class WarehouseProductionAssignmentIntegrationTest {
                         WarehouseIntegrationTestSupport.permitAllResponsibility());
         api = bundle.api();
         referenceApi =
-                new DefaultWarehouseReferenceQueryApi(bundle.catalog(), bundle.materials());
+                new DefaultWarehouseReferenceQueryApi(
+                        bundle.catalog(),
+                        bundle.materials(),
+                        new com.tmp.warehouse.persistence
+                                .JdbcMaterialReferenceDimensionalSettingsRepository(
+                                        bundle.jdbc(), CLOCK));
     }
 
     private AuthenticationService authentication() {

@@ -7,9 +7,12 @@ import com.tmp.warehouse.domain.MaterialReferenceId;
 import com.tmp.warehouse.domain.UnitOfMeasure;
 import com.tmp.warehouse.domain.Warehouse;
 import com.tmp.warehouse.domain.WarehouseId;
+import com.tmp.warehouse.domain.BarLengthMm;
+import com.tmp.warehouse.domain.repository.MaterialReferenceDimensionalSettingsRepository;
 import com.tmp.warehouse.domain.repository.MaterialReferenceRepository;
 import com.tmp.warehouse.domain.repository.WarehouseCatalogRepository;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,11 +33,16 @@ public final class DefaultWarehouseReferenceQueryApi implements WarehouseReferen
 
     private final WarehouseCatalogRepository warehouses;
     private final MaterialReferenceRepository materials;
+    private final MaterialReferenceDimensionalSettingsRepository dimensionalSettings;
 
     public DefaultWarehouseReferenceQueryApi(
-            WarehouseCatalogRepository warehouses, MaterialReferenceRepository materials) {
+            WarehouseCatalogRepository warehouses,
+            MaterialReferenceRepository materials,
+            MaterialReferenceDimensionalSettingsRepository dimensionalSettings) {
         this.warehouses = Objects.requireNonNull(warehouses, "warehouses");
         this.materials = Objects.requireNonNull(materials, "materials");
+        this.dimensionalSettings =
+                Objects.requireNonNull(dimensionalSettings, "dimensionalSettings");
     }
 
     @Override
@@ -89,6 +97,19 @@ public final class DefaultWarehouseReferenceQueryApi implements WarehouseReferen
                                                 material.unitOfMeasure(), unitOfMeasure))
                 .map(this::toView)
                 .toList();
+    }
+
+    @Override
+    public MaterialDimensionalCatalogView getMaterialDimensionalCatalog(UUID materialReferenceId) {
+        Objects.requireNonNull(materialReferenceId, "materialReferenceId");
+        MaterialReferenceId id = MaterialReferenceId.of(materialReferenceId);
+        Optional<String> method =
+                dimensionalSettings.findAccountingMethod(id).map(methodValue -> methodValue.code());
+        List<BigDecimal> lengths =
+                dimensionalSettings.listStandardBarLengths(id).stream()
+                        .map(BarLengthMm::value)
+                        .toList();
+        return new MaterialDimensionalCatalogView(method, lengths);
     }
 
     private WarehouseReferenceView toView(Warehouse warehouse) {

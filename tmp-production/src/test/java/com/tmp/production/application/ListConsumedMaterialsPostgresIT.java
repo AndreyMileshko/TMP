@@ -82,7 +82,11 @@ class ListConsumedMaterialsPostgresIT {
                 Warehouse.create(
                         WarehouseId.generate(), "WH-IT-" + UUID.randomUUID().toString().substring(0, 8), "Main"));
         WarehouseReferenceQueryApi referenceApi =
-                new DefaultWarehouseReferenceQueryApi(catalogs, materials);
+                new DefaultWarehouseReferenceQueryApi(
+                        catalogs,
+                        materials,
+                        new com.tmp.warehouse.persistence
+                                .JdbcMaterialReferenceDimensionalSettingsRepository(jdbc, CLOCK));
         warehouseReferences = new DefaultWarehouseReferenceQueryAdapter(referenceApi);
         releaseRepository = new JdbcProductionReleaseRepository(jdbc, CLOCK);
         queryService = new ConsumedMaterialsQueryService(releaseRepository, warehouseReferences);
