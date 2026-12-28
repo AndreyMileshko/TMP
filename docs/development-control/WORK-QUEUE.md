@@ -14055,7 +14055,25 @@ git diff --check
 **Stage status:** NOT STARTED
 **Start Gate:** NOT PASSED
 **Documentation:** STAGE-8-CUTTING-DOCS-000 = DONE (принято PO 2026-12-23)
+**Planning:** STAGE-8-CUTTING-PLAN-000 = DONE (детальный план принят PO 2026-12-28)
 **Implementation tasks:** PLANNED only; none READY
+**Start Gate:** NOT PASSED
+**Control commit:** `9a9e87881eef976f706bc3e5c1e7d92a02251284`
+**Manifest:** `docs/development-control/stages/STAGE-8-CUTTING-OPTIMIZATION.md`
+
+Родительские `STAGE8-001`…`STAGE8-012` сохранены как контейнеры. Исполняются 55 задач: подзадачи и `STAGE8-FINAL`. Родитель не переводится в READY.
+
+PO: реализация последовательная; одновременно не более одной implementation-задачи; параллельные треки без отдельного разрешения запрещены.
+
+Общие запреты всех implementation-задач до Start Gate: READY/IN_PROGRESS; изменение кода; commit/push; `tmp_pilot`; полный reactor как обязательный шаг.
+
+Общие правила verification implementation-задач: модульный `mvn -pl :<module> -am …`; SNAPSHOT соответствуют текущему коду; тест на устаревшем артефакте не подтверждает текущую реализацию; Flyway на чистой и непустой тестовой БД; `tmp_pilot` не используется; успешный тест не закрывает несвязанный AC; полный reactor DEFERRED и не PASS.
+
+Решения PO 2026-12-28: ручное назначение способа учёта; PDF-библиотека не утверждена до STAGE8-012B; собственное ядро без сторонних solver-зависимостей; полный reactor не условие Start Gate.
+
+Рекомендуемые модели: Composer — локальная реализация/тесты; Grok — межмодульные контракты, алгоритмы, атомарные TX.
+
+---
 
 ## STAGE-8-CUTTING-DOCS-000 — формирование комплекта проектной документации
 
@@ -14068,24 +14086,6 @@ git diff --check
 
 Подготовить полный непротиворечивый комплект проектной документации Stage 8 без изменения кода, схемы и данных.
 
-### Required documents
-
-- решения PO задачи STAGE-8-CUTTING-DOCS-000;
-- Cutting / Warehouse / Production / OM / Database / Security / Capability / UI specs;
-- ADR; Stage 8 Manifest; development-control.
-
-### Allowed code scope
-
-- нет. Только документация и development-control.
-
-### Forbidden
-
-- исходный код, Maven-модули, pom.xml, SQL, БД, tmp_pilot;
-- сборки и тесты;
-- commit / push;
-- старт реализации Stage 8;
-- READY для implementation tasks.
-
 ### Acceptance criteria
 
 - [x] Каноническая Cutting Spec актуализирована без дубля Final/v2-файла.
@@ -14093,7 +14093,90 @@ git diff --check
 - [x] Смежные спецификации и интеграционные документы обновлены.
 - [x] Stage 8 Manifest и Context Rules подготовлены.
 - [x] Implementation tasks зарегистрированы как PLANNED.
-- [x] Приёмка PO пакета документации (2026-12-23), включая испорченный хлыст, десятичную точность и зависимость `STAGE-3.5.15`.
+- [x] Приёмка PO пакета документации (2026-12-23).
+
+---
+
+## STAGE-8-CUTTING-PLAN-000 — детальная декомпозиция Cutting Optimization
+
+**Status:** DONE
+**Stage:** 8
+**Parent:** —
+**Depends on:** STAGE-8-CUTTING-DOCS-000 DONE; STAGE-3.5.15 DONE; контрольный коммит `9a9e87881eef976f706bc3e5c1e7d92a02251284`
+**Module:** documentation only
+
+### Goal
+
+Подготовить полный поэтапный план реализации Stage 8 без начала разработки кода и без прохождения Start Gate.
+
+### Scope
+
+Изучение утверждённой документации и необходимых публичных контрактов; декомпозиция STAGE8-001…012; AC; контрольные точки; чеклист Start Gate; актуализация control-документов.
+
+### Out of scope
+
+Код, Maven-модули, pom.xml, SQL, тесты, БД, `tmp_pilot`, сборки, автотесты, полный reactor, commit/push, READY первой задачи, самостоятельный Start Gate.
+
+### Required documents
+
+Cutting Spec v2.2; Integration Contract v1.2; Migration Policy v1.1; Warehouse v1.24 §8/§16/§16A; Production v2.12 §15.4/§17/§17A/§17B; OM v1.13 §5.4/§15.1; Database v1.3 приложение Д; Security Cutting permissions; Capability Engine; Document Engine v1.2; UI Standard §39C; ADR-041…047; Stage 8 Manifest/Context Rules; Master Plan Stage 8; control docs.
+
+### Required code context
+
+Публичные контракты: `SpecificationLineDto`, `WarehouseQueryApi`/`WarehouseCommandApi`, `StockPosition`/`StockQuantity`, `is_production` V45, Production `CuttingPlanId` links, отсутствие `tmp-cutting`, Flyway V60.
+
+### Allowed code scope
+
+Нет. Только development-control и Stage 8 Manifest/Context Rules. Утверждённые спецификации не переписывать.
+
+### Forbidden
+
+См. Out of scope. Не пересматривать принятые бизнес-требования без существенного нового противоречия.
+
+### Schema / contracts
+
+Нет изменений.
+
+### Acceptance criteria
+
+- [x] Проверены версии спецификаций, Git HEAD и состояние зависимостей.
+- [x] STAGE8-001…012 декомпозированы с трассировкой, AC, verification, STOP.
+- [x] Контрольные точки и чеклист Start Gate подготовлены.
+- [x] Implementation tasks остаются PLANNED; первая задача не READY.
+- [x] Код, тесты, миграции и БД не изменялись.
+- [x] Приёмка детального плана PO (2026-12-28), включая четыре решения PO и корректировку графа.
+
+### Required tests
+
+Нет автотестов. `git diff --check`.
+
+### Negative scenarios
+
+Обнаружение существенного противоречия спецификаций → blocker, без самостоятельной трактовки.
+
+### Manual GUI
+
+Не применимо.
+
+### Compatibility
+
+Существующий Warehouse/Production контур не изменяется.
+
+### Cursor model
+
+Grok — архитектурная декомпозиция.
+
+### New chat
+
+После приёмки плана PO — новый чат на Start Gate / первую implementation-задачу.
+
+### STOP
+
+Start Gate не проходить. Реализацию не начинать. READY не выставлять.
+
+### Expected result
+
+Детальный план принят; PLAN-000 = DONE; implementation PLANNED; Start Gate NOT PASSED.
 
 ### Verification commands
 
@@ -14104,39 +14187,174 @@ git diff --name-only
 git diff --check
 ```
 
-### Documentation updates
-
-- спецификации Stage 8 и смежные документы;
-- STATUS; WORK-QUEUE; CONTEXT-MAP; IMPLEMENTATION-LOG; VERIFICATION-LOG.
-
-**Next on success:** после приёмки PO — Start Gate / первая implementation task только по разрешению PO. Не стартовать автоматически.
-
 ---
 
-## STAGE8-001 — размерный складской учёт
+## STAGE8-000 — Start Gate Stage 8
 
 **Status:** PLANNED
 **Stage:** 8
-**Depends on:** STAGE-8-CUTTING-DOCS-000 DONE; **STAGE-3.5.15 DONE** (PO 2026-12-28); **Start Gate PASSED** — **ещё нет**. Полный Maven reactor на пути к Stage 8 — **DEFERRED** по решению PO (не блокирует закрытие 3.5.15). Задача остаётся **PLANNED**; не переводить в READY/IN_PROGRESS без явного разрешения PO.
+**Parent:** —
+**Depends on:** STAGE-8-CUTTING-PLAN-000 accepted by PO
+**Module:** documentation / control only
+
+### Goal
+
+Зафиксировать решение PO о прохождении Start Gate. Агент Start Gate самостоятельно не проходит.
+
+### Scope
+
+Чеклист условий Start Gate; запись решения PO; после PASS — перевод только первой разрешённой implementation-задачи в READY по указанию PO.
+
+### Out of scope
+
+Реализация Stage 8; изменение спецификаций; пилотные миграции.
+
+### Dependencies / modules
+
+Control docs. Код не меняется.
+
+### Required context
+
+Manifest §3; этот чеклист; STATUS; BLOCKERS.
+
+### Schema / contracts
+
+Нет.
+
+### Acceptance criteria
+
+- [ ] PO явно принял детальный план.
+- [ ] PO явно объявил Start Gate PASSED либо зафиксировал отказ.
+- [ ] До решения PO все implementation tasks остаются PLANNED.
+
+### Verification
+
+`git diff --check`. Код не собирается.
+
+### Negative / GUI / compatibility
+
+Не применимо.
+
+### Cursor model
+
+Composer.
+
+### New chat
+
+Да — Start Gate в отдельном коротком чате после приёмки плана.
+
+### STOP
+
+Без явного решения PO Start Gate не PASS; READY не выставлять.
+
+### Expected result
+
+Запись решения PO. Реализация не начинается в чате планирования.
+
+### Start Gate checklist (фактическое состояние на 2026-12-28)
+
+| # | Требование | Факт | Доказательство | Статус | Действие |
+|---|---|---|---|---|---|
+| 1 | Документация Stage 8 принята PO | DOCS-000 DONE 2026-12-23 | WORK-QUEUE / STATUS | PASS | нет |
+| 2 | Cutting Spec v2.2, ADR-041…047, Contract v1.2, Migration Policy v1.1 | Accepted / updated | файлы спецификаций | PASS | нет |
+| 3 | Warehouse v1.24, Production v2.12, OM v1.13, Database v1.3 | версии в файлах | заголовки спецификаций | PASS | нет |
+| 4 | STAGE-3.5.15 принят | DONE 75/75 | STATUS / checklist | PASS | нет |
+| 5 | Контрольный коммит | HEAD = `9a9e878…` | `git rev-parse HEAD` | PASS | нет |
+| 6 | Нет активных blockers | BLOCKERS: NONE | BLOCKERS.md | PASS | нет |
+| 7 | Детальный план принят PO | PLAN-000 DONE 2026-12-28 | WORK-QUEUE / STATUS | PASS | нет |
+| 8 | Решение Start Gate PO | NOT PASSED | STATUS | NOT VERIFIED | отдельное решение PO |
+| 9 | STAGE7-008A | PLANNED | WORK-QUEUE | PASS (не блокирует) | не стартовать как зависимость Stage 8 |
+| 10 | Stage 3.4 final manual UI | PENDING | STATUS | PASS (не блокирует) | Cutting читает OM API |
+| 11 | Write-off redesign | deferred | STATUS | PASS (не блокирует) | использовать текущий Consumption |
+| 12 | B3-MA-13-01 / 13-02-FIX1 | PARTIAL manual GUI | WORK-QUEUE | PASS (не блокирует) | не смешивать с Stage 8 |
+| 13 | Encoding verify-tmp-pilot-backup.ps1 | non-blocking defect | VERIFICATION-LOG | PASS (не блокирует старт) | исправить до пилотной миграции Stage 8 |
+| 14 | Full reactor | DEFERRED | STATUS | PASS (не условие Start Gate; не PASS реактора) | не включать в каждую задачу |
+| 15 | Первая implementation не READY | все PLANNED | WORK-QUEUE | PASS | сохранить до Start Gate |
+| 16 | Решения PO плана | приняты 2026-12-28 | Manifest §10 | PASS | нет |
+
+---
+
+## STAGE8-001 — размерный складской учёт (контейнер)
+
+**Status:** PLANNED
+**Parent:** —
+**Depends on:** STAGE8-000 PASSED
+**Module:** `tmp-warehouse`
+**Goal:** контейнер блока CP-1. Исполняются STAGE8-001A…001I.
+**STOP:** не реализовывать контейнер целиком.
+
+---
+
+## STAGE8-001A — способы учёта и стандартные длины
+
+**Status:** PLANNED
+**Parent:** STAGE8-001
+**Depends on:** STAGE8-000
 **Module:** `tmp-warehouse`
 
 ### Goal
 
-Ввести способы учёта и размерный состав `BAR_LENGTH` без изменения `material_reference_id` и без автоконвертации `LENGTH_UNKNOWN`.
+Ввести хранение способа учёта материала и стандартных длин хлыстов без активации `BAR_LENGTH` на рабочих остатках и без изменения текущего количественного контура.
 
-### Forbidden
+### Scope
 
-- запись длины хлыста в `size`;
-- пилотная миграция без backup и допуска PO;
-- GUI Cutting; алгоритмы раскроя.
+Модель `BAR_LENGTH` / `METER_ONLY` / `PIECE` / сохранение прочих ЕИ; стандартные длины; Flyway; persistence; чтение. Существующие остатки не получают выдуманный состав.
 
-### Acceptance criteria
+### Out of scope
 
-- [ ] `BAR_LENGTH` / `METER_ONLY` / `PIECE` различаются;
-- [ ] метраж производен от подтверждённого состава;
-- [ ] существующие остатки сохраняют метраж как `LENGTH_UNKNOWN`.
+Операции прихода/перемещения/списания; GUI Cutting; деловые остатки; активация режима на рабочем материале.
 
-### Verification commands
+### Dependencies
+
+Start Gate. Публичный `WarehouseQueryApi` как образец расширения.
+
+### Required context
+
+Warehouse v1.24 §16A.1–16A.2; ADR-043; Migration Policy v1.1 §2–§3A; Database §3/приложение Д.3; `material_references`; V19/V20.
+
+### Schema
+
+Новые объекты warehouse: способ учёта; стандартные длины. `material_reference_id` и `size` не меняются. Следующий Flyway ≥ V61.
+
+### Contracts
+
+Query: способ учёта и стандартные длины. Mutating Public API чужого модуля не создаётся.
+
+### AC
+
+- [ ] Три целевых способа учёта различимы.
+- [ ] Способ учёта назначается только вручную; автоопределение только по ЕИ отсутствует.
+- [ ] До явного назначения материал учитывается по существующим правилам.
+- [ ] Нет массового перевода существующих материалов и нет backfill длин.
+- [ ] `size` не используется как длина хлыста.
+- [ ] Существующие операции количества работают как до задачи.
+- [ ] `BAR_LENGTH` не активирован на рабочих остатках.
+
+### Tests
+
+Unit модели; Flyway clean + non-empty; warehouse module tests.
+
+### Negative
+
+Запись длины в `size`; автоконвертация остатков.
+
+### GUI
+
+Не обязательна.
+
+### Compatibility
+
+Production без Cutting; текущий Stock Position quantity.
+
+### Model / chat / STOP
+
+Composer. Можно продолжить чат склада. STOP: попытка активировать BAR_LENGTH до 001F/001G.
+
+### Result
+
+Справочник способов учёта и стандартных длин без смены SoT остатков.
+
+### Verification
 
 ```powershell
 mvn -pl :tmp-warehouse -am test
@@ -14144,154 +14362,2267 @@ mvn -pl :tmp-warehouse -am test
 
 ---
 
-## STAGE8-002 — склад и группы деловых остатков
+## STAGE8-001B — размерный состав и LENGTH_UNKNOWN
 
 **Status:** PLANNED
-**Stage:** 8
-**Depends on:** STAGE8-001
+**Parent:** STAGE8-001
+**Depends on:** STAGE8-001A
 **Module:** `tmp-warehouse`
 
 ### Goal
 
-Склад деловых остатков, группировка, номер группы, флаг участия в оптимизации.
+Доменная модель и persistence размерного состава; существующие длинномерные остатки сохраняют метраж как `LENGTH_UNKNOWN`.
 
-### Forbidden
+### Scope
 
-- удаление маршрутизации обычного производственного склада;
-- количественный резерв до STAGE8-012, если он выделен отдельно — резерв может войти в эту задачу только если Start Gate так декомпозирует.
+Состав `длина × количество`; состояние `LENGTH_UNKNOWN`; инвариант производного метража для подтверждённого состава; запрет двух независимых остатков.
+
+### Out of scope
+
+Изменение складских операций; GUI; активация режима.
+
+### Context
+
+Warehouse §16A.2; Migration Policy §3; ADR-043; `StockPosition` / `StockQuantity`.
+
+### Schema
+
+Состав позиции остатка; признак `LENGTH_UNKNOWN`. Метраж подтверждённого состава производен.
+
+### Contracts
+
+Внутренний домен; Query состава — в 001C.
+
+### AC
+
+- [ ] Подтверждённый состав задаёт метраж `sum(длина_мм × количество) / 1000` в `NUMERIC(19,6)`.
+- [ ] `LENGTH_UNKNOWN` сохраняет текущий метраж и не содержит выдуманных длин.
+- [ ] Количество хлыстов и метраж не ведутся как два независимых остатка.
+
+### Tests
+
+Unit инвариантов; persistence IT; миграция на непустой БД с существующими количествами.
+
+### Negative
+
+Деление метража на стандартную длину без подтверждения.
+
+### GUI / compatibility
+
+GUI нет. Текущие операции количества не ломаются.
+
+### Model / chat / STOP
+
+Grok на инвариантах SoT, далее Composer. STOP: появление второго независимого quantity.
+
+### Result
+
+Состав хранится; существующий метраж сохранён как неизвестная длина.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-warehouse -am verify
+```
+
+---
+
+## STAGE8-001C — Query-контракты размерного учёта
+
+**Status:** PLANNED
+**Parent:** STAGE8-001
+**Depends on:** STAGE8-001B
+**Module:** `tmp-warehouse`
+
+### Goal
+
+Расширить Warehouse Public Query способом учёта, стандартными длинами и размерным составом / `LENGTH_UNKNOWN`.
+
+### Scope
+
+Read-only DTO/методы Query API; architecture guard на internals.
+
+### Out of scope
+
+Command-операции; Cutting module; GUI.
+
+### Context
+
+Warehouse §16A, §17.1; Integration Contract §2.1; текущий `WarehouseQueryApi` / `StockView`.
+
+### Schema
+
+Нет новой, кроме уже введённой в 001A/001B.
+
+### Contracts
+
+Расширение Query. Существующие сигнатуры stock/availability сохраняют совместимость для текущего Production.
+
+### AC
+
+- [ ] Query возвращает способ учёта, длины, состав или `LENGTH_UNKNOWN`.
+- [ ] `LENGTH_UNKNOWN` не выглядит как подтверждённые хлысты.
+- [ ] Production availability текущего контура не ломается.
+
+### Tests
+
+Contract tests; architecture tests Query vs internals.
+
+### Negative
+
+Утечка persistence entity в API.
+
+### Model / chat / STOP
+
+Composer. STOP: изменение семантики текущего `checkAvailability` без необходимости.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-warehouse -am test
+mvn -pl :tmp-architecture-tests -am test
+```
+
+---
+
+## STAGE8-001D — поступление BAR_LENGTH
+
+**Status:** PLANNED
+**Parent:** STAGE8-001
+**Depends on:** STAGE8-001C
+**Module:** `tmp-warehouse`
+
+### Goal
+
+Поступление `BAR_LENGTH` принимает подтверждённый размерный состав; метраж производен. Материалы без активированного режима сохраняют текущий Receipt.
+
+### Scope
+
+Receipt / Excel-import confirmation path для состава; отказ выдумывать количество при неоднозначности.
+
+### Out of scope
+
+Move/Transfer/Consumption; GUI Cutting; пилот.
+
+### Context
+
+Warehouse §12, §16A.3; Migration Policy §4; `ReceiptCommand`; Excel import Stage 3.5.16/17.
+
+### Schema
+
+При необходимости — состав в payload операции. Applied migrations не менять.
+
+### Contracts
+
+Расширение Warehouse receipt/operation command. Старый количественный receipt остаётся для неактивированных материалов.
+
+### AC
+
+- [ ] Для активированного `BAR_LENGTH` приход без состава отклоняется.
+- [ ] Подтверждённый состав увеличивает производный метраж.
+- [ ] Импорт может предложить состав, подтверждение обязательно.
+- [ ] Неактивированный материал принимается по текущим правилам.
+
+### Tests
+
+Receipt IT; неоднозначный импорт; rollback операции.
+
+### Negative
+
+Автоокругление числа хлыстов.
+
+### GUI
+
+Минимальная ручная проверка диалога прихода, если UI меняется в этой задаче; иначе GUI в 001H.
+
+### Compatibility
+
+Текущий Receipt неактивированных материалов.
+
+### Model / chat / STOP
+
+Composer. STOP: активация BAR_LENGTH до готовности остальных операций — активация только после 001F+001G, эта задача готовит путь прихода.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-warehouse -am verify
+```
+
+---
+
+## STAGE8-001E — перемещение, передача, частичные операции
+
+**Status:** PLANNED
+**Parent:** STAGE8-001
+**Depends on:** STAGE8-001D
+**Module:** `tmp-warehouse`
+
+### Goal
+
+Внутреннее перемещение и межскладская передача/приёмка сохраняют размерный состав, включая частичные операции.
+
+### Scope
+
+Move; Transfer send/receive; partial receive/reject/return — состав следует за количеством физических единиц / подтверждённым метражом.
+
+### Out of scope
+
+Consumption/Adjustment; Cutting; изменение Demand routing.
+
+### Context
+
+Warehouse §13, §16A.2, §16A.6; Transfer Document lifecycle Stage 3.5.
+
+### Schema
+
+Состав на движениях/IN_TRANSIT при необходимости.
+
+### Contracts
+
+Существующие Transfer commands расширяются составом для активированного `BAR_LENGTH`.
+
+### AC
+
+- [ ] Подтверждённый состав нельзя переместить как «метры без длины».
+- [ ] Частичная приёмка сохраняет согласованный состав источника и назначения.
+- [ ] `LENGTH_UNKNOWN` перемещается с сохранением неизвестного состава и метража.
+- [ ] Текущий Transfer неактивированных материалов работает.
+
+### Tests
+
+Move/Transfer IT; partial receive; rollback.
+
+### Negative
+
+Потеря длины при send/receive.
+
+### Compatibility
+
+Demand/Transfer Production без Cutting.
+
+### Model / chat / STOP
+
+Grok на частичных Transfer, реализация Composer. STOP: сломанный receive-once.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-warehouse -am verify
+```
+
+---
+
+## STAGE8-001F — корректировка, списание, History
+
+**Status:** PLANNED
+**Parent:** STAGE8-001
+**Depends on:** STAGE8-001E
+**Module:** `tmp-warehouse`
+
+### Goal
+
+Adjustment и Consumption сохраняют размерный состав; History показывает согласованный факт операции.
+
+### Scope
+
+Корректировка состава/количества; списание; History read model; V60 `operation_id` сохраняется.
+
+### Out of scope
+
+Write-off redesign; Production Release orchestration Stage 8; GUI Cutting.
+
+### Context
+
+Warehouse §14, §16A.2; History; DEFECT-WH-HISTORY-CONSUMPTION-DELTA (DONE) как регрессионный ориентир.
+
+### Schema
+
+Состав в operation/movement при необходимости.
+
+### Contracts
+
+`consume` / adjustment operation для активированного `BAR_LENGTH`.
+
+### AC
+
+- [ ] Списание подтверждённого состава уменьшает состав и производный метраж согласованно.
+- [ ] History отражает операцию и не показывает противоречащие метраж/хлысты.
+- [ ] Неактивированные материалы списываются текущим количеством.
+- [ ] Write-off UI redesign не входит в задачу.
+
+### Tests
+
+Consumption/Adjustment IT; History projection; regression текущего consume Production.
+
+### Negative
+
+Двойное изменение метража и состава.
+
+### Compatibility
+
+PROD-CONSUMPTION до завершения партий Stage 8 читает прежние факты.
+
+### Model / chat / STOP
+
+Composer. STOP: изменение проведённых исторических операций.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-warehouse -am verify
+```
+
+---
+
+## STAGE8-001G — подтверждение LENGTH_UNKNOWN и активация режима
+
+**Status:** PLANNED
+**Parent:** STAGE8-001
+**Depends on:** STAGE8-001F
+**Module:** `tmp-warehouse`
+
+### Goal
+
+Подтверждаемый переход `LENGTH_UNKNOWN` → состав; активация `BAR_LENGTH` для материала только после готовности операций 001D–001F.
+
+### Scope
+
+Инвентаризация длин как складская операция владельца; предложение состава без автозаписи; активация способа учёта.
+
+### Out of scope
+
+Пилотная миграция; автозаполнение стандартной длиной; Cutting GUI.
+
+### Context
+
+Migration Policy §4–§6; Warehouse §16A.3.
+
+### Schema
+
+Операция подтверждения состава / активации, если требуется журналирование.
+
+### Contracts
+
+Warehouse-owned command подтверждения. Не Public mutating API чужого модуля.
+
+### AC
+
+- [ ] Пользователь подтверждает длины; отказ оставляет `LENGTH_UNKNOWN`.
+- [ ] Частичное подтверждение сохраняет остаток метража как `LENGTH_UNKNOWN`.
+- [ ] Активация `BAR_LENGTH` отклоняется, если обязательные операции состава не готовы.
+- [ ] Активация `BAR_LENGTH` отклоняется без ручного назначения способа учёта и без подтверждения фактического состава.
+- [ ] Исторические размеры не выдумываются; автоматический backfill отсутствует.
+- [ ] `material_reference_id` не меняется.
+
+### Tests
+
+Confirmation IT; partial confirm; activation guard.
+
+### Negative
+
+Скрытый backfill миграции.
+
+### GUI
+
+Сценарий подтверждения — ручная проверка склада.
+
+### Model / chat / STOP
+
+Grok на политике активации. STOP: пилот без допуска PO.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-warehouse -am verify
+```
+
+---
+
+## STAGE8-001H — GUI размерного складского учёта
+
+**Status:** PLANNED
+**Parent:** STAGE8-001
+**Depends on:** STAGE8-001G
+**Module:** `tmp-ui-shell` + `tmp-warehouse` public API
+
+### Goal
+
+Показать ручное назначение способа учёта в настройках материала, состав, `LENGTH_UNKNOWN` и подтверждение в существующих складских экранах.
+
+### Scope
+
+Warehouse GUI only. UI Standard. Без бизнес-логики в контроллерах сверх вызова application API.
+
+### Out of scope
+
+Раздел «Оптимизация раскроя»; write-off redesign.
+
+### Context
+
+UI Standard; Warehouse GUI Stage 3.5 Остатки/Задачи/История; Query 001C.
+
+### AC
+
+- [ ] Пользователь вручную назначает способ учёта конкретного материала.
+- [ ] Пользователь видит `LENGTH_UNKNOWN` и подтверждённый состав.
+- [ ] Приход/перемещение/подтверждение доступны без двух противоречащих остатков.
+- [ ] Текущие сценарии Stage 3.5.15 не сломаны для материалов без нового назначения.
+
+### Tests
+
+UI tests затронутых экранов; warehouse API tests.
+
+### Manual GUI
+
+Промежуточная приёмка: Остатки, приход BAR_LENGTH, History.
+
+### Model / chat / STOP
+
+Composer. Новый чат UI после складского backend. STOP: логика состава только в контроллере.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-ui-shell -am test
+```
+
+---
+
+## STAGE8-001I — регрессия и приёмка размерного учёта
+
+**Status:** PLANNED
+**Parent:** STAGE8-001
+**Depends on:** STAGE8-001H
+**Module:** `tmp-warehouse` + затронутый UI
+
+### Goal
+
+Закрыть CP-1: регрессия Warehouse/Production без Cutting; подтвердить отсутствие двух SoT остатка.
+
+### Scope
+
+Регрессионные тесты; чеклист ручной приёмки; без новых функций.
+
+### Out of scope
+
+Деловые остатки; Cutting module.
+
+### AC
+
+- [ ] Регрессия Receipt/Move/Transfer/Adjustment/Consumption/History PASS.
+- [ ] Production Launch/Release без Cutting PASS на неактивированных и на `METER_ONLY`/`PIECE`.
+- [ ] CP-1 ручная приёмка выполнена или явно ожидает PO.
+
+### Tests
+
+`tmp-warehouse` verify; production public-boundary subset без Cutting; architecture.
+
+### Model / chat / STOP
+
+Composer. STOP: переход к 002 при открытых дефектах SoT.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-warehouse -am verify
+mvn -pl :tmp-production -am test
+```
+
+---
+
+## STAGE8-002 — склад и группы деловых остатков (контейнер)
+
+**Status:** PLANNED
+**Parent:** —
+**Depends on:** STAGE8-001I
+**Module:** `tmp-warehouse`
+**Goal:** контейнер CP-2. Исполняются STAGE8-002A…002E.
+
+---
+
+## STAGE8-002A — признаки склада деловых остатков
+
+**Status:** PLANNED
+**Parent:** STAGE8-002
+**Depends on:** STAGE8-001I
+**Module:** `tmp-warehouse`
+
+### Goal
+
+Ввести признак склада деловых остатков и согласовать уникальность с обычным производственным складом.
+
+### Scope
+
+Два признака: производство и деловые остатки; склад остатков также производственный для списания; не больше одного обычного производственного и не больше одного склада остатков; маршрутизация Demand на обычный производственный склад сохраняется.
+
+### Out of scope
+
+Группы остатков; резерв; GUI Cutting.
+
+### Context
+
+Warehouse §16A.4; V45 `uk_warehouses_single_production`; `setProductionWarehouse`.
+
+### Schema
+
+Новый признак; замена/расширение unique index так, чтобы обычный `is_production` без признака остатков оставался единственным destination Demand.
+
+### Contracts
+
+Query/command складов; `findProductionWarehouse` продолжает возвращать обычный производственный склад.
+
+### AC
+
+- [ ] Обычный производственный склад остаётся единственным destination текущей маршрутизации.
+- [ ] Склад деловых остатков допускается отдельно и является производственным.
+- [ ] Второй обычный производственный склад по-прежнему запрещён.
+
+### Tests
+
+Flyway; uniqueness IT; routing regression.
+
+### Negative
+
+Назначение Demand на склад остатков как замена обычному производственному.
+
+### Model / chat / STOP
+
+Grok на инварианте uniqueness. STOP: удаление текущей маршрутизации.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-warehouse -am verify
+```
+
+---
+
+## STAGE8-002B — группы деловых остатков
+
+**Status:** PLANNED
+**Parent:** STAGE8-002
+**Depends on:** STAGE8-002A
+**Module:** `tmp-warehouse`
+
+### Goal
+
+Группы одинаковых остатков: материал, цвет, длина, место хранения, количество, номер группы, флаг «Учитывать при оптимизации».
+
+### Scope
+
+Модель, persistence, Query. Два одинаковых остатка — одна группа, количество 2.
+
+### Out of scope
+
+Количественный резерв (002C); Cutting approve.
+
+### Context
+
+Warehouse §16A.4; ADR-044; Database Д.3.
+
+### Schema
+
+Группы остатков в schema `warehouse`.
+
+### Contracts
+
+Query групп и доступного количества без резерва либо с нулевым резервом до 002C.
+
+### AC
+
+- [ ] Одинаковые остатки группируются.
+- [ ] Номер группы стабилен для группы.
+- [ ] Флаг оптимизации по умолчанию включён; выключение исключает группу из будущих расчётов и не удаляет остаток.
+
+### Tests
+
+Unit grouping; persistence; Query.
+
+### Model / chat / STOP
+
+Composer. STOP: отдельный пользовательский номер на каждый физический одинаковый остаток.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-warehouse -am test
+```
+
+---
+
+## STAGE8-002C — количественный резерв и ожидаемые остатки
+
+**Status:** PLANNED
+**Parent:** STAGE8-002
+**Depends on:** STAGE8-002B
+**Module:** `tmp-warehouse`
+
+### Goal
+
+Warehouse-owned количественный резерв групп, ожидаемые остатки, доступность, освобождение, блокировка группы.
+
+### Scope
+
+`reserve` / `release` / `registerExpected` / `cancelExpected`; available = quantity − active reserve; expected не входят в available; информационные reservation links не меняются; стандартные хлысты не резервируются.
+
+### Out of scope
+
+Cutting approve orchestration (009); GUI.
+
+### Context
+
+Warehouse §8 и §16A.5; ADR-044; Integration Contract §2.2–2.3.
+
+### Schema
+
+Резерв группы к opaque `planId`; ожидаемые остатки к `planId`. Cross-capability FK запрещены.
+
+### Contracts
+
+Trusted Warehouse application commands для будущего Cutting approve. Имена команд не фиксируются окончательно до реализации.
+
+### AC
+
+- [ ] Резерв не превышает количество группы.
+- [ ] Конкурентный резерв сверх доступного отклоняется.
+- [ ] Expected не увеличивает доступность.
+- [ ] Release/cancel идемпотентны.
+- [ ] Информационные reservation links сохраняют текущее поведение.
+
+### Tests
+
+Concurrent reserve IT; rollback; informational reservation regression.
+
+### Negative
+
+Резерв стандартных хлыстов; изменение §8 links.
+
+### Model / chat / STOP
+
+Grok на конкуренции и TX. STOP: резерв вне склада деловых остатков.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-warehouse -am verify
+```
+
+---
+
+## STAGE8-002D — GUI склада и групп деловых остатков
+
+**Status:** PLANNED
+**Parent:** STAGE8-002
+**Depends on:** STAGE8-002C
+**Module:** `tmp-ui-shell`
+
+### Goal
+
+Настройка склада остатков и просмотр групп, флага оптимизации, резерва и ожидаемых остатков.
+
+### Scope
+
+Warehouse Settings / Остатки. Без Cutting workspace.
+
+### AC
+
+- [ ] Можно назначить склад деловых остатков без снятия обычного производственного.
+- [ ] Группы, количество, номер, флаг видны.
+- [ ] Expected видны и не выглядят как доступный запас.
+
+### Manual GUI
+
+Промежуточная складская приёмка CP-2 UI.
+
+### Model / chat / STOP
+
+Composer. Новый чат UI.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-ui-shell -am test
+```
+
+---
+
+## STAGE8-002E — регрессия склада деловых остатков
+
+**Status:** PLANNED
+**Parent:** STAGE8-002
+**Depends on:** STAGE8-002D
+**Module:** `tmp-warehouse`
+
+### Goal
+
+Закрыть CP-2.
+
+### AC
+
+- [ ] Routing обычного производственного склада PASS.
+- [ ] Concurrent reserve PASS.
+- [ ] Stage 3.5 Transfer/Demand regression PASS.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-warehouse -am verify
+```
 
 ---
 
 ## STAGE8-003 — публичный lineNumber OM
 
 **Status:** PLANNED
-**Stage:** 8
-**Depends on:** STAGE-8-CUTTING-DOCS-000 PO acceptance
+**Parent:** —
+**Depends on:** STAGE8-000
 **Module:** `tmp-order-management`
 
 ### Goal
 
-Production-facing `SpecificationLineDto.lineNumber` без возврата Revision.
+Production-facing `SpecificationLineDto` отдаёт стабильный `lineNumber` без возврата Revision.
+
+### Scope
+
+Поле в production-facing DTO; заполнение из существующего `line_number`; совместимость `getCurrentItemSpecification` / `getSpecificationById`. UI OM уже имеет `lineNumber` во view — не ломать.
+
+### Out of scope
+
+Генерация отрезков Cutting; изменение коммерческой Revision.
+
+### Context
+
+OM §5.4 / §15.1; `SpecificationLineDto` сейчас без `lineNumber`; persistence `item_specification_lines.line_number`; Production читает `ProductionSpecificationDto`.
+
+### Schema
+
+Новая миграция не ожидается: `line_number` уже хранится. Если обнаружится пробел — только новая Flyway, без правки applied.
+
+### Contracts
+
+Расширение `SpecificationLineDto`. Порядок фабрики/`of(...)` сохранить совместимым либо обновить всех callers в разрешённом scope задачи.
+
+### AC
+
+- [ ] `lineNumber` ≥ 1, уникален внутри Specification, стабилен для immutable Specification.
+- [ ] Production-facing DTO не содержит `revisionNumber`.
+- [ ] Существующие Production Launch/Release читают спецификацию без регрессии.
+
+### Tests
+
+OM contract tests; production compile against new DTO (`-am`).
+
+### Negative
+
+Возврат Revision в Production/Cutting DTO.
+
+### Compatibility
+
+STAGE7-004A SpecificationId сохраняется.
+
+### Model / chat / STOP
+
+Composer. Последовательный порядок агента: после STAGE8-002E. STOP: изменение коммерческой модели OM; параллельный старт без разрешения PO.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-order-management -am test
+mvn -pl :tmp-production -am test
+```
 
 ---
 
-## STAGE8-004 — инфраструктура Cutting-модуля
+## STAGE8-004 — инфраструктура Cutting-модуля (контейнер)
 
 **Status:** PLANNED
-**Stage:** 8
-**Depends on:** Start Gate
+**Depends on:** STAGE8-000
+**Module:** `tmp-cutting` (новый)
+**Goal:** контейнер CP-3 вместе с STAGE8-003. Исполняются 004A…004C. Бизнес-объекты партий в этот контейнер не входят.
+
+---
+
+## STAGE8-004A — Maven-модуль и границы пакетов
+
+**Status:** PLANNED
+**Parent:** STAGE8-004
+**Depends on:** STAGE8-000
+**Module:** `tmp-cutting` (new), root reactor, bootstrap/ui wiring минимально
+
+### Goal
+
+Создать Maven-модуль Cutting с package boundaries по образцу `tmp-production`, без бизнес-GUI и без агрегатов партий.
+
+### Scope
+
+Модуль, reactor, зависимости только на public API платформы/OM/Warehouse по необходимости compile; architecture test skeleton.
+
+### Out of scope
+
+Schema beyond empty module; Capability registration (004C); партии.
+
+### Context
+
+STAGE7-001 как precedent; Architecture Overview module rules; root `pom.xml`.
+
+### Schema / contracts
+
+Нет бизнес-схемы. Public package `com.tmp.cutting.api` допускается пустым каркасом.
+
+### AC
+
+- [ ] `tmp-cutting` в reactor и компилируется.
+- [ ] Нет зависимости на internals Warehouse/OM/Production.
+- [ ] Бизнес-GUI отсутствует.
+
+### Tests
+
+Module compile; architecture test.
+
+### Model / chat / STOP
+
+Composer. Новый чат Cutting. STOP: реализация партий в bootstrap-задаче.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am test
+mvn -pl :tmp-architecture-tests -am test
+```
+
+---
+
+## STAGE8-004B — схема cutting и Flyway baseline
+
+**Status:** PLANNED
+**Parent:** STAGE8-004
+**Depends on:** STAGE8-004A
 **Module:** `tmp-cutting`
 
 ### Goal
 
-Maven-модуль, schema `cutting`, Capability, permissions. Без бизнес-GUI.
+Создать schema `cutting` и технический baseline без таблиц всех бизнес-объектов сразу.
+
+### Scope
+
+Schema; служебные таблицы при необходимости; Flyway модуля на общем version train.
+
+### Out of scope
+
+Таблицы партий/карт/отрезков — в 005/006.
+
+### Context
+
+Database §3, приложение Д.1–Д.2; Flyway latest V60.
+
+### Schema
+
+`CREATE SCHEMA cutting`. Новая версия ≥ V61, без правки applied.
+
+### AC
+
+- [ ] Schema `cutting` создаётся на чистой и непустой БД.
+- [ ] Cross-schema FK отсутствуют.
+- [ ] Модуль мигрирует на корректном classpath.
+
+### Tests
+
+Flyway IT модуля.
+
+### Model / chat / STOP
+
+Composer. STOP: складывать все бизнес-таблицы в одну инфраструктурную задачу.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am verify
+```
 
 ---
 
-## STAGE8-005 — партии и карты
+## STAGE8-004C — Capability, Security, architecture closure каркаса
 
 **Status:** PLANNED
-**Stage:** 8
-**Depends on:** STAGE8-004, STAGE8-003
+**Parent:** STAGE8-004
+**Depends on:** STAGE8-004B
+**Module:** `tmp-cutting` + capability/security registration + architecture tests
+
+### Goal
+
+Зарегистрировать Capability Cutting и целевые permissions; закрыть архитектурные границы каркаса.
+
+### Scope
+
+Permissions Cutting Spec §15 (кроме production.batch.* — они Production, регистрируются в 010A); navigation contribution может быть скрыта до GUI.
+
+### Out of scope
+
+Экраны раскроя; партии.
+
+### Context
+
+Capability Engine registration; Security Spec Cutting permissions; Stage 7 capability precedent.
+
+### AC
+
+- [ ] Permissions регистрируются в формате `<area>.<resource>.<action>`.
+- [ ] Устаревшие `CUTTING_PLAN_VIEW` не используются.
+- [ ] Architecture tests запрещают internals чужих модулей.
+
+### Tests
+
+Capability/security IT; architecture tests.
+
+### Model / chat / STOP
+
+Composer. STOP: выдача складских прав как замена cutting permissions.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am test
+mvn -pl :tmp-architecture-tests -am test
+```
+
+---
+
+## STAGE8-005 — партии и карты (контейнер)
+
+**Status:** PLANNED
+**Depends on:** STAGE8-004C, STAGE8-003
+**Module:** `tmp-cutting`
+**Goal:** контейнер. Исполняются 005A…005D.
+
+---
+
+## STAGE8-005A — создание партии из целых заказов
+
+**Status:** PLANNED
+**Parent:** STAGE8-005
+**Depends on:** STAGE8-004C, STAGE8-003
 **Module:** `tmp-cutting`
 
 ### Goal
 
-Партии целых заказов и карты DRAFT без версионности.
+Создание DRAFT-партии из одного или нескольких целых ACTIVE заказов, ещё не принятых в производство.
+
+### Scope
+
+Проверка допустимости; запрет отдельных позиций; persistence партии и состава; Query get/list batches.
+
+### Out of scope
+
+Карты; генерация отрезков; GUI кроме минимально необходимого для API tests.
+
+### Context
+
+Cutting Spec §4, §10; ADR-041; OM `getOrder` / `getOrderItems`; Production факт «ещё не в производстве» через Production Query.
+
+### Schema
+
+Партия, состав `batchId + orderId`.
+
+### Contracts
+
+Application `createBatch`; Query `getBatch` / `listBatches`. Имена уточняются при реализации.
+
+### AC
+
+- [ ] В партию входят только целые допустимые заказы.
+- [ ] Отдельная позиция отклоняется.
+- [ ] DRAFT не блокирует включение заказа в другую черновую партию.
+
+### Tests
+
+Domain + PostgreSQL IT; OM/Production public API only.
+
+### Negative
+
+Заказ в производстве; не-ACTIVE заказ.
+
+### Model / chat / STOP
+
+Grok на правилах допустимости. STOP: дробление заказа.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am verify
+```
 
 ---
 
-## STAGE8-006 — генерация отрезков
+## STAGE8-005B — выбор материалов и карты DRAFT
 
 **Status:** PLANNED
-**Stage:** 8
-**Depends on:** STAGE8-005
+**Parent:** STAGE8-005
+**Depends on:** STAGE8-005A
 **Module:** `tmp-cutting`
 
 ### Goal
 
-Отрезки из OM Specification с экземпляром `1..N` и `lineNumber`.
+Выбор материалов партии и создание отдельной DRAFT-карты на каждый выбранный материал; параметры раскроя карты.
+
+### Scope
+
+Карта без версионности; технологические параметры Cutting; настройки материала Cutting; Warehouse standard lengths читаются через Query, не копируются как SoT склада.
+
+### Out of scope
+
+Авторасчёт; утверждение.
+
+### Context
+
+Cutting Spec §3, §6, §9; Warehouse Query 001C.
+
+### Schema
+
+Карта; параметры; настройки Cutting.
+
+### AC
+
+- [ ] Одна карта — один материал партии.
+- [ ] Пересчёт/создание не плодит Revision.
+- [ ] Параметры после будущего утверждения будут неизменяемы — инвариант заложен.
+
+### Tests
+
+Domain uniqueness material per batch.
+
+### Model / chat / STOP
+
+Composer.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am test
+```
 
 ---
 
-## STAGE8-007 — алгоритмическое ядро и четыре стратегии
+## STAGE8-005C — фиксация состава и конфликтующие партии
 
 **Status:** PLANNED
-**Stage:** 8
-**Depends on:** STAGE8-006
+**Parent:** STAGE8-005
+**Depends on:** STAGE8-005B
 **Module:** `tmp-cutting`
 
 ### Goal
 
-Детерминированное ядро без JavaFX/PostgreSQL/Warehouse implementation; режимы 1–4.
+Правила фиксации состава и запрет конфликтующих действующих партий; cancel DRAFT/APPROVED до запуска.
+
+### Scope
+
+Действующая партия = APPROVED/IN_USE; уникальность заказа среди действующих; после первого утверждения состав неизменен; cancel.
+
+### Out of scope
+
+Складской резерв (009); запуск Production.
+
+### Context
+
+Cutting Spec §4, §9, §10.
+
+### AC
+
+- [ ] Утверждение второй партии с тем же заказом отклоняется (доменная проверка; полный approve — 009).
+- [ ] После фиксации состав DRAFT менять нельзя; нужна отмена и новая партия.
+- [ ] COMPLETED/CANCELLED не считаются действующими.
+
+### Tests
+
+Concurrency uniqueness IT.
+
+### Model / chat / STOP
+
+Grok.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am verify
+```
 
 ---
 
-## STAGE8-008 — ручной редактор
+## STAGE8-005D — GUI списка и создания партии
 
 **Status:** PLANNED
-**Stage:** 8
-**Depends on:** STAGE8-007
-**Module:** `tmp-ui-shell` + `tmp-cutting`
-
-### Goal
-
-Визуальный редактор DRAFT с undo/redo сессии.
-
----
-
-## STAGE8-009 — утверждение, unapprove, резерв остатков
-
-**Status:** PLANNED
-**Stage:** 8
-**Depends on:** STAGE8-002, STAGE8-005
-**Module:** `tmp-cutting` + `tmp-warehouse`
-
-### Goal
-
-Approve/unapprove в одной TX с количественным резервом и ожидаемыми остатками.
-
----
-
-## STAGE8-010 — совместный запуск и обеспечение партии
-
-**Status:** PLANNED
-**Stage:** 8
-**Depends on:** STAGE8-009
-**Module:** `tmp-production`
-
-### Goal
-
-Атомарный запуск всех заказов партии; потребность без двойного обеспечения; выдача со связью с партией.
-
----
-
-## STAGE8-011 — выпуск, завершение партии, баланс, PROD-CONSUMPTION
-
-**Status:** PLANNED
-**Stage:** 8
-**Depends on:** STAGE8-010
-**Module:** `tmp-production` + `tmp-warehouse`
-
-### Goal
-
-Release без повторного списания оптимизированных материалов; завершение партии; баланс; вкладка списанных материалов.
-
-### Notes
-
-Полностью испорченный хлыст не блокирует завершение. Распределение — Cutting Spec §13.2. Нулевая полезная длина материала партии — нарушение предусловий.
-
----
-
-## STAGE8-012 — GUI, печать, PDF, Excel, closure checks
-
-**Status:** PLANNED
-**Stage:** 8
-**Depends on:** STAGE8-008, STAGE8-011
+**Parent:** STAGE8-005
+**Depends on:** STAGE8-005C
 **Module:** `tmp-ui-shell`
 
 ### Goal
 
-Раздел «Оптимизация раскроя», экспорт, интеграционные проверки, подготовка пилотной приёмки.
+Раздел «Оптимизация раскроя»: список партий и создание партии. Промежуточная GUI-приёмка.
 
-**Forbidden for all STAGE8-00x until Start Gate:** READY/IN_PROGRESS; изменение чужих Stage; commit без запроса PO.
+### Scope
+
+Список, статусы, создание, состав заказов. Без редактора раскроя.
+
+### Context
+
+UI Standard §39C; Cutting Spec §17.
+
+### AC
+
+- [ ] Пункт меню виден при праве view/create.
+- [ ] Создание из целых заказов работает.
+- [ ] Черновик отмечен.
+
+### Manual GUI
+
+Список + создание партии.
+
+### Model / chat / STOP
+
+Composer. Новый чат UI.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-ui-shell -am test
+```
+
+---
+
+## STAGE8-006 — генерация отрезков (контейнер)
+
+**Status:** PLANNED
+**Depends on:** STAGE8-005C
+**Module:** `tmp-cutting`
+
+---
+
+## STAGE8-006A — генерация отрезков из спецификации
+
+**Status:** PLANNED
+**Parent:** STAGE8-006
+**Depends on:** STAGE8-005C, STAGE8-003
+**Module:** `tmp-cutting`
+
+### Goal
+
+Сформировать отрезки карты из OM Specification: экземпляр `1..N`, `lineNumber`, `pieceOrdinal`.
+
+### Scope
+
+Только строки с `lengthMm`; `lineQuantity` целое > 0; полное число = `lineQuantity × orderedQuantity` без повторного умножения; идентичность отрезка по Spec §5.
+
+### Out of scope
+
+Алгоритм размещения; проверка актуальности как отдельная команда (006B).
+
+### Context
+
+Cutting Spec §5; OM production-facing DTO с `lineNumber`; Production §15.1.1 правило `lineQuantity`.
+
+### Schema
+
+Отрезки карты.
+
+### AC
+
+- [ ] Каждый физический экземпляр порождает отрезки строки.
+- [ ] Строки без длины не порождают отрезки линейного раскроя.
+- [ ] Нецелый `lineQuantity` блокирует построение карты материала.
+
+### Tests
+
+Unit генерации; OM public API.
+
+### Negative
+
+Повторное умножение уже полного количества.
+
+### Model / chat / STOP
+
+Grok на идентичности отрезка.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am test
+```
+
+---
+
+## STAGE8-006B — проверка актуальности SpecificationId
+
+**Status:** PLANNED
+**Parent:** STAGE8-006
+**Depends on:** STAGE8-006A
+**Module:** `tmp-cutting`
+
+### Goal
+
+Фиксировать `SpecificationId` позиций партии и обнаруживать расхождение с current OM без автопереключения.
+
+### Scope
+
+Снимок; проверка; ошибка `SPECIFICATION_CHANGED`.
+
+### Out of scope
+
+Production launch check (010A использует тот же принцип).
+
+### Context
+
+Cutting Spec §5.1; Integration Contract §1.2.
+
+### AC
+
+- [ ] Смена current Specification блокирует утверждение/пересчёт потребности.
+- [ ] Автоматический переход на новую спецификацию запрещён.
+
+### Tests
+
+IT смены спецификации через OM public flow.
+
+### Model / chat / STOP
+
+Composer.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am verify
+```
+
+---
+
+## STAGE8-007 — алгоритмическое ядро и четыре стратегии (контейнер)
+
+**Status:** PLANNED
+**Depends on:** STAGE8-006B
+**Module:** `tmp-cutting`
+
+---
+
+## STAGE8-007A — доменная модель задачи раскроя
+
+**Status:** PLANNED
+**Parent:** STAGE8-007
+**Depends on:** STAGE8-006B
+**Module:** `tmp-cutting`
+
+### Goal
+
+Независимое ядро: вход/выход, ограничения хлыста, пропил/торцовка, материальный баланс, свободный/ограниченный режим, невозможная раскладка, детерминизм.
+
+### Scope
+
+Чистый domain без JavaFX, PostgreSQL, складских репозиториев и реализации Production. Решение PO: собственное ядро внутри `tmp-cutting` без новых сторонних алгоритмических зависимостей. Окончательные алгоритмы выбираются в задачах 007B–007E, не здесь. При обоснованной необходимости сторонней библиотеки — варианты PO, без самостоятельного добавления зависимости.
+
+### Out of scope
+
+Четыре стратегии как целевые функции (007B–E); GUI.
+
+### Context
+
+Cutting Spec §6–§7.6, §13, §23.2; ADR без внешнего solver.
+
+### Schema
+
+Нет.
+
+### AC
+
+- [ ] Сумма длин, пропилов и торцовок не превышает длину хлыста.
+- [ ] Материалы/цвета не смешиваются.
+- [ ] Неподтверждённые хлысты неизвестной длины запрещены во входе ограниченного режима.
+- [ ] Одинаковый вход даёт одинаковый результат ядра проверки/баланса.
+- [ ] Ядро не обещает глобальный оптимум.
+
+### Tests
+
+Unit ядра; запрет `double`/`float` в расчётах длин.
+
+### Model / chat / STOP
+
+Grok. Новый чат алгоритма. STOP: зависимость ядра от JavaFX/JDBC/Warehouse internals; новая библиотека без PO.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am test
+```
+
+---
+
+## STAGE8-007B — стратегия 1: минимальные отходы
+
+**Status:** PLANNED
+**Parent:** STAGE8-007
+**Depends on:** STAGE8-007A
+**Module:** `tmp-cutting`
+
+### Goal
+
+Реализовать режим 1 как базовое экономическое решение.
+
+### AC
+
+- [ ] Полная раскладка либо явная невозможность.
+- [ ] Детерминированный tie-break Spec §7.5.
+- [ ] Результат режима 1 сохраняется как база для режимов 3/4.
+
+### Tests
+
+Набор фикстур отходов; невозможная раскладка.
+
+### Model / chat / STOP
+
+Grok.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am test
+```
+
+---
+
+## STAGE8-007C — стратегия 2: учёт деловых остатков
+
+**Status:** PLANNED
+**Parent:** STAGE8-007
+**Depends on:** STAGE8-007B
+**Module:** `tmp-cutting`
+
+### Goal
+
+Режим 2 учитывает пригодные деловые остатки входа; остаток короче минимума — необратимый отход.
+
+### Out of scope
+
+Чтение склада (оркестрация позже). Ядро получает список разрешённых остатков во входе.
+
+### AC
+
+- [ ] Минимальная длина остатка берётся из параметров.
+- [ ] Expected remnants во вход расчёта не входят.
+- [ ] Группы с выключенной оптимизацией во вход не входят — на стороне оркестрации, ядро не использует запрещённый вход.
+
+### Model / chat / STOP
+
+Grok.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am test
+```
+
+---
+
+## STAGE8-007D — стратегия 3: удобный распил
+
+**Status:** PLANNED
+**Parent:** STAGE8-007
+**Depends on:** STAGE8-007B
+**Module:** `tmp-cutting`
+
+### Goal
+
+Режим 3 увеличивает повторяемость схем в пределах лимита дополнительного расхода относительно режима 1.
+
+### AC
+
+- [ ] Без заданного лимита режим не запускается.
+- [ ] Превышение лимита отвергает решение.
+- [ ] Одинаковые схемы группируются в результате.
+
+### Model / chat / STOP
+
+Grok.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am test
+```
+
+---
+
+## STAGE8-007E — стратегия 4: учёт физических изделий
+
+**Status:** PLANNED
+**Parent:** STAGE8-007
+**Depends on:** STAGE8-007D
+**Module:** `tmp-cutting`
+
+### Goal
+
+Режим 4 стремится последовательно завершать детали физического изделия в пределах карты материала.
+
+### AC
+
+- [ ] Лимит дополнительного расхода обязателен.
+- [ ] Межматериальная комплектность не обещается.
+- [ ] Идентичность экземпляра берётся из отрезков 006A.
+
+### Model / chat / STOP
+
+Grok.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am test
+```
+
+---
+
+## STAGE8-007F — сравнение стратегий и лимит перерасхода
+
+**Status:** PLANNED
+**Parent:** STAGE8-007
+**Depends on:** STAGE8-007C, STAGE8-007E
+**Module:** `tmp-cutting`
+
+### Goal
+
+Сравнение режимов по критериям Spec §7.5; сохранение последнего режима пользователя — в GUI-задаче 007G, здесь application API расчёта.
+
+### AC
+
+- [ ] Порядок критериев: полнота, лимит, метрика режима, tie-break.
+- [ ] Свободный и ограниченный режим используют один и тот же входной контракт доступности.
+
+### Model / chat / STOP
+
+Grok.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am test
+```
+
+---
+
+## STAGE8-007G — GUI результатов автоматического расчёта
+
+**Status:** PLANNED
+**Parent:** STAGE8-007
+**Depends on:** STAGE8-007F, STAGE8-005D, STAGE8-001C, STAGE8-002B
+**Module:** `tmp-ui-shell` + `tmp-cutting`
+
+### Goal
+
+Рабочее пространство: параметры, выбор стратегии, результат расчёта, группировка одинаковых схем. Промежуточная GUI-приёмка CP-4.
+
+### Scope
+
+Ограниченный режим читает Warehouse Query; свободный — без опоры на `LENGTH_UNKNOWN` как подтверждённый запас.
+
+### AC
+
+- [ ] Режимы 3/4 без лимита не стартуют.
+- [ ] Одинаковые соседние схемы группируются и раскрываются.
+- [ ] Повторный авторасчёт поверх ручной раскладки требует подтверждения — если редактор уже есть; иначе правило закладывается в 008.
+
+### Manual GUI
+
+Создание партии → выбор материала → расчёт режима 1.
+
+### Model / chat / STOP
+
+Composer. Новый чат GUI.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-ui-shell -am test
+```
+
+---
+
+## STAGE8-008 — ручной редактор (контейнер)
+
+**Status:** PLANNED
+**Depends on:** STAGE8-007G
+**Module:** `tmp-ui-shell` + `tmp-cutting`
+
+---
+
+## STAGE8-008A — визуализация хлыстов и нераспределённых отрезков
+
+**Status:** PLANNED
+**Parent:** STAGE8-008
+**Depends on:** STAGE8-007G
+**Module:** `tmp-ui-shell`
+
+### Goal
+
+Визуализация исходных хлыстов, отрезков, области неразмещённых, статистики.
+
+### AC
+
+- [ ] Отрезок показывает длину и принадлежность заказу/позиции/экземпляру без UUID в основной карте.
+- [ ] Черновик отмечен.
+
+### Manual GUI
+
+Открыть карту после расчёта.
+
+### Model / chat / STOP
+
+Composer.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-ui-shell -am test
+```
+
+---
+
+## STAGE8-008B — ручное перемещение и пустые хлысты
+
+**Status:** PLANNED
+**Parent:** STAGE8-008
+**Depends on:** STAGE8-008A
+**Module:** `tmp-ui-shell` + `tmp-cutting`
+
+### Goal
+
+Drag-and-drop, перенос между хлыстами и в неразмещённые, создание/удаление пустых хлыстов, пересчёт показателей. Нарушение ограничений §7 отвергается.
+
+### AC
+
+- [ ] Некорректное размещение не сохраняется.
+- [ ] Показатели отходов/остатков пересчитываются.
+- [ ] Сохранение DRAFT перезаписывает ту же карту.
+
+### Model / chat / STOP
+
+Grok на инвариантах размещения, UI — Composer.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am test
+mvn -pl :tmp-ui-shell -am test
+```
+
+---
+
+## STAGE8-008C — undo/redo сессии редактора
+
+**Status:** PLANNED
+**Parent:** STAGE8-008
+**Depends on:** STAGE8-008B
+**Module:** `tmp-ui-shell`
+
+### Goal
+
+Undo/redo стек сессии, не версии карты в БД.
+
+### AC
+
+- [ ] Undo/redo не создаёт Revision и не пишет историю раскладок.
+- [ ] После сохранения DRAFT стек сессии не выдаётся за склад версий.
+
+### Model / chat / STOP
+
+Composer.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-ui-shell -am test
+```
+
+---
+
+## STAGE8-008D — GUI-приёмка ручного редактора
+
+**Status:** PLANNED
+**Parent:** STAGE8-008
+**Depends on:** STAGE8-008C
+**Module:** `tmp-ui-shell`
+
+### Goal
+
+Закрыть CP-5 ручной приёмкой редактора без новых функций.
+
+### Scope
+
+Чеклист GUI; регрессия DRAFT save; без утверждения карт.
+
+### Out of scope
+
+Approve/reserve; Production.
+
+### Required context
+
+Cutting Spec §8; UI Standard §39C; результаты 008A–008C.
+
+### Schema / contracts
+
+Нет.
+
+### AC
+
+- [ ] Перемещение, пустой хлыст, undo/redo и отказ некорректного размещения подтверждены.
+- [ ] Повторный авторасчёт поверх ручной раскладки требует confirmation.
+
+### Tests
+
+`mvn -pl :tmp-ui-shell -am test`
+
+### Negative
+
+Сохранение некорректного размещения.
+
+### Manual GUI
+
+Обязательна.
+
+### Compatibility
+
+Авторасчёт 007G сохраняется.
+
+### Model / chat / STOP
+
+Composer. STOP: переход к утверждению при открытых дефектах редактора.
+
+### Result
+
+CP-5 готов к решению PO.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-ui-shell -am test
+```
+
+---
+
+## STAGE8-009 — утверждение, unapprove, резерв остатков (контейнер)
+
+**Status:** PLANNED
+**Depends on:** STAGE8-002C, STAGE8-005C, STAGE8-008D
+**Module:** `tmp-cutting` + `tmp-warehouse`
+
+---
+
+## STAGE8-009A — домен approve / unapprove
+
+**Status:** PLANNED
+**Parent:** STAGE8-009
+**Depends on:** STAGE8-008D, STAGE8-006B
+**Module:** `tmp-cutting`
+
+### Goal
+
+Переходы `DRAFT → APPROVED → DRAFT` той же карты; полнота карты; запрет правки APPROVED; статус партии.
+
+### Out of scope
+
+Warehouse reserve TX (009B).
+
+### AC
+
+- [ ] Неполная карта не утверждается.
+- [ ] Unapprove сохраняет идентификатор карты.
+- [ ] После запуска unapprove запрещён (проверка состояния партии).
+
+### Model / chat / STOP
+
+Grok.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am test
+```
+
+---
+
+## STAGE8-009B — транзакция утверждения с резервом и expected
+
+**Status:** PLANNED
+**Parent:** STAGE8-009
+**Depends on:** STAGE8-009A, STAGE8-002C
+**Module:** `tmp-cutting` + `tmp-warehouse` commands
+
+### Goal
+
+Одна ACID TX: approve + количественный резерв выбранных деловых остатков + регистрация expected. Unapprove освобождает резерв и аннулирует expected.
+
+### Context
+
+Integration Contract §2.2–2.3; ADR-036/044; Document Engine REQUIRED.
+
+### AC
+
+- [ ] Стандартные хлысты не резервируются.
+- [ ] Черновик склад не меняет.
+- [ ] Повтор approve не создаёт второй резерв.
+- [ ] Сбой резерва откатывает утверждение.
+
+### Tests
+
+PostgreSQL TX IT; rollback.
+
+### Model / chat / STOP
+
+Grok. Новый чат интеграции. STOP: saga вместо локальной TX.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am verify
+```
+
+---
+
+## STAGE8-009C — конкурентное утверждение
+
+**Status:** PLANNED
+**Parent:** STAGE8-009
+**Depends on:** STAGE8-009B
+**Module:** `tmp-cutting` + `tmp-warehouse`
+
+### Goal
+
+Две карты не могут зарезервировать одну группу сверх доступного количества.
+
+### AC
+
+- [ ] Проигравшая TX отклоняется без частичного резерва.
+- [ ] Optimistic lock карты/группы соблюдён.
+
+### Tests
+
+Concurrent IT.
+
+### Model / chat / STOP
+
+Grok.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-cutting -am verify
+```
+
+---
+
+## STAGE8-009D — GUI утверждения
+
+**Status:** PLANNED
+**Parent:** STAGE8-009
+**Depends on:** STAGE8-009C
+**Module:** `tmp-ui-shell`
+
+### Goal
+
+Утверждение карты / всех карт, снятие утверждения. CP-6 GUI.
+
+### Manual GUI
+
+Approve, конфликт остатков, unapprove до запуска.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-ui-shell -am test
+```
+
+---
+
+## STAGE8-010 — совместный запуск и обеспечение партии (контейнер)
+
+**Status:** PLANNED
+**Depends on:** STAGE8-009D
+**Module:** `tmp-production`
+
+---
+
+## STAGE8-010A — атомарный совместный запуск
+
+**Status:** PLANNED
+**Parent:** STAGE8-010
+**Depends on:** STAGE8-009D
+**Module:** `tmp-production` + Cutting/OM public contracts
+
+### Goal
+
+Все заказы утверждённой партии запускаются одной TX; иначе ни один. Карты `IN_USE`; связи `CuttingPlanId`; проверка спецификаций.
+
+### Context
+
+Production §17A; ADR-045/036; Integration Contract §3.1; существующий whole-order Launch STAGE7-005A.
+
+### Schema
+
+Production: документ/факт запуска партии; `orderId ↔ batchId`. Cutting: статус IN_USE.
+
+### Contracts
+
+Production command запуска партии; Cutting command перевода карт; permissions `production.batch.launch`.
+
+### AC
+
+- [ ] Невозможность запуска одного заказа откатывает всю партию.
+- [ ] Повтор запуска `IN_USE` не запускает заказы повторно.
+- [ ] Заказы вне партии сохраняют текущий Launch.
+- [ ] STAGE7-008A не требуется: связи пишутся в момент совместного запуска.
+
+### Tests
+
+Atomic launch IT; rollback; Production without Cutting regression.
+
+### Model / chat / STOP
+
+Grok. Новый чат Production-интеграции.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-production -am verify
+```
+
+---
+
+## STAGE8-010B — визуальное объединение заказов партии
+
+**Status:** PLANNED
+**Parent:** STAGE8-010
+**Depends on:** STAGE8-010A
+**Module:** `tmp-ui-shell`
+
+### Goal
+
+В Production UI заказы запущенной партии показаны раскрываемым контейнером; отдельный выпуск сохраняется.
+
+### Manual GUI
+
+Контейнер партии; заказ вне партии без изменений.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-ui-shell -am test
+```
+
+---
+
+## STAGE8-010C — потребность партии без двойного обеспечения
+
+**Status:** PLANNED
+**Parent:** STAGE8-010
+**Depends on:** STAGE8-010A
+**Module:** `tmp-production`
+
+### Goal
+
+Оптимизированные материалы — спрос по утверждённым картам; остальные — по спецификации; один материал не обеспечивается дважды.
+
+### Context
+
+Production §17A; Integration Contract §4.1; текущий Material Requirement / Demand.
+
+### AC
+
+- [ ] Нет двойной потребности.
+- [ ] Динамический source routing сохранён.
+- [ ] Постоянный mapping материал→склад не создаётся.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-production -am verify
+```
+
+---
+
+## STAGE8-010D — выдача материалов партии
+
+**Status:** PLANNED
+**Parent:** STAGE8-010
+**Depends on:** STAGE8-010C, STAGE8-001E
+**Module:** `tmp-warehouse` + `tmp-production`
+
+### Goal
+
+Существующий Transfer/Demand расширяется внутренней связью с партией; повторная выдача уже переданного количества отклоняется; состав `BAR_LENGTH` сохраняется.
+
+### AC
+
+- [ ] Выдача не резервирует стандартные хлысты задним числом на момент approve.
+- [ ] Повторная выдача отклоняется.
+- [ ] Отдельный пользовательский документ выдачи партии не вводится.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-warehouse -am verify
+mvn -pl :tmp-production -am test
+```
+
+---
+
+## STAGE8-010E — запрет обычной отмены запущенной партии
+
+**Status:** PLANNED
+**Parent:** STAGE8-010
+**Depends on:** STAGE8-010A
+**Module:** `tmp-production`
+
+### Goal
+
+Обычная отмена отдельного заказа после запуска партии и обычная отмена всей запущенной партии запрещены. Заказы вне партии сохраняют текущую Cancellation.
+
+### AC
+
+- [ ] Cancel заказа партии отклоняется.
+- [ ] Cancel вне партии работает как Stage 7.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-production -am test
+```
+
+---
+
+## STAGE8-011 — выпуск, завершение партии, баланс, PROD-CONSUMPTION (контейнер)
+
+**Status:** PLANNED
+**Depends on:** STAGE8-010E, STAGE8-010D
+**Module:** `tmp-production` + `tmp-warehouse`
+
+---
+
+## STAGE8-011A — Release внутри партии без повторного списания оптимизированных
+
+**Status:** PLANNED
+**Parent:** STAGE8-011
+**Depends on:** STAGE8-010A
+**Module:** `tmp-production`
+
+### Goal
+
+Release изделий сохраняется; оптимизированные материалы партии при Release не списываются; неоптимизированные — текущий ADR-036.
+
+### AC
+
+- [ ] Повторного Consumption оптимизированных нет.
+- [ ] Проведённые ранее Release не изменяются.
+- [ ] Production без Cutting сохраняет Release + Consumption.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-production -am verify
+```
+
+---
+
+## STAGE8-011B — завершение партии: складской факт
+
+**Status:** PLANNED
+**Parent:** STAGE8-011
+**Depends on:** STAGE8-011A, STAGE8-001F, STAGE8-002C, STAGE8-010D
+**Module:** `tmp-production` + `tmp-warehouse`
+
+### Goal
+
+Одна TX завершения: проверка готовности; consume использованных/испорченных хлыстов; receipt подтверждённых остатков; закрытие резервов и expected; закрытие партии и карт. Завершение не объявляется готовым до реализации выдачи материалов партии.
+
+### Context
+
+ADR-047; Integration Contract §3.2; Cutting Spec §12–§13.
+
+### AC
+
+- [ ] Все изделия изготовлены — предусловие.
+- [ ] Неиспользованный возвращённый хлыст не списывается.
+- [ ] Повтор complete не списывает повторно.
+- [ ] Частичное проведение невозможно.
+
+### Tests
+
+TX rollback IT; idempotency.
+
+### Model / chat / STOP
+
+Grok.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-production -am verify
+```
+
+---
+
+## STAGE8-011C — распределение расхода и материальный баланс
+
+**Status:** PLANNED
+**Parent:** STAGE8-011
+**Depends on:** STAGE8-011B
+**Module:** `tmp-production`
+
+### Goal
+
+Распределить фактический расход по заказам; полностью испорченный хлыст; точность §13.1; контрольные примеры §13.
+
+### AC
+
+- [ ] Пример 6500/2400/1600/500/2000 → 2700/1800.
+- [ ] Пример испорченного 6000 при 12000/6000/2000 → 3600/1800/600.
+- [ ] Нулевая полезная длина материала партии — отказ без произвольного деления.
+- [ ] Сумма долей равна распределяемой величине; квант `0,000001` м.
+- [ ] Распределённый расход не создаёт второе складское списание.
+
+### Tests
+
+Unit распределения; balance IT.
+
+### Model / chat / STOP
+
+Grok.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-production -am test
+```
+
+---
+
+## STAGE8-011D — выпуск без Cutting для BAR_LENGTH
+
+**Status:** PLANNED
+**Parent:** STAGE8-011
+**Depends on:** STAGE8-011A, STAGE8-001F
+**Module:** `tmp-production` + `tmp-warehouse`
+
+### Goal
+
+При выпуске без Cutting для `BAR_LENGTH` пользователь подтверждает фактически использованные хлысты и образованные деловые остатки. Материалы без размерного учёта — текущий механизм.
+
+### AC
+
+- [ ] Production без Cutting остаётся рабочим.
+- [ ] Подтверждение размерного факта обязательно для активированного `BAR_LENGTH`.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-production -am verify
+```
+
+---
+
+## STAGE8-011E — PROD-CONSUMPTION после завершения партии
+
+**Status:** PLANNED
+**Parent:** STAGE8-011
+**Depends on:** STAGE8-011C
+**Module:** `tmp-production` + `tmp-ui-shell`
+
+### Goal
+
+Вкладка «Списанные материалы» и Excel после завершения показывают распределённый факт; до завершения план как факт не показывается; дублирующий регистр не создаётся.
+
+### Context
+
+Production §15.4 / §17B; существующий `listConsumedMaterials`.
+
+### AC
+
+- [ ] Факт после COMPLETED виден.
+- [ ] До завершения плановый расход партии не отображается как списание.
+- [ ] Существующие проведённые списания сохраняются.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-production -am test
+mvn -pl :tmp-ui-shell -am test
+```
+
+---
+
+## STAGE8-011F — регрессия завершения, rollback, идемпотентность
+
+**Status:** PLANNED
+**Parent:** STAGE8-011
+**Depends on:** STAGE8-011D, STAGE8-011E
+**Module:** `tmp-production` + `tmp-warehouse`
+
+### Goal
+
+Закрыть CP-8.
+
+### AC
+
+- [ ] Rollback завершения не оставляет складской или производственный частичный факт.
+- [ ] Production/Warehouse regression PASS.
+- [ ] Баланс контрольных примеров PASS.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-production -am verify
+mvn -pl :tmp-warehouse -am verify
+```
+
+---
+
+## STAGE8-012 — GUI, печать, PDF, Excel, closure checks (контейнер)
+
+**Status:** PLANNED
+**Depends on:** STAGE8-008D, STAGE8-011F
+**Module:** `tmp-ui-shell`
+
+---
+
+## STAGE8-012A — завершение рабочего пространства Cutting
+
+**Status:** PLANNED
+**Parent:** STAGE8-012
+**Depends on:** STAGE8-011F, STAGE8-009D
+**Module:** `tmp-ui-shell`
+
+### Goal
+
+Довести GUI раздела: настройки Cutting, статистика, права, confirmation разрушающих действий.
+
+### AC
+
+- [ ] UI Standard §39C соблюдён.
+- [ ] Нет бизнес-логики раскроя в контроллерах.
+
+### Manual GUI
+
+Сквозной черновик → расчёт → правка → утверждение.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-ui-shell -am test
+```
+
+---
+
+## STAGE8-012B — печать, PDF, Excel
+
+**Status:** PLANNED
+**Parent:** STAGE8-012
+**Depends on:** STAGE8-012A
+**Module:** `tmp-ui-shell` + `tmp-cutting`
+
+### Goal
+
+Прямая печать, PDF, Excel; карта и партия; компактное и подробное представление; отметка «Черновик».
+
+### Scope
+
+Предварительный анализ до выбора PDF-библиотеки: существующие механизмы печати; требования к печатной форме; формирование PDF; лицензирование; совместимость с Java 21; необходимость новой зависимости. Apache PDFBox — кандидат, не утверждённая зависимость. Окончательный выбор согласовать с PO до изменения `pom.xml`. Существующие механизмы печати не ломать.
+
+### STOP
+
+Не добавлять PDF-зависимость и не фиксировать библиотеку до решения PO. Excel может использовать существующий Apache POI.
+
+### AC
+
+- [ ] Анализ печати/PDF выполнен и представлен PO.
+- [ ] PDF-зависимость не добавлена без согласования PO.
+- [ ] Черновик помечен.
+- [ ] Прослеживаемость отрезков сохраняется в компактном виде.
+- [ ] Права `cutting.plan.print` / `cutting.plan.export`.
+- [ ] Требования прямой печати, PDF и Excel сохранены.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-ui-shell -am test
+```
+
+---
+
+## STAGE8-012C — интеграционные и архитектурные closure checks
+
+**Status:** PLANNED
+**Parent:** STAGE8-012
+**Depends on:** STAGE8-012B, STAGE8-002E, STAGE8-010B, STAGE8-010E
+**Module:** `tmp-architecture-tests` + public-boundary IT
+
+### Goal
+
+Сквозной сценарий на public contracts; architecture rules Stage 8; Production без Cutting. Closure checks не объявляются готовыми без GUI/регрессии деловых остатков, визуального контейнера партии и запрета обычной отмены запущенной партии.
+
+### AC
+
+- [ ] Cutting не читает чужие таблицы.
+- [ ] Ядро без JavaFX/JDBC/Warehouse implementation.
+- [ ] Public-boundary сценарий партии PASS на тестовой БД.
+
+### Verification
+
+```powershell
+mvn -pl :tmp-architecture-tests -am test
+```
+
+Полный reactor — DEFERRED; отдельное разрешение PO; не отмечать как PASS.
+
+---
+
+## STAGE8-012D — подготовка пилотной приёмки
+
+**Status:** PLANNED
+**Parent:** STAGE8-012
+**Depends on:** STAGE8-012C
+**Module:** documentation / scripts only after PO
+
+### Goal
+
+Чеклист пилотной приёмки. Миграции и операции `tmp_pilot` — только после backup и отдельного допуска PO.
+
+### STOP
+
+Агент не применяет Flyway к `tmp_pilot` и не меняет пилотные данные без допуска.
+
+### Out of scope
+
+Автоматический pilot reset.
+
+---
+
+## STAGE8-FINAL — closure audit Stage 8
+
+**Status:** PLANNED
+**Parent:** —
+**Depends on:** STAGE8-012D; все обязательные implementation-задачи Stage 8 DONE и приняты PO
+**Module:** documentation / verification
+
+### Goal
+
+Закрыть Stage 8 по Exit Gate Manifest §8. Stage 9 не стартует автоматически.
+
+### Правило закрытия
+
+`STAGE8-FINAL` не может быть завершена, пока все обязательные implementation-задачи Stage 8 не имеют статуса DONE и не приняты PO. Правило действует независимо от положения задач в графе зависимостей, включая `STAGE8-002D`, `STAGE8-002E`, `STAGE8-010B`, `STAGE8-010C`, `STAGE8-010D`, `STAGE8-010E`. Отложенные возможности не считаются обязательными без отдельного решения PO.
+
+### AC
+
+- [ ] Все обязательные implementation-задачи DONE и приняты PO.
+- [ ] Обязательные критерии Exit Gate выполнены.
+- [ ] Нет активных blockers Stage 8.
+- [ ] Документация синхронизирована.
+- [ ] Полный reactor не отмечен как PASS.
+
+---
+
+**Forbidden for all STAGE8-* until Start Gate:** READY/IN_PROGRESS; изменение чужих Stage; commit без запроса PO; реализация кода.

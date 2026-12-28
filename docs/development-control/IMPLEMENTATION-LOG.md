@@ -1,3 +1,61 @@
+## STAGE-8-CUTTING-PLAN-000 — финальная корректировка и закрытие плана — DONE — 2026-12-28
+
+**Status:** DONE — детальный план принят PO
+**HEAD baseline:** `9a9e87881eef976f706bc3e5c1e7d92a02251284`
+**Scope:** documentation / development-control only
+**Stage 8 implementation:** NOT STARTED
+**Start Gate:** NOT PASSED
+**STAGE8-000 / implementation / STAGE8-FINAL:** PLANNED
+**READY / IN_PROGRESS:** none
+
+### Решения PO
+
+1. Способ учёта назначается вручную; автоопределение только по ЕИ запрещено; Warehouse Spec **v1.24**; Migration Policy **v1.1**.
+2. PDF-библиотека не утверждена; анализ — в STAGE8-012B; PDFBox — кандидат.
+3. Собственное ядро в `tmp-cutting` без сторонних solver-зависимостей; Cutting Spec **v2.2**.
+4. Полный reactor DEFERRED, не условие Start Gate, не PASS.
+
+### Граф
+
+- 55 исполняемых задач; идентификаторы уникальны; циклов нет.
+- В цепочку `STAGE8-FINAL` добавлены обоснованные зависимости: `011B` → `010D`; `012C` → `002E`, `010B`, `010E`.
+- `STAGE8-FINAL` не закрывается, пока все обязательные implementation-задачи не DONE и не приняты PO.
+- Реализация последовательная: не более одной implementation-задачи одновременно.
+
+**Commit / push:** не выполнялись
+**Next:** ожидание указаний PO. Start Gate не проходить.
+
+---
+
+## STAGE-8-CUTTING-PLAN-000 — детальная декомпозиция Stage 8 — VERIFYING — 2026-12-28
+
+**Status:** VERIFYING — детальный план подготовлен; ожидает приёмки PO
+**HEAD / control commit:** `9a9e87881eef976f706bc3e5c1e7d92a02251284`
+**Scope:** documentation / development-control only
+**Stage 8 implementation:** NOT STARTED
+**Start Gate:** NOT PASSED
+**READY implementation tasks:** none
+
+### Результат планирования
+
+- Родительские STAGE8-001…012 сохранены как контейнеры.
+- Исполняемые подзадачи: 55 (`STAGE8-001A`…`STAGE8-012D` + `STAGE8-FINAL`).
+- Служебные: `STAGE8-000` Start Gate (PLANNED); `STAGE-8-CUTTING-PLAN-000` (VERIFYING).
+- Контрольные точки CP-0…CP-9 зафиксированы в Stage 8 Manifest.
+- Код, Maven, SQL, тесты, БД, `tmp_pilot` не изменялись.
+- Commit/push не выполнялись.
+
+### Вопросы PO (не блокеры плана)
+
+1. Правило назначения способа учёта существующим материалам.
+2. PDF-зависимость для печати/PDF.
+3. Внешний алгоритмический фреймворк — план предполагает in-module ядро без новой зависимости.
+4. Нужен ли full reactor как условие Start Gate (текущее решение: DEFERRED).
+
+**Next:** приёмка плана PO. Start Gate не проходить. Реализацию не начинать.
+
+---
+
 ## STAGE-3.5.15 — окончательная ручная GUI-приёмка PO — DONE — 2026-12-28
 
 **Status:** **DONE** — PO **75/75 PASS** (блоки A–H); приёмка **PO в GUI** на `tmp_pilot` V60 (не агентом)

@@ -1,3 +1,55 @@
+## 2026-12-28 — STAGE-8-CUTTING-PLAN-000 — финальная корректировка плана
+
+**Date:** 2026-12-28
+**Scope:** documentation only; код/тесты/миграции/БД не изменялись; сборки, автотесты и полный reactor не запускались
+**Overall:** DONE
+**HEAD:** `9a9e87881eef976f706bc3e5c1e7d92a02251284`
+**Start Gate:** NOT PASSED
+**Implementation:** NOT STARTED; STAGE8-* PLANNED; none READY
+
+### Checks
+
+| Check | Result |
+|---|---|
+| 55 executable IDs unique | PASS |
+| Parent links to existing containers | PASS |
+| Referenced task IDs exist | PASS |
+| Cycles | none |
+| FINAL covers mandatory tasks by rule + added deps | PASS |
+| Four PO decisions reflected | PASS |
+| Warehouse v1.24, Cutting v2.2, Contract v1.2, Migration Policy v1.1 | PASS |
+| `git diff --check` | PASS (exit 0) |
+| Full reactor | NOT RUN |
+
+**Commit / push:** NOT EXECUTED
+
+---
+
+## 2026-12-28 — STAGE-8-CUTTING-PLAN-000 — детальная декомпозиция (planning)
+
+**Date:** 2026-12-28
+**Scope:** documentation only; код/тесты/миграции/БД не изменялись; сборки и автотесты не запускались
+**Overall:** VERIFYING — ожидает приёмки PO
+**HEAD:** `9a9e87881eef976f706bc3e5c1e7d92a02251284` (совпадает с контрольным коммитом)
+**Working tree at start:** clean
+**Start Gate:** NOT PASSED
+**Implementation:** NOT STARTED; STAGE8-* PLANNED; none READY
+
+### Checks
+
+| Check | Result |
+|---|---|
+| Spec versions: Cutting 2.1, Warehouse 1.23, Production 2.12, OM 1.13, Database 1.3, Security 2.1, ADR 1.26 | PASS (file headers) |
+| Flyway latest V60 | PASS (migration files; DB not opened) |
+| `tmp-cutting` absent; `SpecificationLineDto` without `lineNumber`; stock = single quantity | PASS (public contracts / structure) |
+| STAGE-3.5.15 DONE; STAGE7-008A / 3.4 UI / Write-off / B3-MA / backup encoding — не блокеры Start Gate | PASS |
+| `git diff --check` | PASS (exit 0) |
+| Code / tests / pom / SQL / tmp_pilot | unchanged |
+
+**Commit / push:** NOT EXECUTED
+
+---
+
 ## 2026-12-28 — STAGE-3.5.15 — PO manual GUI acceptance (closure)
 
 **Date:** 2026-12-28

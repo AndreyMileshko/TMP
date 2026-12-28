@@ -2,13 +2,13 @@
 
 **Document ID:** TMP-SPEC-013-INT
 **Status:** Accepted
-**Version:** 1.1
-**Stage:** 8 documentation baseline (`STAGE-8-CUTTING-DOCS-000`; пакет ожидает приёмки PO)
+**Version:** 1.2
+**Stage:** 8 documentation baseline (`STAGE-8-CUTTING-DOCS-000`; план STAGE-8-CUTTING-PLAN-000)
 
 Документ описывает взаимодействие модулей. Полные бизнес-правила остаются в канонических спецификациях:
 
 - Cutting Optimization Specification v2.1
-- Warehouse Specification v1.22
+- Warehouse Specification v1.24
 - Production Specification v2.12
 - Order Management Specification v1.13
 
@@ -200,3 +200,4 @@ Release изделий сохраняется. Для оптимизирован
 |---|---|
 | 1.0 | STAGE-8-CUTTING-DOCS-000: первый интеграционный контракт Stage 8. |
 | 1.1 | Финальная приёмка PO: распределение полностью испорченного хлыста и десятичная точность `NUMERIC(19,6)` без округления до целых миллиметров. |
+| 1.2 | STAGE-8-CUTTING-PLAN-000: ссылка на Warehouse Specification v1.24. Бизнес-сценарии контракта не изменялись. |

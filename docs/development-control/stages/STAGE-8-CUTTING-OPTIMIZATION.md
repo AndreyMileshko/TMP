@@ -1,10 +1,12 @@
 # Stage 8 Manifest — Cutting Optimization
 
 **Stage:** 8 — Cutting Optimization
-**Primary specification:** `docs/TMP/TMP_Initial_Documents/architecture/13-Cutting-Optimization/Cutting-Optimization-Specification.md` (**v2.1**)
+**Primary specification:** `docs/TMP/TMP_Initial_Documents/architecture/13-Cutting-Optimization/Cutting-Optimization-Specification.md` (**v2.2**)
 **Governing ADR:** ADR-024 (qualified), ADR-041…ADR-047
 **Status:** **NOT STARTED**
 **Documentation task:** `STAGE-8-CUTTING-DOCS-000` — DONE, принято PO 2026-12-23
+**Planning task:** `STAGE-8-CUTTING-PLAN-000` — DONE, детальный план принят PO 2026-12-28
+**Control commit (planning baseline):** `9a9e87881eef976f706bc3e5c1e7d92a02251284`
 
 ---
 
@@ -24,17 +26,28 @@
 
 Не входит: лист, стекло, ЧПУ, оборудование, углы распила, припуск зажима, обычная отмена запущенной партии, пилотная миграция без допуска PO.
 
+Первоначальный scope Stage 8 не изменяется. Отложенные возможности не считаются обязательными без отдельного решения PO.
+
 ---
 
 ## 2. Архитектурные зависимости
 
-- Order Management Public Query + `SpecificationId` + будущий `lineNumber`;
-- Warehouse Query/Commands, Demand/Transfer, ADR-036/037/038;
-- Production Launch/Release/Cancellation и PROD-CONSUMPTION;
+- Order Management Public Query + `SpecificationId` + `lineNumber`;
+- Warehouse Query/Commands, Demand/Transfer, ADR-036/037/038; Warehouse Specification **v1.24**;
+- Production Launch/Release/Cancellation и PROD-CONSUMPTION; opaque 0..N `CuttingPlanId`;
 - Document Engine REQUIRED / ambient TX;
 - Capability Engine registration;
 - Security `PermissionId`;
-- TMP UI Standard.
+- TMP UI Standard §39C;
+- Cutting Integration Contract **v1.2**; Migration Policy **v1.1**.
+
+Фактический baseline на момент планирования:
+
+- модуль `tmp-cutting` отсутствует; reactor не содержит Cutting;
+- Flyway latest = **V60**; следующая версия на реализации — **V61+**;
+- уникальность обычного производственного склада: partial unique index `uk_warehouses_single_production`;
+- информационный резерв Warehouse §8 сохраняется;
+- Excel: Apache POI уже в проекте; отдельной PDF-библиотеки в parent POM нет.
 
 Production сохраняет работу без Stage 8 runtime до включения соответствующих задач.
 
@@ -42,16 +55,24 @@ Production сохраняет работу без Stage 8 runtime до вклю�
 
 ## 3. Start Gate
 
-Start Gate **не пройден**. Implementation tasks не могут стать READY до приёмки PO и Start Gate.
+Start Gate **не пройден**. Implementation tasks не могут стать READY до отдельного решения Start Gate PO.
+
+Агент **не** проходит Start Gate и **не** переводит первую задачу в READY.
 
 | Item | Requirement | Result |
 |---|---|---|
-| Документация PO | Cutting Spec v2.1, ADR-041…047, смежные спецификации, Integration Contract v1.1, Migration Policy | **PASS** — STAGE-8-CUTTING-DOCS-000 DONE |
+| Документация PO | Cutting Spec v2.2, ADR-041…047, Contract v1.2, Migration Policy v1.1, Warehouse v1.24 | **PASS** |
 | Аудит | STAGE-8-CUTTING-AUDIT принят PO | PASS |
-| Решения PO | исходные решения и финальная приёмка 2026-12-23 | отражены |
-| `STAGE-3.5.15` | overall IN_PROGRESS до ручной приёмки по существующим критериям | **блокирует** старт размерного складского учёта (`STAGE8-001`); не блокирует закрытие документации; полный reactor не требуется |
-| STAGE7-008A | PLANNED post-launch association opaque `CuttingPlanId` | **не блокирует** Stage 8 |
-| Реализация | Stage 8 NOT STARTED; Start Gate NOT PASSED | обязательно |
+| `STAGE-3.5.15` | ручная приёмка Warehouse | **PASS** |
+| Контрольный коммит | `9a9e87881eef976f706bc3e5c1e7d92a02251284` | **PASS** |
+| Детальный план | STAGE-8-CUTTING-PLAN-000 | **PASS** — DONE, принято PO 2026-12-28 |
+| Решения PO плана | назначение учёта; PDF; ядро; reactor | **PASS** |
+| STAGE7-008A | PLANNED post-launch association | **не блокирует** Stage 8 |
+| Полный Maven reactor | `mvn clean verify` | **DEFERRED**; не условие Start Gate; не PASS |
+| Start Gate | отдельное решение PO | **NOT PASSED** |
+| Реализация | Stage 8 NOT STARTED | обязательно |
+
+Подробный чеклист Start Gate — в WORK-QUEUE задачи `STAGE8-000`.
 
 ---
 
@@ -59,50 +80,114 @@ Start Gate **не пройден**. Implementation tasks не могут ста�
 
 Задачи регистрируются только как `PLANNED` до Start Gate.
 
-1. Документация и Start Gate.
-2. Размерный складской учёт.
-3. Склад и группы деловых остатков.
-4. Публичные контракты OM.
-5. Инфраструктура Cutting-модуля.
-6. Партии и карты.
-7. Генерация отрезков.
-8. Алгоритмическое ядро.
-9. Четыре стратегии.
-10. Ручной редактор.
-11. Утверждение и снятие утверждения.
-12. Резервирование и ожидаемые остатки.
-13. Совместный запуск.
-14. Материальное обеспечение партии.
-15. Фактическая выдача.
-16. Выпуск изделий.
-17. Завершение партии и материальный баланс.
-18. Размерный учёт при выпуске без Cutting.
-19. PROD-CONSUMPTION.
-20. GUI, печать, PDF, Excel.
-21. Интеграционные и архитектурные проверки.
-22. Пилотная приёмка.
+Родительские идентификаторы `STAGE8-001`…`STAGE8-012` сохранены как контейнеры. Исполняемые единицы — 55 задач: подзадачи `STAGE8-001A`…`STAGE8-012D` и `STAGE8-FINAL`.
 
-Детальная декомпозиция уточняется после приёмки документации. Весь Stage 8 не объединяется в одну задачу.
+### 4.1 Обязательная последовательность блоков
+
+1. Документация, детальный план, Start Gate.
+2. Размерный складской учёт (`STAGE8-001*`).
+3. Склад и группы деловых остатков (`STAGE8-002*`).
+4. Публичный `lineNumber` OM (`STAGE8-003`).
+5. Инфраструктура Cutting-модуля (`STAGE8-004*`).
+6. Партии и карты (`STAGE8-005*`).
+7. Генерация отрезков (`STAGE8-006*`).
+8. Алгоритмическое ядро и четыре стратегии (`STAGE8-007*`).
+9. Ручной редактор (`STAGE8-008*`).
+10. Утверждение, unapprove, резерв остатков (`STAGE8-009*`).
+11. Совместный запуск и обеспечение партии (`STAGE8-010*`).
+12. Выпуск, завершение, баланс, PROD-CONSUMPTION (`STAGE8-011*`).
+13. GUI, печать, PDF, Excel, closure (`STAGE8-012*`, `STAGE8-FINAL`).
+
+### 4.2 Технически независимые ветви и объединение
+
+Без оценок длительности ниже — граф зависимостей, не рассчитанный критический путь.
+
+Технически независимы после Start Gate:
+
+- складской трек `STAGE8-001*` → `STAGE8-002*`;
+- трек OM/Cutting `STAGE8-003` / `STAGE8-004*` → `STAGE8-005*` → `STAGE8-006*` → `STAGE8-007A`…`007F`.
+
+Условия объединения:
+
+- `STAGE8-007G` требует `007F`, GUI партий `005D`, Query размерного учёта `001C` и группы остатков `002B`;
+- `STAGE8-009B` требует домен approve `009A` и количественный резерв `002C`;
+- `STAGE8-010D` требует потребность партии `010C` и сохранение состава при перемещении `001E`;
+- `STAGE8-011B` требует Release без повторного списания `011A`, складское списание состава `001F`, резерв/expected `002C` и выдачу партии `010D`;
+- `STAGE8-012C` требует экспорт `012B` и обязательные ответвления `002E`, `010B`, `010E`;
+- `STAGE8-FINAL` требует `012D` и DONE всех обязательных implementation-задач, включая ответвления вне цепочки `012D`.
+
+`STAGE8-007C` использует деловые остатки как вход ядра; складской SoT подключается на GUI/оркестрации.
+
+### 4.3 Порядок фактической работы агента
+
+PO принял решение вести реализацию последовательно. Одновременно выполняется не более одной implementation-задачи. Параллельная разработка независимых треков без отдельного разрешения PO запрещена.
+
+Порядок после Start Gate:
+
+`001A → 001B → 001C → 001D → 001E → 001F → 001G → 001H → 001I → 002A → 002B → 002C → 002D → 002E → 003 → 004A → 004B → 004C → 005A → 005B → 005C → 005D → 006A → 006B → 007A → 007B → 007C → 007D → 007E → 007F → 007G → 008A → 008B → 008C → 008D → 009A → 009B → 009C → 009D → 010A → 010B → 010C → 010D → 010E → 011A → 011B → 011C → 011D → 011E → 011F → 012A → 012B → 012C → 012D → FINAL`
+
+### 4.4 Правило назначения и активации размерного учёта
+
+Способ учёта назначается пользователем вручную в настройках конкретного материала. Автоопределение только по единице измерения запрещено. До явного назначения материал учитывается по существующим правилам. `BAR_LENGTH` активируется после готовности операций жизненного цикла и подтверждения фактического состава. Автоматический backfill длин, выдумывание размеров исторических остатков и обязательный массовый перевод существующих материалов запрещены.
+
+Два независимых остатка (метраж и число хлыстов) запрещены: для подтверждённого `BAR_LENGTH` метраж производен от состава.
+
+### 4.5 Алгоритмическое ядро и PDF
+
+Ядро реализуется внутри `tmp-cutting` без новых сторонних алгоритмических зависимостей. PDF-библиотека не утверждается до `STAGE8-012B`. Полный Maven reactor остаётся DEFERRED и не отмечается как PASS.
+
+### 4.6 Размер задач
+
+Каждая исполняемая задача: один измеримый результат, преимущественно один Maven-модуль, отдельные AC и verification.
 
 ---
 
 ## 5. Обязательные проверки будущих implementation tasks
 
 - unit tests локальных инвариантов;
-- integration tests публичных границ и PostgreSQL;
-- architecture tests module boundaries;
-- `git diff --check`;
-- команды конкретной задачи WORK-QUEUE.
+- PostgreSQL integration tests;
+- Flyway на чистой и непустой тестовой БД;
+- architecture tests;
+- регрессии Warehouse / Production по scope задачи;
+- ручные GUI-проверки, где задача это требует;
+- материальный баланс, конкурентность, rollback, идемпотентность — где применимо;
+- `git diff --check`.
 
-Полный reactor — только когда задача это явно требует.
+Правила артефактов:
+
+- локальные Maven SNAPSHOT должны соответствовать текущему коду;
+- успешный тест на устаревшем артефакте не подтверждает текущую реализацию;
+- успешный тест не доказывает несвязанный критерий;
+- полный reactor — DEFERRED, не обязателен для Start Gate и не отмечается PASS;
+- тесты не запускаются на `tmp_pilot`.
 
 ---
 
-## 6. Критерии приёмки Stage 8
+## 6. Контрольные точки
+
+Коммиты выполняет только PO. Переход — после AC контрольной точки и контрольного коммита PO.
+
+| ID | Контрольная точка | Обязательные задачи | Автопроверки | Ручная приёмка | Коммит PO | Переход |
+|---|---|---|---|---|---|---|
+| CP-0 | План принят; Start Gate отдельно | PLAN-000 DONE; STAGE8-000 только решением PO | `git diff --check` плана | PO review плана | после приёмки плана | первая implementation READY только после Start Gate |
+| CP-1 | Размерный складской учёт готов | STAGE8-001A…001I | warehouse test/verify; Flyway clean+seeded | GUI: ручное назначение, приход, перемещение, History, LENGTH_UNKNOWN | да | STAGE8-002A |
+| CP-2 | Склад деловых остатков готов | STAGE8-002A…002E | warehouse IT резерва/конкуренции | GUI групп и флага оптимизации | да | STAGE8-003 |
+| CP-3 | Инфраструктура Cutting готова | STAGE8-003, STAGE8-004A…004C | module compile; architecture; OM contract | нет обязательной GUI | да | STAGE8-005A |
+| CP-4 | Автоматический раскрой работает | STAGE8-005A…005D, 006A…006B, 007A…007G | unit ядра; детерминизм; лимит режимов 3/4 | GUI: партия, расчёт, группировка схем | да | STAGE8-008A |
+| CP-5 | Ручной редактор работает | STAGE8-008A…008D | UI/domain editor tests | GUI: drag, пустые хлысты, undo/redo | да | STAGE8-009A |
+| CP-6 | Утверждение и резервирование работают | STAGE8-009A…009D | TX approve/unapprove; concurrent reserve | GUI утверждения | да | STAGE8-010A |
+| CP-7 | Совместный запуск работает | STAGE8-010A…010E | atomic launch IT; no double demand; выдача | GUI контейнера партии; Production без Cutting | да | STAGE8-011A |
+| CP-8 | Завершение партии и расход работают | STAGE8-011A…011F | баланс §13; идемпотентность; PROD-CONSUMPTION | GUI завершения и вкладки списанных | да | STAGE8-012A |
+| CP-9 | Полный интеграционный сценарий | STAGE8-012A…012D, STAGE8-FINAL | architecture + public-boundary IT | пилот только после допуска PO | да | Stage 8 closure audit |
+
+---
+
+## 7. Критерии приёмки Stage 8
 
 - Production работает без Cutting.
-- Партии, карты, стратегии, редактор и утверждение соответствуют Spec v2.1.
+- Партии, карты, стратегии, редактор и утверждение соответствуют Spec v2.2.
 - Размерный учёт не ломает `material_reference_id` и не выдумывает длины.
+- Способ учёта назначается вручную.
 - Нет двойного обеспечения и двойного списания.
 - Материальный баланс контрольного примера соблюдён.
 - PROD-CONSUMPTION показывает факт после завершения партии.
@@ -111,21 +196,49 @@ Start Gate **не пройден**. Implementation tasks не могут ста�
 
 ---
 
-## 7. Exit Gate
+## 8. Exit Gate
 
-- все обязательные задачи Stage 8 DONE;
+- все обязательные implementation-задачи Stage 8 DONE и приняты PO;
+- `STAGE8-FINAL` не завершается, пока это условие не выполнено, независимо от положения задачи в графе;
 - closure audit PASS;
 - нет активных blockers Stage 8;
 - документация синхронизирована;
-- Stage 9 не стартует автоматически.
+- Stage 9 не стартует автоматически;
+- отложенные возможности не входят в Exit Gate без отдельного решения PO.
 
 ---
 
-## 8. Ограничения
+## 9. Зависимости от других стадий и отложенных работ
 
-- не начинать реализацию до приёмки документации и Start Gate;
+| Элемент | Статус | Влияние на Stage 8 |
+|---|---|---|
+| STAGE-3.5.15 | DONE | зависимость выполнена |
+| STAGE7-008A | PLANNED | не блокирует |
+| Stage 3.4 final manual UI | PENDING | не блокирует |
+| Write-off redesign | deferred | не блокирует |
+| B3-MA-13-01 / B3-MA-13-02-FIX1 | PARTIAL | не блокирует Start Gate |
+| `verify-tmp-pilot-backup.ps1` encoding | non-blocking | исправить до пилотной миграции Stage 8 |
+| Full reactor | DEFERRED | не условие Start Gate; не PASS |
+
+---
+
+## 10. Решения PO по плану (2026-12-28)
+
+1. Способ учёта назначается вручную; автоопределение только по ЕИ запрещено.
+2. PDF-библиотека не выбирается до `STAGE8-012B`; PDFBox — кандидат, не обязательная зависимость.
+3. Собственное ядро в `tmp-cutting` без сторонних алгоритмических зависимостей.
+4. Полный Maven reactor остаётся DEFERRED и не является условием Start Gate.
+
+Открытых вопросов планирования нет.
+
+---
+
+## 11. Ограничения
+
+- не начинать реализацию до Start Gate;
 - не менять applied Flyway;
 - не подключаться к `tmp_pilot` без отдельного допуска;
 - не возвращать Revision в Production/Cutting;
 - не создавать версионность карт;
-- не закрывать Stage 3.5 автоматически.
+- не проходить Start Gate решением агента;
+- не выполнять параллельно более одной implementation-задачи.

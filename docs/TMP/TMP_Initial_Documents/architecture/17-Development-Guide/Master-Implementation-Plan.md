@@ -606,9 +606,11 @@ Capability должны автоматически подключаться к �
 
 # Stage 8 — Cutting Optimization
 
-Реализуется интегрированный модуль линейного раскроя согласно Stage 8 Manifest, Cutting Optimization Specification v2.0 и ADR-041…ADR-047.
+Реализуется интегрированный модуль линейного раскроя согласно Stage 8 Manifest, Cutting Optimization Specification v2.2 и ADR-041…ADR-047.
 
-Stage 8 implementation остаётся **NOT STARTED** до приёмки документации PO и прохождения Start Gate.
+Детальный план `STAGE-8-CUTTING-PLAN-000` принят PO. Stage 8 implementation остаётся **NOT STARTED** до прохождения Start Gate. Start Gate **NOT PASSED**.
+
+Детальная декомпозиция: `docs/development-control/WORK-QUEUE.md` (55 исполняемых задач) и `docs/development-control/stages/STAGE-8-CUTTING-OPTIMIZATION.md`. Родительские STAGE8-001…012 сохранены как контейнеры. Реализация последовательная: одновременно не более одной implementation-задачи. Полный Maven reactor — DEFERRED, не условие Start Gate.
 
 Предварительная последовательность реализации:
 

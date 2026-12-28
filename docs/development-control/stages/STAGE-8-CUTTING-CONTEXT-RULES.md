@@ -2,7 +2,7 @@
 
 **Stage:** 8 — Cutting Optimization
 **Purpose:** Минимальный контекст задач Stage 8 без загрузки всего репозитория
-**Status:** Prepared by STAGE-8-CUTTING-DOCS-000; implementation NOT STARTED
+**Status:** Updated by STAGE-8-CUTTING-PLAN-000; implementation NOT STARTED; Start Gate NOT PASSED
 
 ---
 
@@ -22,12 +22,12 @@
 
 Читать только нужные разделы:
 
-- Cutting Optimization Specification v2.0;
+- Cutting Optimization Specification v2.2;
 - Cutting Integration Contract;
 - Cutting Dimensional Accounting Migration Policy — для складских/миграционных задач;
 - Stage 8 Manifest;
 - ADR-041…ADR-047 и ADR-024/033/036 по задаче;
-- Warehouse Specification §8, §16, §16A — для складских задач;
+- Warehouse Specification v1.24 §8, §16, §16A — для складских задач;
 - Production Specification §15.4, §17, §17A, §17B, §21 — для производственных задач;
 - Order Management Specification §5.4, §15.1 — для контракта отрезков;
 - Database Specification приложение Д — для persistence;
@@ -65,8 +65,12 @@
 
 - Implementation tasks остаются PLANNED до Start Gate и разрешения PO.
 - Одна задача — один измеримый результат.
+- Исполняемая единица — подзадача WORK-QUEUE (`STAGE8-001A` …). Родительские `STAGE8-001`…`012` — контейнеры.
+- Одновременно выполняется не более одной implementation-задачи. Параллельные треки без разрешения PO запрещены.
 - После DONE следующая задача берётся только если она READY.
+- `STAGE8-FINAL` не закрывается, пока все обязательные implementation-задачи не DONE и не приняты PO.
 - Stage 8 implementation не начинается из документационного чата.
+- Новый агентский чат восстанавливает контекст из STATUS, WORK-QUEUE текущей подзадачи, Manifest, этих правил, IMPLEMENTATION-LOG и VERIFICATION-LOG.
 
 ---
 
@@ -76,9 +80,12 @@
 |---|---|---|
 | размерный склад | Warehouse §16A; Migration Policy; ADR-043 | `tmp-warehouse` public + persistence задачи |
 | деловые остатки | Warehouse §16A.4–16A.5; ADR-044 | `tmp-warehouse` |
-| OM lineNumber | OM §5.4 / §15.1 | `com.tmp.order.api` |
 | модуль Cutting | Manifest; Capability registration | новый `tmp-cutting` только после Start Gate |
 | партии/карты/алгоритмы | Cutting Spec §4–§10 | `tmp-cutting` domain; без JavaFX в ядре |
 | утверждение/резерв | Integration Contract §2; ADR-044 | Cutting + Warehouse public commands |
 | запуск/выпуск/завершение | Production §17A; ADR-045…047 | `tmp-production` + public contracts |
 | GUI/export | UI Standard §39C; Cutting Spec §17–§18 | `tmp-ui-shell` cutting screens |
+| Start Gate / план | Manifest §3; WORK-QUEUE STAGE8-000 | нет кода |
+| OM lineNumber | OM §5.4 / §15.1; `SpecificationLineDto` | `tmp-order-management` api + callers Production |
+| алгоритм | Cutting Spec §6–§7, §13.1 | `tmp-cutting` domain only; без JavaFX/JDBC |
+| завершение партии | Production §17A/§17B; ADR-046/047; Contract §3.2 | `tmp-production` + Warehouse commands |

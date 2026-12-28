@@ -36,9 +36,9 @@ Cursor обновляет реальные пути во время CONTROL-001.
 | 3 | Capability Engine | Capability Engine Specification | Platform Core public API; capability ADR |
 | 4 | Security | Security Specification | Database Specification; audit and permission ADR |
 | 5 | Order Management | Order Management Specification (**v1.13**) | Document Engine public API; Platform Core Event API; Capability Engine; Security public API; Database Specification; Production public contracts (boundary only); ADR v1.14 (incl. ADR-028…037); Stage 5 Manifest |
-| 6 | Warehouse | Warehouse Specification (**v1.23**) | Order public Query API; Production contracts; Database Specification; ADR-037; Stage 8 dimensional rules only when a Stage 8 warehouse task is active |
-| 7 | Production | Production Specification (**v2.12**) | OM Public Query (`SpecificationId`); Warehouse Query + Document commands; Document Engine Spec v1.2 / ADR-036; ADR-033…037, ADR-045…047 when Stage 8 integration task is active; Stage 7 Manifest; Cutting Spec v2.1 только для Cutting Plan integration |
-| 8 | Cutting Optimization | Cutting Optimization Specification (**v2.1**) | Production Spec v2.12; Warehouse Spec v1.23; OM Spec v1.13; Cutting Integration Contract v1.1; Migration Policy; ADR-041…047; Stage 8 Manifest; Stage 8 Context Rules |
+| 6 | Warehouse | Warehouse Specification (**v1.24**) | Order public Query API; Production contracts; Database Specification; ADR-037; Stage 8 dimensional rules only when a Stage 8 warehouse task is active |
+| 7 | Production | Production Specification (**v2.12**) | OM Public Query (`SpecificationId`); Warehouse Query + Document commands; Document Engine Spec v1.2 / ADR-036; ADR-033…037, ADR-045…047 when Stage 8 integration task is active; Stage 7 Manifest; Cutting Spec v2.2 только для Cutting Plan integration |
+| 8 | Cutting Optimization | Cutting Optimization Specification (**v2.2**) | Production Spec v2.12; Warehouse Spec v1.24; OM Spec v1.13; Cutting Integration Contract v1.2; Migration Policy v1.1; ADR-041…047; Stage 8 Manifest; Stage 8 Context Rules |
 | 9 | Analytics | Analytics Specification | Warehouse read-only Public API; Capability Engine registration API; Security permission API; Order Management read-only references; UI/UX report screen rules |
 
 Нумерация папок архитектурной документации (`00-Constitution` … `14-Analytics`, `15-Database`, …) — структура документов, **не** последовательность Stage.
@@ -237,7 +237,7 @@ Read only:
 ### Правила загрузки
 
 1. Не загружать весь Warehouse / Order Management / Cutting код для каждой Production task.
-2. Cutting Optimization Specification (**v2.1**) — только для задач, реально связанных с Cutting Plan integration.
+2. Cutting Optimization Specification (**v2.2**) — только для задач, реально связанных с Cutting Plan integration.
 3. `BLK-STAGE7-RELEASE-CONSUMPTION-ATOMICITY` = RESOLVED. Stage 7 Start Gate = PASSED.
 4. Stage 7 = DONE / 100% (closure audit `STAGE7-020` PASS). `STAGE7-008A` остаётся PLANNED post-launch и не входит в 27 обязательных задач.
 
@@ -249,7 +249,7 @@ Read only:
 
 ### `stage7-cutting-integration`
 
-Разрешено: Cutting Optimization Spec v2.1 (нужные разделы); Production Spec §17/§17A; ADR-041…047.
+Разрешено: Cutting Optimization Spec v2.2 (нужные разделы); Production Spec §17/§17A; ADR-041…047.
 
 Запрещено: реализация Stage 8; возврат Cutting Plan Revision; управление lifecycle Cutting Plan из Production.
 
@@ -294,7 +294,7 @@ Read only:
 
 - `docs/development-control/stages/STAGE-8-CUTTING-OPTIMIZATION.md`;
 - `docs/development-control/stages/STAGE-8-CUTTING-CONTEXT-RULES.md`;
-- `docs/TMP/TMP_Initial_Documents/architecture/13-Cutting-Optimization/Cutting-Optimization-Specification.md` (**v2.1**);
+- `docs/TMP/TMP_Initial_Documents/architecture/13-Cutting-Optimization/Cutting-Optimization-Specification.md` (**v2.2**);
 - `Cutting-Integration-Contract.md`;
 - `Cutting-Dimensional-Accounting-Migration-Policy.md` — только для складских/миграционных задач;
 - релевантные ADR-041…ADR-047.
@@ -302,8 +302,10 @@ Read only:
 Правила загрузки:
 
 1. Не загружать полные реализации Warehouse, Production, OM и UI.
-2. Stage 8 implementation = NOT STARTED до приёмки документации PO и Start Gate.
-3. Implementation tasks не становятся READY в документационном чате.
+2. Stage 8 implementation = NOT STARTED до Start Gate. Детальный план PLAN-000 DONE.
+3. Implementation tasks не становятся READY без решения Start Gate PO.
+4. Для implementation-задачи загружать контекст конкретной подзадачи WORK-QUEUE, не все STAGE8-*.
+5. Одновременно не более одной implementation-задачи.
 
 ---
 
