@@ -16,6 +16,7 @@ import com.tmp.warehouse.application.DefaultWarehouseApi;
 import com.tmp.warehouse.application.DefaultWarehouseDemandCommandApi;
 import com.tmp.warehouse.application.DefaultWarehouseDemandQueryApi;
 import com.tmp.warehouse.application.DefaultWarehouseReferenceQueryApi;
+import com.tmp.warehouse.application.WarehouseDimensionalConfirmationService;
 import com.tmp.warehouse.application.WarehouseDimensionalRelocationService;
 import com.tmp.warehouse.application.WarehouseDimensionalStockMutationService;
 import com.tmp.warehouse.application.WarehouseDimensionalStockQueryService;
@@ -78,6 +79,7 @@ import com.tmp.warehouse.persistence.JdbcTransferReceiptSettlementItemRepository
 import com.tmp.warehouse.persistence.JdbcTransferReturnSettlementItemRepository;
 import com.tmp.warehouse.persistence.JdbcTransferTaskStateRepository;
 import com.tmp.warehouse.persistence.JdbcDemandTaskStateRepository;
+import com.tmp.warehouse.persistence.JdbcDimensionalAccountingAuditRepository;
 import com.tmp.warehouse.persistence.JdbcWarehouseCatalogRepository;
 import com.tmp.warehouse.persistence.JdbcWarehouseDemandFulfillmentReadQuery;
 import com.tmp.warehouse.persistence.JdbcWarehouseDemandRepository;
@@ -189,11 +191,13 @@ public class WarehouseAutoConfiguration {
                     materialReferenceDimensionalSettingsRepository,
             StockPositionDimensionalCompositionRepository
                     stockPositionDimensionalCompositionRepository,
-            WarehouseOperationDimensionalFactRepository warehouseOperationDimensionalFactRepository) {
+            WarehouseOperationDimensionalFactRepository warehouseOperationDimensionalFactRepository,
+            StockPositionRepository stockPositionRepository) {
         return new WarehouseDimensionalStockMutationService(
                 materialReferenceDimensionalSettingsRepository,
                 stockPositionDimensionalCompositionRepository,
-                warehouseOperationDimensionalFactRepository);
+                warehouseOperationDimensionalFactRepository,
+                stockPositionRepository);
     }
 
     @Bean
@@ -373,7 +377,9 @@ public class WarehouseAutoConfiguration {
             WarehouseCatalogRepository warehouseCatalogRepository,
             MaterialReferenceRepository materialReferenceRepository,
             WarehouseResponsibilityGuard warehouseResponsibilityGuard,
-            PlatformTransactionManager platformTransactionManager) {
+            PlatformTransactionManager platformTransactionManager,
+            MaterialReferenceDimensionalSettingsRepository
+                    materialReferenceDimensionalSettingsRepository) {
         return new WarehouseTransferDocumentService(
                 documentEngine,
                 warehouseTransferDocumentRepository,
@@ -381,7 +387,8 @@ public class WarehouseAutoConfiguration {
                 warehouseCatalogRepository,
                 materialReferenceRepository,
                 warehouseResponsibilityGuard,
-                new TransactionTemplate(platformTransactionManager));
+                new TransactionTemplate(platformTransactionManager),
+                materialReferenceDimensionalSettingsRepository);
     }
 
     @Bean
@@ -710,7 +717,8 @@ public class WarehouseAutoConfiguration {
             WarehouseHistoryReadQuery warehouseHistoryReadQuery,
             DocumentEngine documentEngine,
             ObjectProvider<TransferDocumentOrderReferenceQuery> transferDocumentOrderReferenceQuery,
-            WarehouseDimensionalStockQueryService warehouseDimensionalStockQueryService) {
+            WarehouseDimensionalStockQueryService warehouseDimensionalStockQueryService,
+            WarehouseDimensionalConfirmationService warehouseDimensionalConfirmationService) {
         return new DefaultWarehouseApi(
                 authorizationService,
                 authenticationService,
@@ -743,7 +751,43 @@ public class WarehouseAutoConfiguration {
                 warehouseHistoryReadQuery,
                 documentEngine,
                 transferDocumentOrderReferenceQuery.getIfAvailable(),
-                warehouseDimensionalStockQueryService);
+                warehouseDimensionalStockQueryService,
+                warehouseDimensionalConfirmationService);
+    }
+
+    @Bean
+    JdbcDimensionalAccountingAuditRepository jdbcDimensionalAccountingAuditRepository(
+            JdbcTemplate jdbcTemplate, Clock clock) {
+        return new JdbcDimensionalAccountingAuditRepository(jdbcTemplate, clock);
+    }
+
+    @Bean
+    WarehouseDimensionalConfirmationService warehouseDimensionalConfirmationService(
+            AuthorizationService authorizationService,
+            AuthenticationService authenticationService,
+            WarehouseResponsibilityGuard warehouseResponsibilityGuard,
+            MaterialReferenceRepository materialReferenceRepository,
+            MaterialReferenceDimensionalSettingsRepository
+                    materialReferenceDimensionalSettingsRepository,
+            StockPositionRepository stockPositionRepository,
+            StockPositionDimensionalCompositionRepository
+                    stockPositionDimensionalCompositionRepository,
+            JdbcDimensionalAccountingAuditRepository jdbcDimensionalAccountingAuditRepository,
+            JdbcTemplate jdbcTemplate,
+            PlatformTransactionManager transactionManager,
+            WarehouseReceiptService warehouseReceiptService) {
+        return new WarehouseDimensionalConfirmationService(
+                authorizationService,
+                authenticationService,
+                warehouseResponsibilityGuard,
+                materialReferenceRepository,
+                materialReferenceDimensionalSettingsRepository,
+                stockPositionRepository,
+                stockPositionDimensionalCompositionRepository,
+                jdbcDimensionalAccountingAuditRepository,
+                jdbcTemplate,
+                new org.springframework.transaction.support.TransactionTemplate(transactionManager),
+                warehouseReceiptService);
     }
 
     @Bean

@@ -16,6 +16,7 @@ public final class InMemoryMaterialReferenceDimensionalSettingsRepository
 
     private final Map<MaterialReferenceId, WarehouseStockAccountingMethod> methods =
             new ConcurrentHashMap<>();
+    private final Map<MaterialReferenceId, Boolean> activated = new ConcurrentHashMap<>();
     private final Map<MaterialReferenceId, List<BarLengthMm>> lengths = new ConcurrentHashMap<>();
 
     @Override
@@ -33,6 +34,31 @@ public final class InMemoryMaterialReferenceDimensionalSettingsRepository
     @Override
     public void deleteAccountingMethod(MaterialReferenceId materialId) {
         methods.remove(materialId);
+        activated.remove(materialId);
+    }
+
+    @Override
+    public boolean isBarLengthActivated(MaterialReferenceId materialId) {
+        return methods.get(materialId) == WarehouseStockAccountingMethod.BAR_LENGTH
+                && Boolean.TRUE.equals(activated.get(materialId));
+    }
+
+    @Override
+    public void saveBarLengthActivated(MaterialReferenceId materialId, boolean value) {
+        if (!methods.containsKey(materialId)) {
+            throw new IllegalStateException("Accounting method is not assigned: " + materialId);
+        }
+        activated.put(materialId, value);
+    }
+
+    @Override
+    public void lockMaterialReference(MaterialReferenceId materialId) {
+        // in-memory tests do not need row locks
+    }
+
+    @Override
+    public void lockAccountingSettings(MaterialReferenceId materialId) {
+        // in-memory tests do not need row locks
     }
 
     @Override

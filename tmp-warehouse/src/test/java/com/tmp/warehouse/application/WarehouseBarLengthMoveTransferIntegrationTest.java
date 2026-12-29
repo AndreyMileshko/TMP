@@ -486,7 +486,7 @@ class WarehouseBarLengthMoveTransferIntegrationTest {
 
     @Test
     void lengthUnknownTransferPreservesUnknownComposition() {
-        Fixture unknown = barFixture("XFER-UNK");
+        Fixture unknown = assignedBarFixture("XFER-UNK");
         stockPositions.create(
                 StockPosition.of(
                         WarehouseId.of(unknown.sourceWarehouse),
@@ -602,7 +602,7 @@ class WarehouseBarLengthMoveTransferIntegrationTest {
 
     @Test
     void lengthUnknownAndUnrecordedBarLengthMoveWithoutInventingBars() {
-        Fixture unknown = barFixture("UNK");
+        Fixture unknown = assignedBarFixture("UNK");
         stockPositions.create(
                 StockPosition.of(
                         WarehouseId.of(unknown.sourceWarehouse),
@@ -629,7 +629,7 @@ class WarehouseBarLengthMoveTransferIntegrationTest {
                         .orElseThrow()
                         .isLengthUnknown());
 
-        Fixture unrecorded = barFixture("NR");
+        Fixture unrecorded = assignedBarFixture("NR");
         stockPositions.create(
                 StockPosition.of(
                         WarehouseId.of(unrecorded.sourceWarehouse),
@@ -945,7 +945,7 @@ class WarehouseBarLengthMoveTransferIntegrationTest {
 
     @Test
     void confirmedSendIntoLengthUnknownInTransitOnSameCellIsRejected() {
-        Fixture fx = barFixture("MIX-UNK-FIRST");
+        Fixture fx = assignedBarFixture("MIX-UNK-FIRST");
         StockPosition available =
                 StockPosition.of(
                         WarehouseId.of(fx.sourceWarehouse),
@@ -1071,7 +1071,7 @@ class WarehouseBarLengthMoveTransferIntegrationTest {
 
     @Test
     void unrecordedBarLengthSendDoesNotExposeConfirmedOutstandingForQuantitativeReceive() {
-        Fixture fx = barFixture("MIX-UNREC");
+        Fixture fx = assignedBarFixture("MIX-UNREC");
         stockPositions.create(
                 StockPosition.of(
                         WarehouseId.of(fx.sourceWarehouse),
@@ -1080,7 +1080,21 @@ class WarehouseBarLengthMoveTransferIntegrationTest {
                         StockState.AVAILABLE,
                         StockQuantity.of(new BigDecimal("8.000000"))));
         UUID otherCell = createCell(fx.sourceWarehouse, "U2");
-        receiptTo(fx, otherCell, "24.000000", group("6000", 4));
+        StockPosition confirmedOther =
+                stockPositions.create(
+                        StockPosition.of(
+                                WarehouseId.of(fx.sourceWarehouse),
+                                StorageCellId.of(otherCell),
+                                fx.material,
+                                StockState.AVAILABLE,
+                                StockQuantity.of(new BigDecimal("24.000000"))));
+        compositions.save(
+                StockPositionDimensionalComposition.confirmed(
+                        confirmedOther.id(),
+                        List.of(
+                                StockPositionDimensionalComposition.BarGroup.of(
+                                        com.tmp.warehouse.domain.BarLengthMm.of(new BigDecimal("6000")),
+                                        4))));
 
         TransferDocumentView unrecordedDoc =
                 api.createTransferDocument(
@@ -1326,6 +1340,12 @@ class WarehouseBarLengthMoveTransferIntegrationTest {
     }
 
     private Fixture barFixture(String article) {
+        Fixture fx = assignedBarFixture(article);
+        dimensionalSettings.saveBarLengthActivated(fx.material.id(), true);
+        return fx;
+    }
+
+    private Fixture assignedBarFixture(String article) {
         Fixture fx = fixture(article, "м.");
         dimensionalSettings.saveAccountingMethod(fx.material.id(), WarehouseStockAccountingMethod.BAR_LENGTH);
         return fx;

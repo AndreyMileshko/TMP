@@ -990,7 +990,14 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
      * until a user assigns a mode; standard lengths do not imply BAR_LENGTH activation on stock.
      */
     record MaterialDimensionalCatalogView(
-            Optional<String> accountingMethod, List<BigDecimal> standardBarLengthsMm) {
+            Optional<String> accountingMethod,
+            List<BigDecimal> standardBarLengthsMm,
+            boolean barLengthActivated) {
+
+        public MaterialDimensionalCatalogView(
+                Optional<String> accountingMethod, List<BigDecimal> standardBarLengthsMm) {
+            this(accountingMethod, standardBarLengthsMm, false);
+        }
 
         public MaterialDimensionalCatalogView {
             Objects.requireNonNull(accountingMethod, "accountingMethod");
@@ -1008,6 +1015,7 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
     enum StockDimensionalCompositionStatusView {
         NOT_RECORDED,
         LENGTH_UNKNOWN,
+        PARTIALLY_CONFIRMED,
         CONFIRMED
     }
 
@@ -1030,13 +1038,23 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
             StockDimensionalCompositionStatusView status,
             List<StockDimensionalBarGroupView> barGroups,
             Optional<BigDecimal> derivedQuantityMeters,
-            Optional<Integer> physicalBarCount) {
+            Optional<Integer> physicalBarCount,
+            Optional<BigDecimal> unknownQuantityMeters) {
+
+        public StockDimensionalCompositionView(
+                StockDimensionalCompositionStatusView status,
+                List<StockDimensionalBarGroupView> barGroups,
+                Optional<BigDecimal> derivedQuantityMeters,
+                Optional<Integer> physicalBarCount) {
+            this(status, barGroups, derivedQuantityMeters, physicalBarCount, Optional.empty());
+        }
 
         public StockDimensionalCompositionView {
             Objects.requireNonNull(status, "status");
             barGroups = barGroups == null ? List.of() : List.copyOf(barGroups);
             Objects.requireNonNull(derivedQuantityMeters, "derivedQuantityMeters");
             Objects.requireNonNull(physicalBarCount, "physicalBarCount");
+            Objects.requireNonNull(unknownQuantityMeters, "unknownQuantityMeters");
         }
     }
 
@@ -1051,6 +1069,7 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
             UUID storageCellId,
             StockStateView stockState,
             BigDecimal quantity,
+            long stockPositionVersion,
             MaterialDimensionalCatalogView materialCatalog,
             StockDimensionalCompositionView composition) {
 
@@ -1061,6 +1080,10 @@ public interface WarehouseApi extends WarehouseQueryApi, WarehouseCommandApi {
             Objects.requireNonNull(storageCellId, "storageCellId");
             Objects.requireNonNull(stockState, "stockState");
             Objects.requireNonNull(quantity, "quantity");
+            if (stockPositionVersion < 0) {
+                throw new IllegalArgumentException(
+                        "stockPositionVersion must not be negative: " + stockPositionVersion);
+            }
             Objects.requireNonNull(materialCatalog, "materialCatalog");
             Objects.requireNonNull(composition, "composition");
         }

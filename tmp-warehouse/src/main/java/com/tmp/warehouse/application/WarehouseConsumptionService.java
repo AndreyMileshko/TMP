@@ -70,6 +70,9 @@ public final class WarehouseConsumptionService {
 
     private WarehouseOperation consumeInternal(ConsumptionRequest request) {
         StockPosition existing = requireAvailableStock(request);
+        if (dimensionalMutation != null) {
+            dimensionalMutation.lockAssignedSettings(request.material());
+        }
         WarehouseDimensionalStockMutationService.ConsumptionPlan plan =
                 dimensionalMutation == null
                         ? WarehouseDimensionalStockMutationService.ConsumptionPlan.quantitative(

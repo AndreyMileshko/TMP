@@ -82,6 +82,9 @@ public final class WarehouseAdjustmentService {
                     "Insufficient stock for adjustment: no AVAILABLE position at cell="
                             + request.storageCellId());
         }
+        if (dimensionalMutation != null) {
+            dimensionalMutation.lockAssignedSettings(request.material());
+        }
         WarehouseDimensionalStockMutationService.AdjustmentPlan plan =
                 dimensionalMutation == null
                         ? WarehouseDimensionalStockMutationService.AdjustmentPlan.quantitative(

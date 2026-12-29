@@ -2,7 +2,7 @@
 
 **Document ID:** TMP-SPEC-009  
 **Status:** Accepted  
-**Version:** 2.1
+**Version:** 2.2
 
 ---
 
@@ -136,7 +136,7 @@ Security только регистрирует их.
 
 # Warehouse Capability — зарегистрированные права
 
-Warehouse Capability объявляет 16 прав в формате `<area>.<resource>.<action>`.
+Warehouse Capability объявляет 17 прав в формате `<area>.<resource>.<action>`.
 
 ## Операции и просмотр остатков
 
@@ -149,7 +149,14 @@ warehouse.reservation.create
 warehouse.consumption.create
 warehouse.adjustment.create
 warehouse.inventory.create
+warehouse.material-settings.update
 ```
+
+`warehouse.stock.view` — просмотр размерного состава и предложение состава.
+`warehouse.inventory.create` — полное и частичное подтверждение размерного состава.
+`warehouse.material-settings.update` — ручное назначение способа учёта, настройки размерного учёта и активация `BAR_LENGTH`.
+
+`warehouse.inventory.create`, `warehouse.adjustment.create` и `warehouse.warehouse.update` не дают права назначать способ учёта или активировать `BAR_LENGTH`. Новое право не назначается автоматически кладовщикам, мастерам производства или пользователям с правом инвентаризации. Существующие 16 прав сохраняют идентификаторы и семантику.
 
 ## Управление складской структурой
 

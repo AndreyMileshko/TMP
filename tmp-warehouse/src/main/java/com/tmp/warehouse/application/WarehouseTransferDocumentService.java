@@ -13,6 +13,7 @@ import com.tmp.warehouse.domain.WarehouseId;
 import com.tmp.warehouse.domain.WarehouseTransferDocument;
 import com.tmp.warehouse.domain.WarehouseTransferLine;
 import com.tmp.warehouse.domain.WarehouseTransferLineId;
+import com.tmp.warehouse.domain.repository.MaterialReferenceDimensionalSettingsRepository;
 import com.tmp.warehouse.domain.repository.MaterialReferenceRepository;
 import com.tmp.warehouse.domain.repository.TransferTaskStateRepository;
 import com.tmp.warehouse.domain.repository.WarehouseCatalogRepository;
@@ -54,6 +55,7 @@ public final class WarehouseTransferDocumentService {
     private final MaterialReferenceRepository materials;
     private final WarehouseResponsibilityGuard responsibilityGuard;
     private final TransactionTemplate transactionTemplate;
+    private final MaterialReferenceDimensionalSettingsRepository dimensionalSettings;
 
     public WarehouseTransferDocumentService(
             DocumentEngine documentEngine,
@@ -80,6 +82,26 @@ public final class WarehouseTransferDocumentService {
             MaterialReferenceRepository materials,
             WarehouseResponsibilityGuard responsibilityGuard,
             TransactionTemplate transactionTemplate) {
+        this(
+                documentEngine,
+                repository,
+                taskStates,
+                warehouses,
+                materials,
+                responsibilityGuard,
+                transactionTemplate,
+                null);
+    }
+
+    public WarehouseTransferDocumentService(
+            DocumentEngine documentEngine,
+            WarehouseTransferDocumentRepository repository,
+            TransferTaskStateRepository taskStates,
+            WarehouseCatalogRepository warehouses,
+            MaterialReferenceRepository materials,
+            WarehouseResponsibilityGuard responsibilityGuard,
+            TransactionTemplate transactionTemplate,
+            MaterialReferenceDimensionalSettingsRepository dimensionalSettings) {
         this.documentEngine = Objects.requireNonNull(documentEngine, "documentEngine");
         this.repository = Objects.requireNonNull(repository, "repository");
         this.taskStates = Objects.requireNonNull(taskStates, "taskStates");
@@ -89,6 +111,7 @@ public final class WarehouseTransferDocumentService {
                 Objects.requireNonNull(responsibilityGuard, "responsibilityGuard");
         this.transactionTemplate =
                 Objects.requireNonNull(transactionTemplate, "transactionTemplate");
+        this.dimensionalSettings = dimensionalSettings;
     }
 
     public CreatedTransferDocument create(CreateCommand command) {
@@ -171,6 +194,7 @@ public final class WarehouseTransferDocumentService {
                                         new IllegalArgumentException(
                                                 "Continuation parent document not found: "
                                                         + parentDocumentId));
+        lockAssignedMaterials(remainderLines);
         DocumentMetadata draft =
                 documentEngine.createDocument(
                         new CreateDocumentCommand(
@@ -229,6 +253,7 @@ public final class WarehouseTransferDocumentService {
             WarehouseId destination,
             List<WarehouseTransferLine> lines,
             boolean demandDriven) {
+        lockAssignedMaterials(lines);
         DocumentMetadata draft =
                 documentEngine.createDocument(
                         new CreateDocumentCommand(
@@ -272,6 +297,7 @@ public final class WarehouseTransferDocumentService {
                             }
 
                             List<WarehouseTransferLine> lines = mapLines(command.lines());
+                            lockAssignedMaterials(lines);
                             boolean sourceChanged = !newSource.equals(existing.sourceWarehouseId());
                             WarehouseTransferDocument updated =
                                     existing.withContent(
@@ -399,6 +425,21 @@ public final class WarehouseTransferDocumentService {
             order++;
         }
         return lines;
+    }
+
+    private void lockAssignedMaterials(List<WarehouseTransferLine> lines) {
+        if (dimensionalSettings == null) {
+            return;
+        }
+        lines.stream()
+                .map(WarehouseTransferLine::materialReferenceId)
+                .distinct()
+                .sorted((left, right) -> left.value().compareTo(right.value()))
+                .forEach(
+                        materialId -> {
+                            dimensionalSettings.lockMaterialReference(materialId);
+                            dimensionalSettings.lockAccountingSettings(materialId);
+                        });
     }
 
     /**

@@ -75,6 +75,7 @@ public final class WarehouseMoveService {
     }
 
     private WarehouseOperation moveInternal(MoveRequest request) {
+        dimensionalRelocation.lockAssignedSettings(request.material());
         StockQuantity quantity =
                 dimensionalRelocation.requireMoveQuantity(
                         request.material(),
@@ -83,7 +84,7 @@ public final class WarehouseMoveService {
                         request.quantity(),
                         request.confirmedBarGroups());
         boolean confirmed =
-                dimensionalRelocation.isBarLength(request.material())
+                dimensionalRelocation.isBarLengthAssigned(request.material())
                         && request.hasConfirmedBarGroups();
         dimensionalRelocation.requireCompatibleDestination(
                 request.material(),
@@ -109,7 +110,7 @@ public final class WarehouseMoveService {
                     request.destinationCellId(),
                     outgoing,
                     sourceBefore);
-        } else if (dimensionalRelocation.isBarLength(request.material())) {
+        } else if (dimensionalRelocation.isBarLengthAssigned(request.material())) {
             dimensionalRelocation.applyMove(
                     request.material(),
                     request.sourceWarehouseId(),

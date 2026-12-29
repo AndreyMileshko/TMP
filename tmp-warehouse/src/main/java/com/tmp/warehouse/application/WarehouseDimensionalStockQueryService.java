@@ -114,7 +114,8 @@ public final class WarehouseDimensionalStockQueryService {
                 dimensionalSettings.listStandardBarLengths(materialId).stream()
                         .map(BarLengthMm::value)
                         .toList();
-        return new MaterialDimensionalCatalogView(method, lengths);
+        boolean activated = dimensionalSettings.isBarLengthActivated(materialId);
+        return new MaterialDimensionalCatalogView(method, lengths, activated);
     }
 
     private StockPositionDimensionalView toDimensionalView(StockPosition position) {
@@ -130,6 +131,7 @@ public final class WarehouseDimensionalStockQueryService {
                 position.storageCellId().value(),
                 StockStateView.valueOf(position.stockState().name()),
                 position.quantity().value(),
+                position.version(),
                 catalog,
                 composition);
     }
@@ -146,7 +148,8 @@ public final class WarehouseDimensionalStockQueryService {
                     StockDimensionalCompositionStatusView.LENGTH_UNKNOWN,
                     List.of(),
                     Optional.empty(),
-                    Optional.empty());
+                    Optional.empty(),
+                    Optional.of(position.quantity().value()));
         }
         composition.requireConsistentWith(position.quantity());
         List<StockDimensionalBarGroupView> groups = new ArrayList<>();
@@ -154,11 +157,16 @@ public final class WarehouseDimensionalStockQueryService {
             groups.add(
                     new StockDimensionalBarGroupView(group.lengthMm().value(), group.barCount()));
         }
+        StockDimensionalCompositionStatusView status =
+                composition.isPartiallyConfirmed()
+                        ? StockDimensionalCompositionStatusView.PARTIALLY_CONFIRMED
+                        : StockDimensionalCompositionStatusView.CONFIRMED;
         return new StockDimensionalCompositionView(
-                StockDimensionalCompositionStatusView.CONFIRMED,
+                status,
                 List.copyOf(groups),
                 composition.derivedMeterage().map(quantity -> quantity.value()),
-                composition.physicalBarCount());
+                composition.physicalBarCount(),
+                composition.unknownMeterage(position.quantity()).map(quantity -> quantity.value()));
     }
 
     private static StockDimensionalCompositionView legacyQuantitativeView() {

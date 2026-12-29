@@ -36,9 +36,9 @@ Cursor обновляет реальные пути во время CONTROL-001.
 | 3 | Capability Engine | Capability Engine Specification | Platform Core public API; capability ADR |
 | 4 | Security | Security Specification | Database Specification; audit and permission ADR |
 | 5 | Order Management | Order Management Specification (**v1.13**) | Document Engine public API; Platform Core Event API; Capability Engine; Security public API; Database Specification; Production public contracts (boundary only); ADR v1.14 (incl. ADR-028…037); Stage 5 Manifest |
-| 6 | Warehouse | Warehouse Specification (**v1.24**) | Order public Query API; Production contracts; Database Specification; ADR-037; Stage 8 dimensional rules only when a Stage 8 warehouse task is active |
+| 6 | Warehouse | Warehouse Specification (**v1.25**) | Order public Query API; Production contracts; Database Specification; ADR-037; Stage 8 dimensional rules only when a Stage 8 warehouse task is active |
 | 7 | Production | Production Specification (**v2.13**) | OM Public Query (`SpecificationId`); Warehouse Query + Document commands; Document Engine Spec v1.2 / ADR-036; ADR-033…037, ADR-045…047 when Stage 8 integration task is active; Stage 7 Manifest; Cutting Spec v2.2 только для Cutting Plan integration |
-| 8 | Cutting Optimization | Cutting Optimization Specification (**v2.2**) | Production Spec v2.13; Warehouse Spec v1.24; OM Spec v1.13; Cutting Integration Contract v1.3; Migration Policy v1.1; ADR-041…047; Stage 8 Manifest; Stage 8 Context Rules |
+| 8 | Cutting Optimization | Cutting Optimization Specification (**v2.3**) | Production Spec v2.13; Warehouse Spec v1.25; OM Spec v1.13; Cutting Integration Contract v1.4; Migration Policy v1.2; ADR-041…048; Stage 8 Manifest; Stage 8 Context Rules |
 | 9 | Analytics | Analytics Specification | Warehouse read-only Public API; Capability Engine registration API; Security permission API; Order Management read-only references; UI/UX report screen rules |
 
 Нумерация папок архитектурной документации (`00-Constitution` … `14-Analytics`, `15-Database`, …) — структура документов, **не** последовательность Stage.
@@ -294,7 +294,7 @@ Read only:
 
 - `docs/development-control/stages/STAGE-8-CUTTING-OPTIMIZATION.md`;
 - `docs/development-control/stages/STAGE-8-CUTTING-CONTEXT-RULES.md`;
-- `docs/TMP/TMP_Initial_Documents/architecture/13-Cutting-Optimization/Cutting-Optimization-Specification.md` (**v2.2**);
+- `docs/TMP/TMP_Initial_Documents/architecture/13-Cutting-Optimization/Cutting-Optimization-Specification.md` (**v2.3**);
 - `Cutting-Integration-Contract.md`;
 - `Cutting-Dimensional-Accounting-Migration-Policy.md` — только для складских/миграционных задач;
 - релевантные ADR-041…ADR-047.

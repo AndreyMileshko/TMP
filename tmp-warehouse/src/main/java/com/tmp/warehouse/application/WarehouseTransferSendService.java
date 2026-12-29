@@ -172,6 +172,7 @@ public final class WarehouseTransferSendService {
                                         command.expectedPayloadRevision(),
                                         payload.payloadRevision());
                             }
+                            lockAssignedMaterials(payload);
                             responsibilityGuard.requireResponsible(payload.sourceWarehouseId());
 
                             List<TransferDocumentSendAllocationValidator.AllocationInput> inputs =
@@ -323,6 +324,21 @@ public final class WarehouseTransferSendService {
     private record ShortfallPreparation(
             WarehouseTransferDocument adjustedPayload, UUID continuationDocumentId) {}
 
+    private void lockAssignedMaterials(WarehouseTransferDocument payload) {
+        if (dimensionalRelocation == null || materials == null) {
+            return;
+        }
+        payload.orderedLines().stream()
+                .map(WarehouseTransferLine::materialReferenceId)
+                .distinct()
+                .sorted((left, right) -> left.value().compareTo(right.value()))
+                .forEach(
+                        materialId ->
+                                materials
+                                        .findById(materialId)
+                                        .ifPresent(dimensionalRelocation::lockAssignedSettings));
+    }
+
     private void stageDimensionalSend(SendCommand command, WarehouseTransferDocument payload) {
         if (dimensionalRelocation == null || materials == null) {
             return;
@@ -376,7 +392,9 @@ public final class WarehouseTransferSendService {
                                                     payload.sourceWarehouseId(),
                                                     match.sourceStorageCellId())
                                             .orElse(null));
-            if (remaining != null && remaining.isConfirmed() && !input.confirmedBarGroups().isEmpty()) {
+            if (remaining != null
+                    && remaining.hasConfirmedGroups()
+                    && !input.confirmedBarGroups().isEmpty()) {
                 try {
                     remaining =
                             remaining.subtractConfirmed(

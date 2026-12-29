@@ -14057,7 +14057,7 @@ git diff --check
 **Documentation:** STAGE-8-CUTTING-DOCS-000 = DONE (принято PO 2026-12-23)
 **Planning:** STAGE-8-CUTTING-PLAN-000 = DONE (детальный план принят PO 2026-12-28)
 **Start Gate task:** STAGE8-000 = DONE
-**First implementation task:** STAGE8-001A = DONE; STAGE8-001B = DONE; STAGE8-001C = DONE; STAGE8-001D = DONE; STAGE8-001E = DONE; STAGE8-001F = DONE; STAGE8-001G = READY
+**First implementation task:** STAGE8-001A = DONE; STAGE8-001B = DONE; STAGE8-001C = DONE; STAGE8-001D = DONE; STAGE8-001E = DONE; STAGE8-001F = DONE; STAGE8-001G = DONE; STAGE8-001H = READY
 **Other implementation tasks:** PLANNED; STAGE8-FINAL = PLANNED
 **Control commit (Start Gate):** `819d1f98b40cd0f39908e7af8480e81cc76825bd`
 **Planning baseline commit:** `9a9e87881eef976f706bc3e5c1e7d92a02251284`
@@ -14696,7 +14696,8 @@ mvn -pl :tmp-warehouse -am verify
 
 ## STAGE8-001G — подтверждение LENGTH_UNKNOWN и активация режима
 
-**Status:** READY
+**Status:** DONE
+**PO decisions:** A1 `PARTIALLY_CONFIRMED`; B1 назначение ≠ активация; C1…C7; C6 право `warehouse.material-settings.update`.
 **Parent:** STAGE8-001
 **Depends on:** STAGE8-001F
 **Module:** `tmp-warehouse`
@@ -14727,12 +14728,15 @@ Warehouse-owned command подтверждения. Не Public mutating API ч�
 
 ### AC
 
-- [ ] Пользователь подтверждает длины; отказ оставляет `LENGTH_UNKNOWN`.
-- [ ] Частичное подтверждение сохраняет остаток метража как `LENGTH_UNKNOWN`.
-- [ ] Активация `BAR_LENGTH` отклоняется, если обязательные операции состава не готовы.
-- [ ] Активация `BAR_LENGTH` отклоняется без ручного назначения способа учёта и без подтверждения фактического состава.
-- [ ] Исторические размеры не выдумываются; автоматический backfill отсутствует.
-- [ ] `material_reference_id` не меняется.
+- [x] Пользователь подтверждает длины; отказ оставляет `LENGTH_UNKNOWN`.
+- [x] Частичное подтверждение записывает `PARTIALLY_CONFIRMED`; неизвестный метраж вычисляется и не становится отдельным остатком.
+- [x] Назначение `BAR_LENGTH` без активации не блокирует количественные операции над неизвестным остатком.
+- [x] Активация `BAR_LENGTH` отклоняется, если обязательные операции состава не готовы.
+- [x] Активация `BAR_LENGTH` отклоняется без ручного назначения способа учёта и без полного подтверждения всех положительных остатков материала.
+- [x] Частичный остаток, `IN_TRANSIT`/`BLOCKED` без подтверждения и незавершённые передачи блокируют активацию.
+- [x] Назначение и активация требуют `warehouse.material-settings.update`; подтверждение — `warehouse.inventory.create`.
+- [x] Исторические размеры не выдумываются; автоматический backfill отсутствует.
+- [x] `material_reference_id` не меняется.
 
 ### Tests
 
@@ -14760,7 +14764,7 @@ mvn -pl :tmp-warehouse -am verify
 
 ## STAGE8-001H — GUI размерного складского учёта
 
-**Status:** PLANNED
+**Status:** READY
 **Parent:** STAGE8-001
 **Depends on:** STAGE8-001G
 **Module:** `tmp-ui-shell` + `tmp-warehouse` public API
@@ -14832,6 +14836,7 @@ mvn -pl :tmp-ui-shell -am test
 - [ ] Регрессия Receipt/Move/Transfer/Adjustment/Consumption/History PASS.
 - [ ] Production Launch/Release без Cutting PASS на неактивированных и на `METER_ONLY`/`PIECE`.
 - [ ] CP-1 ручная приёмка выполнена или явно ожидает PO.
+- [ ] CP-1 комплексная проверка: жизненный цикл размерного остатка, транзакции, конкуренция, количественный контур, права, миграции на непустой БД, Production IT, ручная GUI-приёмка в изолированной тестовой среде.
 
 ### Tests
 

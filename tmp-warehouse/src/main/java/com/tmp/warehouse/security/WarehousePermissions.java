@@ -47,6 +47,10 @@ public final class WarehousePermissions {
     public static final PermissionId WAREHOUSE_INVENTORY =
             PermissionId.of("warehouse.inventory.create");
 
+    /** Назначение способа учёта, настройки размерного учёта и активация BAR_LENGTH. */
+    public static final PermissionId WAREHOUSE_MATERIAL_SETTINGS_UPDATE =
+            PermissionId.of("warehouse.material-settings.update");
+
     /** Просмотр складской структуры (склады). */
     public static final PermissionId WAREHOUSE_STRUCTURE_VIEW =
             PermissionId.of("warehouse.warehouse.view");
@@ -94,6 +98,7 @@ public final class WarehousePermissions {
                     WAREHOUSE_CONSUMPTION,
                     WAREHOUSE_ADJUSTMENT,
                     WAREHOUSE_INVENTORY,
+                    WAREHOUSE_MATERIAL_SETTINGS_UPDATE,
                     WAREHOUSE_STRUCTURE_VIEW,
                     WAREHOUSE_STRUCTURE_CREATE,
                     WAREHOUSE_STRUCTURE_UPDATE,

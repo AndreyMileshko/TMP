@@ -150,19 +150,70 @@ public final class WarehouseReceiptService {
 
     private WarehouseOperation receiveInternal(ReceiptRequest request) {
         MaterialReference material = resolveMaterial(request);
+        dimensionalSettings.lockMaterialReference(material.id());
         Optional<WarehouseStockAccountingMethod> method =
                 dimensionalSettings.findAccountingMethod(material.id());
-        boolean barLength = method.isPresent() && method.get() == WarehouseStockAccountingMethod.BAR_LENGTH;
+        boolean assignedBarLength =
+                method.isPresent() && method.get() == WarehouseStockAccountingMethod.BAR_LENGTH;
+        if (assignedBarLength) {
+            dimensionalSettings.lockAccountingSettings(material.id());
+            method = dimensionalSettings.findAccountingMethod(material.id());
+            assignedBarLength =
+                    method.isPresent() && method.get() == WarehouseStockAccountingMethod.BAR_LENGTH;
+        }
+        boolean activated = dimensionalSettings.isBarLengthActivated(material.id());
 
-        if (barLength) {
+        if (activated) {
             return receiveBarLength(request, material);
         }
         if (request.hasConfirmedBarGroups()) {
+            if (!assignedBarLength) {
+                throw new InvalidWarehouseStateException(
+                        "Confirmed bar composition is accepted only for materials with assigned BAR_LENGTH");
+            }
             throw new InvalidWarehouseStateException(
-                    "Confirmed bar composition is accepted only for materials with assigned BAR_LENGTH");
+                    "BAR_LENGTH receipt requires activation before confirmed physical bar composition");
+        }
+        return receiveQuantitativeProtectingConfirmedGroups(request, material);
+    }
+
+    private WarehouseOperation receiveQuantitativeProtectingConfirmedGroups(
+            ReceiptRequest request, MaterialReference material) {
+        Optional<StockPosition> existing =
+                stockPositions.findByNaturalKey(
+                        request.warehouseId(),
+                        request.storageCellId(),
+                        material,
+                        StockState.AVAILABLE);
+        if (existing.isPresent()) {
+            Optional<StockPositionDimensionalComposition> recorded =
+                    compositions.findByStockPositionId(existing.get().id());
+            if (recorded.isPresent() && recorded.get().isConfirmed() && !recorded.get().isConfirmedEmpty()) {
+                throw new InvalidWarehouseStateException(
+                        "Quantitative receipt cannot change a fully confirmed dimensional composition");
+            }
         }
         StockQuantity targetQuantity = resolveTargetQuantity(request, material);
-        return executeReceipt(material, request, targetQuantity);
+        WarehouseOperation completed = executeReceipt(material, request, targetQuantity);
+        if (existing.isPresent()) {
+            Optional<StockPositionDimensionalComposition> recorded =
+                    compositions.findByStockPositionId(existing.get().id());
+            if (recorded.isPresent() && recorded.get().hasConfirmedGroups()) {
+                StockPosition persisted =
+                        stockPositions
+                                .findByNaturalKey(
+                                        request.warehouseId(),
+                                        request.storageCellId(),
+                                        material,
+                                        StockState.AVAILABLE)
+                                .orElseThrow();
+                StockPositionDimensionalComposition updated =
+                        StockPositionDimensionalComposition.forQuantity(
+                                persisted.id(), recorded.get().groups(), persisted.quantity());
+                compositions.save(updated);
+            }
+        }
+        return completed;
     }
 
     private WarehouseOperation receiveBarLength(ReceiptRequest request, MaterialReference material) {
@@ -298,6 +349,26 @@ public final class WarehouseReceiptService {
         public Optional<WarehouseStockAccountingMethod> findAccountingMethod(
                 MaterialReferenceId materialId) {
             return Optional.empty();
+        }
+
+        @Override
+        public boolean isBarLengthActivated(MaterialReferenceId materialId) {
+            return false;
+        }
+
+        @Override
+        public void saveBarLengthActivated(MaterialReferenceId materialId, boolean activated) {
+            throw new UnsupportedOperationException("Dimensional settings are not configured");
+        }
+
+        @Override
+        public void lockMaterialReference(MaterialReferenceId materialId) {
+            throw new UnsupportedOperationException("Dimensional settings are not configured");
+        }
+
+        @Override
+        public void lockAccountingSettings(MaterialReferenceId materialId) {
+            throw new UnsupportedOperationException("Dimensional settings are not configured");
         }
 
         @Override

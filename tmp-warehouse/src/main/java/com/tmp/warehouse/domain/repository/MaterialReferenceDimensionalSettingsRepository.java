@@ -16,6 +16,19 @@ public interface MaterialReferenceDimensionalSettingsRepository {
 
     Optional<WarehouseStockAccountingMethod> findAccountingMethod(MaterialReferenceId materialId);
 
+    boolean isBarLengthActivated(MaterialReferenceId materialId);
+
+    void saveBarLengthActivated(MaterialReferenceId materialId, boolean activated);
+
+    /**
+     * Locks the material reference row for serialization of accounting assignment, activation and
+     * stock changes when {@link #lockAccountingSettings} has no row yet.
+     */
+    void lockMaterialReference(MaterialReferenceId materialId);
+
+    /** Locks the settings row of one material for activation and concurrent stock changes. */
+    void lockAccountingSettings(MaterialReferenceId materialId);
+
     void saveAccountingMethod(
             MaterialReferenceId materialId, WarehouseStockAccountingMethod method);
 

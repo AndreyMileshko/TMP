@@ -67,6 +67,10 @@ public final class JdbcStockPositionDimensionalCompositionRepository
                                         BarLengthMm.of(rs.getBigDecimal("length_mm")),
                                         rs.getInt("bar_count")),
                         stockPositionId.value());
+        if (status == Status.PARTIALLY_CONFIRMED) {
+            return Optional.of(
+                    StockPositionDimensionalComposition.partiallyConfirmed(stockPositionId, groups));
+        }
         return Optional.of(StockPositionDimensionalComposition.confirmed(stockPositionId, groups));
     }
 

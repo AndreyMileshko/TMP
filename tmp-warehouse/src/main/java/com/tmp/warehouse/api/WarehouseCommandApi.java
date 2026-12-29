@@ -173,4 +173,26 @@ public interface WarehouseCommandApi {
     default PrepareProductionDemandTransfersResult prepareProductionDemandTransfers(UUID demandId) {
         throw new UnsupportedOperationException("prepareProductionDemandTransfers");
     }
+
+    /**
+     * Confirms additional physical bar groups of one stock position without changing quantity.
+     * Requires {@code warehouse.inventory.create}.
+     */
+    default void confirmDimensionalComposition(
+            UUID stockPositionId,
+            java.util.List<WarehouseApi.ReceiptBarGroup> addedGroups,
+            java.math.BigDecimal expectedQuantity,
+            long expectedStockPositionVersion) {
+        throw new UnsupportedOperationException("confirmDimensionalComposition");
+    }
+
+    /** Assigns a stock accounting method. Requires {@code warehouse.material-settings.update}. */
+    default void assignMaterialAccountingMethod(UUID materialReferenceId, String accountingMethod) {
+        throw new UnsupportedOperationException("assignMaterialAccountingMethod");
+    }
+
+    /** Activates BAR_LENGTH when guards pass. Requires {@code warehouse.material-settings.update}. */
+    default void activateBarLength(UUID materialReferenceId) {
+        throw new UnsupportedOperationException("activateBarLength");
+    }
 }

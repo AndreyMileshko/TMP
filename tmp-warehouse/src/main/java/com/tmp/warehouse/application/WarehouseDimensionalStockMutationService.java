@@ -15,6 +15,7 @@ import com.tmp.warehouse.domain.WarehouseOperationId;
 import com.tmp.warehouse.domain.WarehouseStockAccountingMethod;
 import com.tmp.warehouse.domain.repository.MaterialReferenceDimensionalSettingsRepository;
 import com.tmp.warehouse.domain.repository.StockPositionDimensionalCompositionRepository;
+import com.tmp.warehouse.domain.repository.StockPositionRepository;
 import com.tmp.warehouse.domain.repository.WarehouseOperationDimensionalFactRepository;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.math.BigDecimal;
@@ -34,22 +35,43 @@ public final class WarehouseDimensionalStockMutationService {
     private final MaterialReferenceDimensionalSettingsRepository dimensionalSettings;
     private final StockPositionDimensionalCompositionRepository compositions;
     private final WarehouseOperationDimensionalFactRepository operationFacts;
+    private final StockPositionRepository stockPositions;
 
     public WarehouseDimensionalStockMutationService(
             MaterialReferenceDimensionalSettingsRepository dimensionalSettings,
             StockPositionDimensionalCompositionRepository compositions,
             WarehouseOperationDimensionalFactRepository operationFacts) {
+        this(dimensionalSettings, compositions, operationFacts, null);
+    }
+
+    public WarehouseDimensionalStockMutationService(
+            MaterialReferenceDimensionalSettingsRepository dimensionalSettings,
+            StockPositionDimensionalCompositionRepository compositions,
+            WarehouseOperationDimensionalFactRepository operationFacts,
+            StockPositionRepository stockPositions) {
         this.dimensionalSettings =
                 Objects.requireNonNull(dimensionalSettings, "dimensionalSettings");
         this.compositions = Objects.requireNonNull(compositions, "compositions");
         this.operationFacts = Objects.requireNonNull(operationFacts, "operationFacts");
+        this.stockPositions = stockPositions;
     }
 
     public boolean isBarLength(MaterialReference material) {
+        return dimensionalSettings.isBarLengthActivated(material.id());
+    }
+
+    public boolean isBarLengthAssigned(MaterialReference material) {
         return dimensionalSettings
                 .findAccountingMethod(material.id())
                 .filter(method -> method == WarehouseStockAccountingMethod.BAR_LENGTH)
                 .isPresent();
+    }
+
+    public void lockAssignedSettings(MaterialReference material) {
+        dimensionalSettings.lockMaterialReference(material.id());
+        if (isBarLengthAssigned(material)) {
+            dimensionalSettings.lockAccountingSettings(material.id());
+        }
     }
 
     /**
@@ -66,16 +88,21 @@ public final class WarehouseDimensionalStockMutationService {
             StockPosition position) {
         Objects.requireNonNull(position, "position");
         List<ReceiptRequest.ConfirmedBarGroup> safeGroups = groups == null ? List.of() : groups;
-        if (!isBarLength(material)) {
+        Optional<StockPositionDimensionalComposition> recorded =
+                compositions.findByStockPositionId(position.id());
+        if (!isBarLengthAssigned(material)) {
             if (!safeGroups.isEmpty()) {
                 throw new InvalidWarehouseStateException(
                         "Confirmed bar composition is accepted only for materials with assigned BAR_LENGTH");
             }
             return ConsumptionPlan.quantitative(requestedQuantity);
         }
-        Optional<StockPositionDimensionalComposition> recorded =
-                compositions.findByStockPositionId(position.id());
-        if (isConfirmed(recorded)) {
+        lockAssignedSettings(material);
+        if (!safeGroups.isEmpty()) {
+            if (recorded.isEmpty() || !recorded.get().hasConfirmedGroups()) {
+                throw new InvalidWarehouseStateException(
+                        "Confirmed bar composition cannot be applied to unconfirmed BAR_LENGTH stock");
+            }
             List<BarGroup> outgoing = WarehouseDimensionalRelocationService.toBarGroups(safeGroups);
             requireGroupsPresent(
                     outgoing, "BAR_LENGTH consumption requires confirmed physical bar composition");
@@ -95,11 +122,35 @@ public final class WarehouseDimensionalStockMutationService {
             }
             return ConsumptionPlan.confirmed(requestedQuantity, outgoing, recorded.get());
         }
-        if (!safeGroups.isEmpty()) {
+        if (recorded.isPresent() && recorded.get().isPartiallyConfirmed()) {
+            return quantitativeUnknownRemainder(recorded.get(), position, requestedQuantity);
+        }
+        if (recorded.isPresent() && recorded.get().isConfirmed() && !recorded.get().isConfirmedEmpty()) {
             throw new InvalidWarehouseStateException(
-                    "Confirmed bar composition cannot be applied to unconfirmed BAR_LENGTH stock");
+                    "Quantitative consumption cannot change confirmed dimensional groups");
+        }
+        if (isBarLength(material)
+                && position.quantity().value().signum() > 0
+                && (recorded.isEmpty() || !recorded.get().isConfirmed())) {
+            throw new InvalidWarehouseStateException(
+                    "Activated BAR_LENGTH consumption requires fully confirmed dimensional composition");
         }
         return ConsumptionPlan.quantitative(requestedQuantity);
+    }
+
+    private ConsumptionPlan quantitativeUnknownRemainder(
+            StockPositionDimensionalComposition composition,
+            StockPosition position,
+            StockQuantity requestedQuantity) {
+        StockQuantity unknown =
+                composition.unknownMeterage(position.quantity()).orElseThrow();
+        if (requestedQuantity.value().compareTo(unknown.value()) > 0) {
+            throw new InvalidWarehouseStateException(
+                    "Quantitative consumption exceeds unknown remainder "
+                            + unknown
+                            + " and cannot consume confirmed bars");
+        }
+        return new ConsumptionPlan(requestedQuantity, false, List.of(), composition);
     }
 
     public void finalizeConsumption(
@@ -108,6 +159,14 @@ public final class WarehouseDimensionalStockMutationService {
             WarehouseOperationId operationId) {
         Objects.requireNonNull(plan, "plan");
         if (!plan.applyDimensional()) {
+            if (plan.sourceBefore() != null
+                    && plan.sourceBefore().hasConfirmedGroups()
+                    && stockPositions != null) {
+                StockPosition current = stockPositions.findById(positionId).orElseThrow();
+                compositions.save(
+                        StockPositionDimensionalComposition.forQuantity(
+                                positionId, plan.sourceBefore().groups(), current.quantity()));
+            }
             return;
         }
         StockPositionDimensionalComposition remaining = plan.sourceBefore().subtractConfirmed(plan.outgoing());
@@ -138,18 +197,23 @@ public final class WarehouseDimensionalStockMutationService {
                             + quantityDelta);
         }
         StockQuantity targetQuantity = StockQuantity.of(target);
-        if (!isBarLength(material)) {
+        Optional<StockPositionDimensionalComposition> recorded =
+                existingPosition.isEmpty()
+                        ? Optional.empty()
+                        : compositions.findByStockPositionId(existingPosition.get().id());
+        if (!isBarLengthAssigned(material)) {
             if (!safeGroups.isEmpty()) {
                 throw new InvalidWarehouseStateException(
                         "Confirmed bar composition is accepted only for materials with assigned BAR_LENGTH");
             }
             return AdjustmentPlan.quantitative(targetQuantity);
         }
-        Optional<StockPositionDimensionalComposition> recorded =
-                existingPosition.isEmpty()
-                        ? Optional.empty()
-                        : compositions.findByStockPositionId(existingPosition.get().id());
-        if (isConfirmed(recorded)) {
+        lockAssignedSettings(material);
+        if (!safeGroups.isEmpty()
+                && recorded.isPresent()
+                && (recorded.get().hasConfirmedGroups()
+                        || recorded.get().isConfirmedEmpty()
+                        || existingPosition.get().quantity().value().signum() == 0)) {
             List<BarGroup> deltaBars = WarehouseDimensionalRelocationService.toBarGroups(safeGroups);
             requireGroupsPresent(
                     deltaBars, "BAR_LENGTH adjustment requires confirmed physical bar composition");
@@ -165,7 +229,11 @@ public final class WarehouseDimensionalStockMutationService {
             recorded.get().requireConsistentWith(existingPosition.get().quantity());
             StockPositionDimensionalComposition resulting;
             if (quantityDelta.signum() > 0) {
-                resulting = recorded.get().mergeConfirmed(deltaBars);
+                resulting =
+                        recorded.get().hasConfirmedGroups()
+                                ? recorded.get().mergeConfirmed(deltaBars)
+                                : StockPositionDimensionalComposition.confirmed(
+                                        existingPosition.get().id(), deltaBars);
             } else {
                 try {
                     resulting = recorded.get().subtractConfirmed(deltaBars);
@@ -176,6 +244,32 @@ public final class WarehouseDimensionalStockMutationService {
             resulting.requireConsistentWith(targetQuantity);
             return AdjustmentPlan.confirmed(
                     targetQuantity, deltaBars, quantityDelta.signum() > 0, recorded.get(), resulting);
+        }
+        if (!isBarLength(material)) {
+            if (!safeGroups.isEmpty()) {
+                throw new InvalidWarehouseStateException(
+                        "Confirmed bar composition cannot be applied to unconfirmed BAR_LENGTH stock");
+            }
+            if (recorded.isPresent()
+                    && recorded.get().isConfirmed()
+                    && !recorded.get().isConfirmedEmpty()) {
+                throw new InvalidWarehouseStateException(
+                        "Quantitative adjustment cannot change confirmed dimensional groups");
+            }
+            if (recorded.isPresent() && recorded.get().isPartiallyConfirmed()) {
+                StockQuantity confirmed = recorded.get().derivedMeterage().orElseThrow();
+                if (target.compareTo(confirmed.value()) < 0) {
+                    throw new InvalidWarehouseStateException(
+                            "Quantitative adjustment cannot reduce confirmed dimensional groups");
+                }
+                return new AdjustmentPlan(
+                        targetQuantity, false, List.of(), false, recorded.get(), null);
+            }
+            return AdjustmentPlan.quantitative(targetQuantity);
+        }
+        if (isConfirmed(recorded)) {
+            throw new InvalidWarehouseStateException(
+                    "BAR_LENGTH adjustment requires confirmed physical bar composition");
         }
         if (existingPosition.isEmpty()
                 && quantityDelta.signum() > 0
@@ -199,6 +293,13 @@ public final class WarehouseDimensionalStockMutationService {
             throw new InvalidWarehouseStateException(
                     "Confirmed bar composition cannot be applied to unconfirmed BAR_LENGTH stock");
         }
+        if (isBarLength(material)
+                && existingPosition.isPresent()
+                && existingPosition.get().quantity().value().signum() > 0
+                && (recorded.isEmpty() || !recorded.get().isConfirmed())) {
+            throw new InvalidWarehouseStateException(
+                    "Activated BAR_LENGTH adjustment requires fully confirmed dimensional composition");
+        }
         if (recorded.isPresent() && recorded.get().isLengthUnknown() && quantityDelta.signum() < 0) {
             return AdjustmentPlan.quantitative(targetQuantity);
         }
@@ -218,6 +319,14 @@ public final class WarehouseDimensionalStockMutationService {
             WarehouseOperationId operationId) {
         Objects.requireNonNull(plan, "plan");
         if (!plan.applyDimensional()) {
+            if (plan.sourceBefore() != null
+                    && plan.sourceBefore().hasConfirmedGroups()
+                    && stockPositions != null) {
+                StockPosition current = stockPositions.findById(positionId).orElseThrow();
+                compositions.save(
+                        StockPositionDimensionalComposition.forQuantity(
+                                positionId, plan.sourceBefore().groups(), current.quantity()));
+            }
             return;
         }
         persistPositionComposition(positionId, plan.resultingComposition());
@@ -226,9 +335,20 @@ public final class WarehouseDimensionalStockMutationService {
 
     private void persistPositionComposition(
             StockPositionId positionId, StockPositionDimensionalComposition composition) {
+        if (stockPositions != null) {
+            StockPosition current = stockPositions.findById(positionId).orElseThrow();
+            compositions.save(
+                    StockPositionDimensionalComposition.forQuantity(
+                            positionId, composition.groups(), current.quantity()));
+            return;
+        }
         StockPositionDimensionalComposition toSave;
         if (composition.groups().isEmpty() && composition.isConfirmed()) {
             toSave = StockPositionDimensionalComposition.confirmedEmpty(positionId);
+        } else if (composition.isPartiallyConfirmed()) {
+            toSave =
+                    StockPositionDimensionalComposition.partiallyConfirmed(
+                            positionId, composition.groups());
         } else {
             toSave =
                     StockPositionDimensionalComposition.confirmed(positionId, composition.groups());

@@ -39,6 +39,7 @@ public final class WarehouseAdminNavigationAccessEnsure {
                     UiShellScreens.WAREHOUSE_CONSUMPTION_PERMISSION,
                     UiShellScreens.WAREHOUSE_ADJUSTMENT_PERMISSION,
                     "warehouse.inventory.create",
+                    "warehouse.material-settings.update",
                     UiShellScreens.WAREHOUSE_STRUCTURE_VIEW_PERMISSION,
                     UiShellScreens.WAREHOUSE_STRUCTURE_CREATE_PERMISSION,
                     UiShellScreens.WAREHOUSE_STRUCTURE_UPDATE_PERMISSION,

@@ -746,6 +746,7 @@ class WarehouseBarLengthReceiptIntegrationTest {
     private void assignBarLength(MaterialReference material) {
         dimensionalSettings.saveAccountingMethod(
                 material.id(), WarehouseStockAccountingMethod.BAR_LENGTH);
+        dimensionalSettings.saveBarLengthActivated(material.id(), true);
     }
 
     private ReceiptRequest barReceipt(

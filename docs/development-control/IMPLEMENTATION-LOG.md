@@ -1,3 +1,101 @@
+## STAGE8-001G — lockAssignedSettings + Adjustment race — DONE — 2026-12-29
+
+**Status:** DONE — полнота `lockMaterialReference` на количественных путях; STAGE8-001H READY
+**Module:** `tmp-warehouse`
+
+`lockAssignedSettings` в mutation/relocation всегда вызывает `lockMaterialReference` (раньше только при уже назначенном BAR_LENGTH — обход для положительного Adjustment). Тесты: `positiveAdjustmentConcurrentWithInitialAssignAndActivationKeepsInvariant`, receipt-сценарий через `contendThenRace` (CountDownLatch, без `Thread.sleep`).
+
+---
+
+## STAGE8-001G — lockMaterialReference (legacy receipt vs assign) — DONE — 2026-12-29
+
+**Status:** DONE — гонка без строки `accounting_settings` закрыта; STAGE8-001G остаётся DONE
+**Module:** `tmp-warehouse`
+
+До исправления `lockAccountingSettings` не блокировал при отсутствии строки настроек: количественный приход и параллельное назначение + активация могли дать активированный `BAR_LENGTH` с неподтверждённым остатком. Добавлен `lockMaterialReference` (`material_references` FOR UPDATE). Тест: `legacyQuantitativeReceiptConcurrentWithInitialAssignAndActivationKeepsInvariant`.
+
+---
+
+## STAGE8-001G — защита от двойного частичного подтверждения — DONE — 2026-12-29
+
+**Status:** DONE — PO-точечная проверка PASS; STAGE8-001G остаётся DONE; STAGE8-001H не начиналась
+**HEAD:** `7f65d955ad6be0e55d346e27fd8cbf55a8623023` (commit/push не выполнялись)
+**Module:** `tmp-warehouse`
+**tmp_pilot:** не изменялся
+**Full reactor:** не запускался
+
+Обнаружен дефект: повтор команды подтверждения с тем же `expectedQuantity` (метраж позиции не меняется) сливал группы хлыстов повторно. Исправление без новой миграции: параметр `expectedStockPositionVersion` в `confirmComposition` / `confirmDimensionalComposition`; поле `stockPositionVersion` в `StockPositionDimensionalView`; после подтверждения — optimistic bump `stock_positions.version` через существующий `updateQuantity`. Тесты: `WarehouseDimensionalConfirmationDoubleSubmitIT` (stale snapshot, parallel stale snapshot, version bump without quantity change).
+
+---
+
+## STAGE8-001G — финальная верификация и условная приёмка — DONE — 2026-12-28
+
+**Status:** DONE — дополнительные проверки PO PASS; STAGE8-001H READY, не начиналась
+**HEAD:** `7f65d955ad6be0e55d346e27fd8cbf55a8623023` (commit/push не выполнялись)
+**Module:** `tmp-warehouse`
+**tmp_pilot:** не изменялся
+**Full reactor:** не запускался
+**CP-1 audit:** не начинался
+
+Закрыты гонки активации `BAR_LENGTH` на `material_reference_id`: Receipt после блокировки настроек повторно читает признак активации; подтверждение состава блокирует настройки, затем позицию; создание/изменение/continuation передачи и send блокируют строку настроек материала. Смена активированного `BAR_LENGTH` на `METER_ONLY`/`PIECE` отклоняется без деактивации. Команда подтверждения принимает дополнительные группы и суммирует их с уже подтверждённым составом.
+
+---
+
+## STAGE8-001G — подтверждение состава и активация BAR_LENGTH — VERIFYING — 2026-12-28
+
+**Status:** VERIFYING — реализация завершена, DONE не выставлен, ожидание приёмки PO
+**HEAD:** `7f65d955ad6be0e55d346e27fd8cbf55a8623023` (commit/push не выполнялись)
+**Module:** `tmp-warehouse`
+**Blockers:** `BLK-STAGE8-001G-PARTIAL-CONFIRM-ACTIVATION` RESOLVED; `BLK-STAGE8-001G-MATERIAL-SETTINGS-PERMISSION` RESOLVED
+**Permission:** `warehouse.material-settings.update`; каталог Warehouse = 17; существующие 16 идентификаторов сохранены
+**STAGE8-001H:** PLANNED — не начиналась
+**tmp_pilot:** не изменялся
+**Full reactor:** не запускался
+
+Реализованы предложение состава, полное и частичное подтверждение `PARTIALLY_CONFIRMED`, отдельный признак активации `BAR_LENGTH`, guards C1…C5, аудит подтверждения и активации без фиктивных складских движений, V65 без backfill. Проверка прав выполняется в backend до изменения состояния. Новое право не выдаётся кладовщикам, мастерам производства и пользователям инвентаризации; Security Administrator получает его существующим bootstrap полного каталога Warehouse.
+
+---
+
+## STAGE8-001G — решение Question Gate C6 — BLOCKED — 2026-12-28
+
+**Status:** BLOCKED — C6 permission gap; production code не изменялся
+**HEAD:** `7f65d955ad6be0e55d346e27fd8cbf55a8623023`
+**Resolved previous blocker:** `BLK-STAGE8-001G-PARTIAL-CONFIRM-ACTIVATION`
+**Open blocker:** `BLK-STAGE8-001G-MATERIAL-SETTINGS-PERMISSION`
+
+PO согласовал A1, B1 и C1…C7. Проверка C6 показала: Warehouse имеет 16 прав; отдельного права управления настройками материалов нет. Назначение и активация не могут быть привязаны к существующему PermissionId без решения PO. Документация и код не обновлялись до выбора права.
+
+**STAGE8-001H:** PLANNED — не начиналась.
+**Commit / push:** не выполнялись.
+**tmp_pilot:** не изменялся.
+
+---
+
+## STAGE8-001G — подтверждение состава и активация BAR_LENGTH — BLOCKED — 2026-12-28
+
+**Status:** BLOCKED — Question Gate; production code не изменялся
+**HEAD:** `7f65d955ad6be0e55d346e27fd8cbf55a8623023`
+**Module:** `tmp-warehouse`
+**Blocker:** `BLK-STAGE8-001G-PARTIAL-CONFIRM-ACTIVATION`
+
+### Аудит
+
+- Назначение способа учёта хранится в `material_reference_accounting_settings`; отдельного признака активации нет.
+- Назначенный `BAR_LENGTH` уже переключает Receipt на обязательный состав и блокирует приход на `LENGTH_UNKNOWN` / неподтверждённый положительный остаток.
+- Move/Consumption/Adjustment для назначенного `BAR_LENGTH` без подтверждённого состава пока сохраняют количественный путь.
+- Состав позиции взаимоисключающий: `LENGTH_UNKNOWN` без групп либо `CONFIRMED` с полным совпадением метража.
+- Частичное подтверждение 29,5 м → 18 м подтверждено + 11,5 м неизвестно текущей моделью не представимо без изменения инвариантов 001B–001F.
+
+### Question Gate
+
+Документация требует частичное подтверждение и активацию после назначения/подтверждения, но не задаёт хранение смешанного состава, семантику Query API и guards активации. Реализация остановлена до решения PO.
+
+**STAGE8-001H:** PLANNED — не начиналась.
+**Commit / push:** не выполнялись.
+**tmp_pilot:** не изменялся.
+
+---
+
 ## STAGE8-001F — Consumption, Adjustment, History dimensional fact — DONE — 2026-12-28
 
 **Status:** DONE — условная приёмка PO после финальной верификации (History scope, V63→V64, Production IT)  

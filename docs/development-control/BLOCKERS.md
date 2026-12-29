@@ -39,6 +39,77 @@ None — resolved.
 
 ---
 
+## `BLK-STAGE8-001G-MATERIAL-SETTINGS-PERMISSION` — нет права управления настройками материалов
+
+**Status:** RESOLVED — PO 2026-12-28 вариант 3: новый PermissionId `warehouse.material-settings.update`
+**Resolved:** 2026-12-28
+**Task:** STAGE8-001G
+**Detected:** 2026-12-28
+**HEAD:** `7f65d955ad6be0e55d346e27fd8cbf55a8623023`
+
+### Reason
+
+PO C6 требует для назначения и активации `BAR_LENGTH` существующее право управления настройками материалов. В репозитории и Security Specification такого права нет. Warehouse объявляет ровно 16 прав: операции/остатки и структура складов/ячеек. Создавать новый `PermissionId` и расширять пользовательские права самостоятельно запрещено. `warehouse.stock.view` нельзя использовать для изменяющих команд.
+
+### Evidence
+
+- `WarehousePermissions` / `WarehousePermissionCatalog`: 16 прав, тест `assertEquals(16, ...)`.
+- Security Specification § Warehouse Capability: тот же набор из 16 прав.
+- Warehouse Specification §18: нет права material settings.
+- `listMaterialReferences()` читает каталог через `warehouse.stock.view` либо любое операционное право; mutating API настроек материала отсутствует.
+- `warehouse.inventory.create` существует и семантически покрывает подтверждение состава, но PO C6 отделил его от назначения/активации.
+- `warehouse.warehouse.update` / `warehouse.storage-cell.update` относятся к структуре склада, не к материалам.
+
+### Resolution
+
+PO 2026-12-28: вариант 3. Добавлен `warehouse.material-settings.update`. Подтверждение остаётся на `warehouse.inventory.create`. Просмотр и предложение — `warehouse.stock.view`.
+
+### Required user decision
+
+None — resolved.
+
+---
+
+## `BLK-STAGE8-001G-PARTIAL-CONFIRM-ACTIVATION` — частичное подтверждение и активация BAR_LENGTH
+
+**Status:** RESOLVED — решения PO 2026-12-28: A1 `PARTIALLY_CONFIRMED`; B1 разделение назначения и активации; C1…C7
+**Task:** STAGE8-001G
+**Detected:** 2026-12-28
+**Resolved:** 2026-12-28
+**HEAD:** `7f65d955ad6be0e55d346e27fd8cbf55a8623023`
+
+### Reason
+
+Бизнес-требование частичного подтверждения и отдельной активации `BAR_LENGTH` сформулировано, но утверждённая документация не задаёт однозначную техническую модель хранения, Query API, операций и guards. Текущая модель STAGE8-001B…001F не может представить смешанный состав без нового архитектурного решения. Production code STAGE8-001G не изменялся.
+
+### Evidence
+
+- Migration Policy §6: частично подтверждённый состав — подтверждённая часть доступна, неподтверждённый остаток остаётся `LENGTH_UNKNOWN`.
+- Warehouse Spec §16A.1–16A.2 / Manifest §4.4: назначение способа учёта вручную; переход на `BAR_LENGTH` после готовности операций и подтверждения состава.
+- STAGE8-001B/V62: одна запись состава на позицию; статусы только `LENGTH_UNKNOWN` | `CONFIRMED`; `CONFIRMED` требует точного совпадения производного метража со всем количеством позиции; `LENGTH_UNKNOWN` не хранит группы.
+- Query API 001C: один статус на позицию (`NOT_RECORDED` / `LENGTH_UNKNOWN` / `CONFIRMED`).
+- 001D–001F: подтверждённый и неизвестный состав на одной позиции не смешиваются; Receipt при назначенном `BAR_LENGTH` требует состав и отклоняет `LENGTH_UNKNOWN` / неподтверждённый положительный остаток.
+- Отдельного признака активации нет: `material_reference_accounting_settings.accounting_method = BAR_LENGTH` сейчас включает размерный Receipt.
+
+### Required PO decisions
+
+См. варианты в отчёте STAGE8-001G 2026-12-28. Нужны решения по:
+
+1. модели хранения частичного подтверждения;
+2. различению назначения и активации `BAR_LENGTH`;
+3. guards активации (частичный остаток, несколько позиций, `IN_TRANSIT`/`BLOCKED`, незавершённые передачи, нулевой остаток);
+4. праву доступа и журналированию подтверждения/активации без нового permission, если PO не утвердит иное.
+
+### Resolution
+
+PO 2026-12-28: A1 `PARTIALLY_CONFIRMED`; B1 отдельный признак активации; C1 частичный остаток блокирует активацию; C2 все положительные позиции материала; C3 AVAILABLE/IN_TRANSIT/BLOCKED; C4 незавершённые передачи; C5 нулевой остаток допускается; C6 существующие права; C7 аудит без фиктивных движений.
+
+### Required user decision
+
+None — resolved. Продолжение реализации остановлено новым блокером `BLK-STAGE8-001G-MATERIAL-SETTINGS-PERMISSION`.
+
+---
+
 ## `BLK-B3-MA-13-02-FIX1-MANUFACTURING-DATE-PERSISTENCE` — Manufacturing date not persisted
 
 **Status:** RESOLVED — implementation complete 2026-10-19; shared DB migration/backfill **not executed** (awaiting controlled deployment)

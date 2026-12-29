@@ -53,6 +53,10 @@ public final class WarehousePermissionCatalog {
                             "Инвентаризация",
                             "Инвентаризация и сверка остатков"),
                     descriptor(
+                            WarehousePermissions.WAREHOUSE_MATERIAL_SETTINGS_UPDATE,
+                            "Настройки учёта материалов",
+                            "Назначение способа учёта, настройки размерного учёта и активация BAR_LENGTH"),
+                    descriptor(
                             WarehousePermissions.WAREHOUSE_STRUCTURE_VIEW,
                             "Просмотр структуры склада",
                             "Просмотр складской структуры (склады)"),

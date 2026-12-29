@@ -57,10 +57,21 @@ public final class WarehouseDimensionalRelocationService {
     }
 
     public boolean isBarLength(MaterialReference material) {
+        return dimensionalSettings.isBarLengthActivated(material.id());
+    }
+
+    public boolean isBarLengthAssigned(MaterialReference material) {
         return dimensionalSettings
                 .findAccountingMethod(material.id())
                 .filter(method -> method == WarehouseStockAccountingMethod.BAR_LENGTH)
                 .isPresent();
+    }
+
+    public void lockAssignedSettings(MaterialReference material) {
+        dimensionalSettings.lockMaterialReference(material.id());
+        if (isBarLengthAssigned(material)) {
+            dimensionalSettings.lockAccountingSettings(material.id());
+        }
     }
 
     public StockQuantity requireMoveQuantity(
@@ -71,7 +82,7 @@ public final class WarehouseDimensionalRelocationService {
             List<ReceiptRequest.ConfirmedBarGroup> groups) {
         Objects.requireNonNull(requestedQuantity, "requestedQuantity");
         List<ReceiptRequest.ConfirmedBarGroup> safeGroups = groups == null ? List.of() : groups;
-        if (!isBarLength(material)) {
+        if (!isBarLengthAssigned(material)) {
             if (!safeGroups.isEmpty()) {
                 throw new InvalidWarehouseStateException(
                         "Confirmed bar composition is accepted only for materials with assigned BAR_LENGTH");
@@ -81,7 +92,11 @@ public final class WarehouseDimensionalRelocationService {
         StockPosition source = requirePosition(warehouseId, sourceCellId, material, StockState.AVAILABLE);
         Optional<StockPositionDimensionalComposition> recorded =
                 compositions.findByStockPositionId(source.id());
-        if (isConfirmed(recorded)) {
+        if (!safeGroups.isEmpty()) {
+            if (recorded.isEmpty() || !recorded.get().hasConfirmedGroups()) {
+                throw new InvalidWarehouseStateException(
+                        "Confirmed bar composition cannot be applied to unconfirmed BAR_LENGTH stock");
+            }
             List<BarGroup> outgoing = toBarGroups(safeGroups);
             requireGroupsPresent(outgoing, "BAR_LENGTH move requires confirmed physical bar composition");
             StockQuantity derived = derivedMeterage(outgoing);
@@ -100,9 +115,24 @@ public final class WarehouseDimensionalRelocationService {
             }
             return derived;
         }
-        if (!safeGroups.isEmpty()) {
+        if (recorded.isPresent() && recorded.get().hasConfirmedGroups()) {
+            if (recorded.get().isConfirmed()) {
+                throw new InvalidWarehouseStateException(
+                        "Quantitative move cannot change confirmed dimensional groups");
+            }
+            StockQuantity unknown = recorded.get().unknownMeterage(source.quantity()).orElseThrow();
+            if (requestedQuantity.value().compareTo(unknown.value()) > 0) {
+                throw new InvalidWarehouseStateException(
+                        "Quantitative move exceeds unknown remainder "
+                                + unknown
+                                + " and cannot move confirmed bars");
+            }
+        }
+        if (isBarLength(material)
+                && source.quantity().value().signum() > 0
+                && (recorded.isEmpty() || !recorded.get().isConfirmed())) {
             throw new InvalidWarehouseStateException(
-                    "Confirmed bar composition cannot be applied to unconfirmed BAR_LENGTH stock");
+                    "Activated BAR_LENGTH move requires fully confirmed dimensional composition");
         }
         return requestedQuantity;
     }
@@ -112,6 +142,9 @@ public final class WarehouseDimensionalRelocationService {
             WarehouseId warehouseId,
             StorageCellId destinationCellId,
             boolean movingConfirmed) {
+        if (!isBarLengthAssigned(material)) {
+            return;
+        }
         if (!isBarLength(material)) {
             return;
         }
@@ -144,7 +177,7 @@ public final class WarehouseDimensionalRelocationService {
             WarehouseId warehouseId,
             StorageCellId sourceCellId,
             StorageCellId destinationCellId) {
-        if (!isBarLength(material)) {
+        if (!isBarLengthAssigned(material)) {
             return;
         }
         StockPosition source = requirePosition(warehouseId, sourceCellId, material, StockState.AVAILABLE);
@@ -167,17 +200,22 @@ public final class WarehouseDimensionalRelocationService {
             StockQuantity quantity,
             List<ReceiptRequest.ConfirmedBarGroup> groups) {
         List<ReceiptRequest.ConfirmedBarGroup> safeGroups = groups == null ? List.of() : groups;
-        if (!isBarLength(material)) {
+        if (!isBarLengthAssigned(material)) {
             if (!safeGroups.isEmpty()) {
                 throw new InvalidWarehouseStateException(
                         "Confirmed bar composition is accepted only for materials with assigned BAR_LENGTH");
             }
             return;
         }
+        lockAssignedSettings(material);
         StockPosition source = requirePosition(warehouseId, sourceCellId, material, StockState.AVAILABLE);
         Optional<StockPositionDimensionalComposition> recorded =
                 compositions.findByStockPositionId(source.id());
-        if (isConfirmed(recorded)) {
+        if (!safeGroups.isEmpty()) {
+            if (recorded.isEmpty() || !recorded.get().hasConfirmedGroups()) {
+                throw new InvalidWarehouseStateException(
+                        "Confirmed bar composition cannot be applied to unconfirmed BAR_LENGTH stock");
+            }
             List<BarGroup> outgoing = toBarGroups(safeGroups);
             requireGroupsPresent(
                     outgoing, "BAR_LENGTH transfer send requires confirmed physical bar composition");
@@ -197,13 +235,26 @@ public final class WarehouseDimensionalRelocationService {
             }
             transferCompositions.savePending(
                     sendAllocationId,
-                    StockPositionDimensionalComposition.confirmed(
-                            source.id(), outgoing));
+                    StockPositionDimensionalComposition.confirmed(source.id(), outgoing));
             return;
         }
-        if (!safeGroups.isEmpty()) {
+        if (recorded.isPresent() && recorded.get().hasConfirmedGroups()) {
+            if (recorded.get().isConfirmed() || isBarLength(material)) {
+                throw new InvalidWarehouseStateException(
+                        "BAR_LENGTH transfer send requires confirmed physical bar composition");
+            }
+            StockQuantity unknown = recorded.get().unknownMeterage(source.quantity()).orElseThrow();
+            if (quantity.value().compareTo(unknown.value()) > 0) {
+                throw new InvalidWarehouseStateException(
+                        "Quantitative transfer send exceeds unknown remainder " + unknown);
+            }
+            return;
+        }
+        if (isBarLength(material)
+                && source.quantity().value().signum() > 0
+                && (recorded.isEmpty() || !recorded.get().isConfirmed())) {
             throw new InvalidWarehouseStateException(
-                    "Confirmed bar composition cannot be applied to unconfirmed BAR_LENGTH stock");
+                    "Activated BAR_LENGTH transfer send requires fully confirmed dimensional composition");
         }
         if (recorded.isPresent() && recorded.get().isLengthUnknown()) {
             transferCompositions.savePending(
@@ -217,9 +268,10 @@ public final class WarehouseDimensionalRelocationService {
             StorageCellId sourceCellId,
             WarehouseOperationId sendOperationId,
             UUID sendAllocationId) {
-        if (!isBarLength(material)) {
+        if (!isBarLengthAssigned(material)) {
             return;
         }
+        lockAssignedSettings(material);
         StockPosition source = requirePosition(warehouseId, sourceCellId, material, StockState.AVAILABLE);
         StockPosition inTransit =
                 requirePosition(warehouseId, sourceCellId, material, StockState.IN_TRANSIT);
@@ -243,6 +295,16 @@ public final class WarehouseDimensionalRelocationService {
             throw new InvalidWarehouseStateException(
                     "BAR_LENGTH transfer send requires confirmed physical bar composition");
         }
+        if (sourceComposition.isPresent() && sourceComposition.get().hasConfirmedGroups()) {
+            compositions.save(
+                    StockPositionDimensionalComposition.forQuantity(
+                            source.id(), sourceComposition.get().groups(), source.quantity()));
+            rebalanceUnknownDestination(inTransit);
+            transferCompositions.saveOutstanding(
+                    TransferSendDimensionalComposition.lengthUnknown(
+                            sendOperationId, sendAllocationId));
+            return;
+        }
         if (pending.isPresent() && pending.get().isLengthUnknown()
                 || sourceComposition.isPresent() && sourceComposition.get().isLengthUnknown()) {
             markUnknown(source);
@@ -260,7 +322,7 @@ public final class WarehouseDimensionalRelocationService {
             StockQuantity quantity,
             WarehouseOperationId sendOperationId,
             List<ReceiptRequest.ConfirmedBarGroup> groups) {
-        if (!isBarLength(material)) {
+        if (!isBarLengthAssigned(material)) {
             if (groups != null && !groups.isEmpty()) {
                 throw new InvalidWarehouseStateException(
                         "Confirmed bar composition is accepted only for materials with assigned BAR_LENGTH");
@@ -289,6 +351,15 @@ public final class WarehouseDimensionalRelocationService {
             mergeIntoPosition(inTransit, outgoing);
             transferCompositions.saveOutstanding(
                     TransferSendDimensionalComposition.confirmed(sendOperationId, null, outgoing));
+            return;
+        }
+        if (recorded.isPresent() && recorded.get().hasConfirmedGroups()) {
+            compositions.save(
+                    StockPositionDimensionalComposition.forQuantity(
+                            source.id(), recorded.get().groups(), source.quantity()));
+            rebalanceUnknownDestination(inTransit);
+            transferCompositions.saveOutstanding(
+                    TransferSendDimensionalComposition.lengthUnknown(sendOperationId, null));
             return;
         }
         if (recorded.isPresent() && recorded.get().isLengthUnknown()) {
@@ -385,8 +456,8 @@ public final class WarehouseDimensionalRelocationService {
             transferCompositions.saveOutstanding(remaining.subtractConfirmed(receivedGroups));
             return;
         }
-        markUnknown(inTransit);
-        markUnknown(destination);
+        rebalanceUnknownDestination(inTransit);
+        rebalanceUnknownDestination(destination);
     }
 
     public List<BarGroup> remainingConfirmedGroups(WarehouseOperationId sendOperationId) {
@@ -424,8 +495,8 @@ public final class WarehouseDimensionalRelocationService {
             transferCompositions.saveOutstanding(remaining.subtractConfirmed(groups));
             return;
         }
-        markUnknown(inTransit);
-        markUnknown(destination);
+        rebalanceUnknownDestination(inTransit);
+        rebalanceUnknownDestination(destination);
     }
 
     public static List<BarGroup> toBarGroups(List<ReceiptRequest.ConfirmedBarGroup> groups) {
@@ -450,23 +521,26 @@ public final class WarehouseDimensionalRelocationService {
                 compositions.findByStockPositionId(sourceAfter.id());
         Optional<StockPositionDimensionalComposition> destinationRecorded =
                 compositions.findByStockPositionId(destinationAfter.id());
-        if (sourceRecorded.isPresent() && sourceRecorded.get().isConfirmed()) {
-            sourceRecorded.get().requireConsistentWith(sourceAfter.quantity());
+        if (sourceRecorded.isPresent() && sourceRecorded.get().hasConfirmedGroups()) {
             compositions.save(
-                    StockPositionDimensionalComposition.confirmed(
-                            sourceAfter.id(), sourceRecorded.get().groups()));
-        }
-        if (destinationRecorded.isPresent() && destinationRecorded.get().isConfirmed()) {
-            destinationRecorded.get().requireConsistentWith(destinationAfter.quantity());
-        }
-        if (sourceAfter.quantity().value().signum() == 0 && sourceRecorded.isPresent()) {
+                    StockPositionDimensionalComposition.forQuantity(
+                            sourceAfter.id(),
+                            sourceRecorded.get().groups(),
+                            sourceAfter.quantity()));
+        } else if (sourceAfter.quantity().value().signum() == 0 && sourceRecorded.isPresent()) {
             if (sourceRecorded.get().isConfirmed()) {
                 compositions.save(StockPositionDimensionalComposition.confirmedEmpty(sourceAfter.id()));
             } else {
                 compositions.save(StockPositionDimensionalComposition.lengthUnknown(sourceAfter.id()));
             }
         }
-        if (destinationRecorded.isEmpty()
+        if (destinationRecorded.isPresent() && destinationRecorded.get().hasConfirmedGroups()) {
+            compositions.save(
+                    StockPositionDimensionalComposition.forQuantity(
+                            destinationAfter.id(),
+                            destinationRecorded.get().groups(),
+                            destinationAfter.quantity()));
+        } else if (destinationRecorded.isEmpty()
                 && sourceRecorded.isPresent()
                 && sourceRecorded.get().isLengthUnknown()) {
             compositions.save(StockPositionDimensionalComposition.lengthUnknown(destinationAfter.id()));
@@ -490,8 +564,8 @@ public final class WarehouseDimensionalRelocationService {
                 requirePosition(warehouseId, destinationCellId, material, StockState.AVAILABLE);
         StockPositionDimensionalComposition remaining = sourceBefore.subtractConfirmed(outgoing);
         compositions.save(
-                StockPositionDimensionalComposition.confirmed(source.id(), remaining.groups()));
-        remaining.requireConsistentWith(source.quantity());
+                StockPositionDimensionalComposition.forQuantity(
+                        source.id(), remaining.groups(), source.quantity()));
         mergeIntoPosition(destination, outgoing);
     }
 
@@ -505,7 +579,7 @@ public final class WarehouseDimensionalRelocationService {
                                 () ->
                                         new InvalidWarehouseStateException(
                                                 "BAR_LENGTH stock position has no confirmed dimensional composition"));
-        if (!recorded.isConfirmed()) {
+        if (!recorded.hasConfirmedGroups()) {
             throw new InvalidWarehouseStateException(
                     "BAR_LENGTH stock position composition is LENGTH_UNKNOWN");
         }
@@ -516,45 +590,40 @@ public final class WarehouseDimensionalRelocationService {
     private void subtractFromPosition(StockPosition position, List<BarGroup> outgoing) {
         Optional<StockPositionDimensionalComposition> recorded =
                 compositions.findByStockPositionId(position.id());
-        if (recorded.isEmpty() || !recorded.get().isConfirmed()) {
+        if (recorded.isEmpty() || !recorded.get().hasConfirmedGroups()) {
             throw new InvalidWarehouseStateException(
                     "Confirmed BAR_LENGTH composition missing on stock position " + position.id());
         }
         StockPositionDimensionalComposition remaining = recorded.get().subtractConfirmed(outgoing);
         compositions.save(
-                StockPositionDimensionalComposition.confirmed(position.id(), remaining.groups()));
-        remaining.requireConsistentWith(position.quantity());
+                StockPositionDimensionalComposition.forQuantity(
+                        position.id(), remaining.groups(), position.quantity()));
     }
 
     private void mergeIntoPosition(StockPosition position, List<BarGroup> incoming) {
         Optional<StockPositionDimensionalComposition> recorded =
                 compositions.findByStockPositionId(position.id());
-        if (recorded.isPresent() && recorded.get().isLengthUnknown()) {
-            throw new InvalidWarehouseStateException(
-                    "Confirmed bars cannot be merged into LENGTH_UNKNOWN composition");
-        }
-        if (position.quantity().value().signum() > 0
-                && recorded.isEmpty()
-                && incomingNotCoveringWholePosition(position, incoming)) {
-            throw new InvalidWarehouseStateException(
-                    "BAR_LENGTH stock position has quantity without confirmed dimensional composition");
-        }
-        StockPositionDimensionalComposition resulting;
-        if (recorded.isPresent() && recorded.get().isConfirmed()) {
-            recorded.get().requireConsistentWith(
-                    StockQuantity.of(position.quantity().value().subtract(derivedMeterage(incoming).value())));
-            resulting = recorded.get().mergeConfirmed(incoming);
-        } else {
-            resulting = StockPositionDimensionalComposition.confirmed(position.id(), incoming);
-        }
-        resulting.requireConsistentWith(position.quantity());
+        List<BarGroup> existing =
+                recorded.filter(StockPositionDimensionalComposition::hasConfirmedGroups)
+                        .map(StockPositionDimensionalComposition::groups)
+                        .orElse(List.of());
+        List<BarGroup> combined = new ArrayList<>(existing);
+        combined.addAll(incoming);
         compositions.save(
-                StockPositionDimensionalComposition.confirmed(position.id(), resulting.groups()));
+                StockPositionDimensionalComposition.forQuantity(
+                        position.id(), combined, position.quantity()));
     }
 
-    private static boolean incomingNotCoveringWholePosition(
-            StockPosition position, List<BarGroup> incoming) {
-        return derivedMeterage(incoming).value().compareTo(position.quantity().value()) != 0;
+    private void rebalanceUnknownDestination(StockPosition position) {
+        Optional<StockPositionDimensionalComposition> recorded =
+                compositions.findByStockPositionId(position.id());
+        if (recorded.isPresent() && recorded.get().hasConfirmedGroups()) {
+            compositions.save(
+                    StockPositionDimensionalComposition.forQuantity(
+                            position.id(), recorded.get().groups(), position.quantity()));
+            return;
+        }
+        markUnknown(position);
     }
 
     private void markUnknown(StockPosition position) {

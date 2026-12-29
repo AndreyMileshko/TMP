@@ -58,6 +58,74 @@ public final class JdbcMaterialReferenceDimensionalSettingsRepository
     }
 
     @Override
+    public boolean isBarLengthActivated(MaterialReferenceId materialId) {
+        Objects.requireNonNull(materialId, "materialId");
+        List<Boolean> flags =
+                jdbcTemplate.query(
+                        """
+                        SELECT bar_length_activated
+                        FROM warehouse.material_reference_accounting_settings
+                        WHERE material_reference_id = ?
+                          AND accounting_method = 'BAR_LENGTH'
+                        """,
+                        (rs, rowNum) -> rs.getBoolean("bar_length_activated"),
+                        materialId.value());
+        return !flags.isEmpty() && Boolean.TRUE.equals(flags.getFirst());
+    }
+
+    @Override
+    public void saveBarLengthActivated(MaterialReferenceId materialId, boolean activated) {
+        Objects.requireNonNull(materialId, "materialId");
+        Instant now = clock.instant();
+        int updated =
+                jdbcTemplate.update(
+                        """
+                        UPDATE warehouse.material_reference_accounting_settings
+                        SET bar_length_activated = ?, updated_at = ?
+                        WHERE material_reference_id = ?
+                        """,
+                        activated,
+                        Timestamp.from(now),
+                        materialId.value());
+        if (updated == 0) {
+            throw new IllegalStateException(
+                    "Cannot activate BAR_LENGTH before accounting method is assigned: " + materialId);
+        }
+    }
+
+    @Override
+    public void lockMaterialReference(MaterialReferenceId materialId) {
+        Objects.requireNonNull(materialId, "materialId");
+        List<UUID> locked =
+                jdbcTemplate.query(
+                        """
+                        SELECT id
+                        FROM warehouse.material_references
+                        WHERE id = ?
+                        FOR UPDATE
+                        """,
+                        (rs, rowNum) -> rs.getObject("id", UUID.class),
+                        materialId.value());
+        if (locked.isEmpty()) {
+            throw new IllegalStateException("Material reference not found: " + materialId);
+        }
+    }
+
+    @Override
+    public void lockAccountingSettings(MaterialReferenceId materialId) {
+        Objects.requireNonNull(materialId, "materialId");
+        jdbcTemplate.query(
+                """
+                SELECT material_reference_id
+                FROM warehouse.material_reference_accounting_settings
+                WHERE material_reference_id = ?
+                FOR UPDATE
+                """,
+                (rs, rowNum) -> rs.getObject("material_reference_id", UUID.class),
+                materialId.value());
+    }
+
+    @Override
     public void saveAccountingMethod(
             MaterialReferenceId materialId, WarehouseStockAccountingMethod method) {
         Objects.requireNonNull(materialId, "materialId");

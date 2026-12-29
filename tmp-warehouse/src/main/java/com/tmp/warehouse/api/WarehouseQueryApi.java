@@ -94,6 +94,14 @@ public interface WarehouseQueryApi {
                 "listStockPositionDimensionalViews is not available");
     }
 
+    /**
+     * Read-only proposal of a single unambiguous standard-length composition. Does not write stock.
+     */
+    default java.util.Optional<java.util.List<WarehouseApi.ReceiptBarGroup>> proposeDimensionalComposition(
+            UUID stockPositionId) {
+        throw new UnsupportedOperationException("proposeDimensionalComposition is not available");
+    }
+
     MaterialReferenceDisplayView getMaterialReferenceDisplay(String materialCode);
 
     /**

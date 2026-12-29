@@ -250,7 +250,8 @@ public final class WarehouseIntegrationTestSupport {
                         catalog,
                         materials,
                         responsibilityGuard,
-                        tx);
+                        tx,
+                        dimensionalSettings);
         WarehouseTransferSendService transferSend =
                 new WarehouseTransferSendService(
                         documentEngine,

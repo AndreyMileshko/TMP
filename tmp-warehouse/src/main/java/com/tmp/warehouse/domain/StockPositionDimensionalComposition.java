@@ -15,8 +15,9 @@ import java.util.Optional;
  * (Warehouse Spec §16A.2, ADR-043).
  *
  * <p>Confirmed composition is the source of truth; meterage is derived. {@code LENGTH_UNKNOWN}
- * preserves existing quantity and does not invent bars. Absence of a composition is legacy
- * quantitative accounting, not a confirmed empty composition.
+ * preserves existing quantity and does not invent bars. {@code PARTIALLY_CONFIRMED} stores confirmed
+ * groups on the same position; unknown meterage is derived as quantity minus confirmed meterage.
+ * Absence of a composition is legacy quantitative accounting, not a confirmed empty composition.
  */
 public final class StockPositionDimensionalComposition {
 
@@ -27,6 +28,7 @@ public final class StockPositionDimensionalComposition {
     /** Persistence status of a recorded dimensional composition. */
     public enum Status {
         LENGTH_UNKNOWN,
+        PARTIALLY_CONFIRMED,
         CONFIRMED
     }
 
@@ -95,6 +97,45 @@ public final class StockPositionDimensionalComposition {
                 stockPositionId, Status.CONFIRMED, aggregated);
     }
 
+    public static StockPositionDimensionalComposition partiallyConfirmed(
+            StockPositionId stockPositionId, List<BarGroup> groups) {
+        Objects.requireNonNull(stockPositionId, "stockPositionId");
+        Objects.requireNonNull(groups, "groups");
+        List<BarGroup> aggregated = aggregate(groups);
+        if (aggregated.isEmpty()) {
+            throw new IllegalArgumentException("PARTIALLY_CONFIRMED composition requires confirmed groups");
+        }
+        StockQuantity confirmed = derivedMeterageOf(aggregated);
+        if (confirmed.value().signum() <= 0) {
+            throw new IllegalArgumentException("PARTIALLY_CONFIRMED confirmed meterage must be positive");
+        }
+        return new StockPositionDimensionalComposition(
+                stockPositionId, Status.PARTIALLY_CONFIRMED, aggregated);
+    }
+
+    /**
+     * Rebuilds composition for the current quantity after confirmation or a quantitative change of
+     * the unknown remainder. Does not invent bars.
+     */
+    public static StockPositionDimensionalComposition forQuantity(
+            StockPositionId stockPositionId, List<BarGroup> confirmedGroups, StockQuantity quantity) {
+        Objects.requireNonNull(quantity, "quantity");
+        List<BarGroup> aggregated = aggregate(confirmedGroups == null ? List.of() : confirmedGroups);
+        if (aggregated.isEmpty()) {
+            return lengthUnknown(stockPositionId);
+        }
+        StockQuantity confirmed = derivedMeterageOf(aggregated);
+        int comparison = confirmed.value().compareTo(quantity.value());
+        if (comparison > 0) {
+            throw new IllegalArgumentException(
+                    "Confirmed meterage " + confirmed + " exceeds stock quantity " + quantity);
+        }
+        if (comparison == 0) {
+            return confirmed(stockPositionId, aggregated);
+        }
+        return partiallyConfirmed(stockPositionId, aggregated);
+    }
+
     public StockPositionId stockPositionId() {
         return stockPositionId;
     }
@@ -111,8 +152,16 @@ public final class StockPositionDimensionalComposition {
         return status == Status.LENGTH_UNKNOWN;
     }
 
+    public boolean isPartiallyConfirmed() {
+        return status == Status.PARTIALLY_CONFIRMED;
+    }
+
     public boolean isConfirmed() {
         return status == Status.CONFIRMED;
+    }
+
+    public boolean hasConfirmedGroups() {
+        return !groups.isEmpty();
     }
 
     public boolean isConfirmedEmpty() {
@@ -128,7 +177,7 @@ public final class StockPositionDimensionalComposition {
     }
 
     public Optional<Integer> physicalBarCount() {
-        if (isLengthUnknown()) {
+        if (!hasConfirmedGroups()) {
             return Optional.empty();
         }
         int total = 0;
@@ -141,12 +190,25 @@ public final class StockPositionDimensionalComposition {
     /**
      * Derived meterage {@code sum(length_mm × bar_count) / 1000} at warehouse {@code NUMERIC(19,6)}.
      * Empty for {@code LENGTH_UNKNOWN} because meters remain the stored stock quantity.
+     * For {@code PARTIALLY_CONFIRMED} this is the confirmed meterage only.
      */
     public Optional<StockQuantity> derivedMeterage() {
-        if (isLengthUnknown()) {
+        if (!hasConfirmedGroups()) {
             return Optional.empty();
         }
         return Optional.of(derivedMeterageOf(groups));
+    }
+
+    public Optional<StockQuantity> unknownMeterage(StockQuantity quantity) {
+        Objects.requireNonNull(quantity, "quantity");
+        if (isConfirmed()) {
+            return Optional.of(StockQuantity.of(BigDecimal.ZERO.setScale(WAREHOUSE_METER_SCALE)));
+        }
+        if (!hasConfirmedGroups()) {
+            return Optional.of(quantity);
+        }
+        BigDecimal unknown = quantity.value().subtract(derivedMeterageOf(groups).value());
+        return Optional.of(toWarehouseMeterage(unknown));
     }
 
     /**
@@ -169,7 +231,7 @@ public final class StockPositionDimensionalComposition {
      */
     public StockPositionDimensionalComposition mergeConfirmed(List<BarGroup> incoming) {
         Objects.requireNonNull(incoming, "incoming");
-        if (!isConfirmed()) {
+        if (!hasConfirmedGroups()) {
             throw new IllegalArgumentException(
                     "Confirmed bars cannot be merged into LENGTH_UNKNOWN composition");
         }
@@ -178,6 +240,9 @@ public final class StockPositionDimensionalComposition {
         }
         List<BarGroup> combined = new ArrayList<>(groups);
         combined.addAll(incoming);
+        if (isPartiallyConfirmed()) {
+            return partiallyConfirmed(stockPositionId, combined);
+        }
         return confirmed(stockPositionId, combined);
     }
 
@@ -187,7 +252,7 @@ public final class StockPositionDimensionalComposition {
      */
     public StockPositionDimensionalComposition subtractConfirmed(List<BarGroup> outgoing) {
         Objects.requireNonNull(outgoing, "outgoing");
-        if (!isConfirmed()) {
+        if (!hasConfirmedGroups()) {
             throw new IllegalArgumentException(
                     "Confirmed bars cannot be subtracted from LENGTH_UNKNOWN composition");
         }
@@ -218,12 +283,18 @@ public final class StockPositionDimensionalComposition {
         }
         List<BarGroup> leftover = new ArrayList<>();
         remaining.forEach((length, count) -> leftover.add(BarGroup.of(length, count)));
+        if (isPartiallyConfirmed()) {
+            if (leftover.isEmpty()) {
+                return lengthUnknown(stockPositionId);
+            }
+            return partiallyConfirmed(stockPositionId, leftover);
+        }
         return confirmed(stockPositionId, leftover);
     }
 
     public boolean containsAtLeast(List<BarGroup> requested) {
         Objects.requireNonNull(requested, "requested");
-        if (!isConfirmed()) {
+        if (!hasConfirmedGroups()) {
             return false;
         }
         try {
@@ -237,15 +308,33 @@ public final class StockPositionDimensionalComposition {
     public void requireConsistentWith(StockQuantity quantity) {
         Objects.requireNonNull(quantity, "quantity");
         if (isLengthUnknown()) {
+            if (!groups.isEmpty()) {
+                throw new IllegalArgumentException("LENGTH_UNKNOWN composition cannot contain confirmed groups");
+            }
             return;
         }
         StockQuantity derived = derivedMeterageOf(groups);
-        if (derived.value().compareTo(quantity.value()) != 0) {
+        int comparison = derived.value().compareTo(quantity.value());
+        if (comparison > 0) {
+            throw new IllegalArgumentException(
+                    "Confirmed dimensional composition meterage "
+                            + derived
+                            + " exceeds stock quantity "
+                            + quantity);
+        }
+        if (isConfirmed() && comparison != 0) {
             throw new IllegalArgumentException(
                     "Confirmed dimensional composition meterage "
                             + derived
                             + " does not match stock quantity "
                             + quantity);
+        }
+        if (isPartiallyConfirmed()) {
+            if (groups.isEmpty() || comparison >= 0 || quantity.value().signum() <= 0) {
+                throw new IllegalArgumentException(
+                        "PARTIALLY_CONFIRMED composition requires confirmed meterage below positive stock quantity");
+            }
+            unknownMeterage(quantity);
         }
     }
 

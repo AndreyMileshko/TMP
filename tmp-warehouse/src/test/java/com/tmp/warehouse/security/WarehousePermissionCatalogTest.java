@@ -16,13 +16,13 @@ class WarehousePermissionCatalogTest {
     @Test
     void registersSixteenCapabilitiesWithoutDuplicates() {
         List<PermissionId> permissions = WarehousePermissions.all();
-        assertEquals(16, permissions.size());
-        assertEquals(16, new HashSet<>(permissions).size());
+        assertEquals(17, permissions.size());
+        assertEquals(17, new HashSet<>(permissions).size());
 
         List<PermissionDescriptor> descriptors = WarehousePermissionCatalog.all();
-        assertEquals(16, descriptors.size());
+        assertEquals(17, descriptors.size());
         assertEquals(
-                16,
+                17,
                 descriptors.stream()
                         .map(PermissionDescriptor::permissionId)
                         .collect(Collectors.toSet())
@@ -50,6 +50,9 @@ class WarehousePermissionCatalogTest {
         assertEquals(
                 "warehouse.adjustment.create", WarehousePermissions.WAREHOUSE_ADJUSTMENT.value());
         assertEquals("warehouse.inventory.create", WarehousePermissions.WAREHOUSE_INVENTORY.value());
+        assertEquals(
+                "warehouse.material-settings.update",
+                WarehousePermissions.WAREHOUSE_MATERIAL_SETTINGS_UPDATE.value());
         assertEquals(
                 "warehouse.warehouse.view", WarehousePermissions.WAREHOUSE_STRUCTURE_VIEW.value());
         assertEquals(
@@ -88,7 +91,7 @@ class WarehousePermissionCatalogTest {
     void capabilityDescriptorExposesPermissionCatalogAndNavigation() {
         WarehouseCapability capability = new WarehouseCapability();
         assertEquals(WarehouseCapability.ID, capability.descriptor().id());
-        assertEquals(16, capability.descriptor().permissions().size());
+        assertEquals(17, capability.descriptor().permissions().size());
         assertEquals(2, capability.descriptor().navigationContributions().size());
         assertEquals(2, capability.descriptor().views().size());
         assertEquals(2, capability.descriptor().commands().size());
@@ -130,6 +133,7 @@ class WarehousePermissionCatalogTest {
         assertEquals("Списание материалов", byId.get("warehouse.consumption.create"));
         assertEquals("Корректировка остатков", byId.get("warehouse.adjustment.create"));
         assertEquals("Инвентаризация", byId.get("warehouse.inventory.create"));
+        assertEquals("Настройки учёта материалов", byId.get("warehouse.material-settings.update"));
         assertEquals("Просмотр структуры склада", byId.get("warehouse.warehouse.view"));
         assertEquals("Создание склада", byId.get("warehouse.warehouse.create"));
         assertEquals("Изменение склада", byId.get("warehouse.warehouse.update"));

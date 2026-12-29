@@ -1,12 +1,172 @@
+## 2026-12-29 — STAGE8-001G — полнота lockMaterialReference + Adjustment, DONE
+
+**Date:** 2026-12-29
+**Scope:** все количественные пути при неназначенном способе учёта; положительный Adjustment vs assign+activate
+**Overall:** DONE
+**STAGE8-001G:** DONE
+**STAGE8-001H:** READY
+
+| Step | Command | Result |
+|---|---|---|
+| Receipt / Adjustment vs initial assign (latch `contendThenRace`) | `WarehouseBarLengthActivationConcurrencyIT` | **10** PASS |
+| Diff check | `git diff --check` | PASS |
+
+**Полнота:** `lockMaterialReference` на Receipt; assign/confirm/activate; `lockAssignedSettings` теперь всегда блокирует material (+ settings при BAR_LENGTH) → Adjustment, Consumption, Move, Transfer document lines. Отдельных механизмов нет.
+
+---
+
+## 2026-12-29 — STAGE8-001G — гонка legacy Receipt / первичное назначение BAR_LENGTH, DONE
+
+**Date:** 2026-12-29
+**Scope:** материал без `accounting_settings`, количественный приход vs назначение + активация
+**Overall:** DONE (дефект устранён: `lockMaterialReference`)
+**STAGE8-001G:** DONE
+
+| Step | Command | Result |
+|---|---|---|
+| Legacy receipt + initial assign/activation race | `WarehouseBarLengthActivationConcurrencyIT#legacyQuantitativeReceiptConcurrentWithInitialAssignAndActivationKeepsInvariant` | PASS |
+| Concurrency regression | `WarehouseBarLengthActivationConcurrencyIT` (9 tests) | **9** PASS |
+| Confirmation regression | `WarehouseDimensionalConfirmationDoubleSubmitIT` + `IntegrationTest` | **11** PASS |
+| Diff check | `git diff --check` | PASS |
+
+**Механизм:** `SELECT … FROM warehouse.material_references WHERE id = ? FOR UPDATE` (`lockMaterialReference`) на приходе, назначении метода, подтверждении, активации; для BAR_LENGTH-путей move/consumption/adjustment/transfer — пара `material_reference` + `accounting_settings` (когда строка настроек уже есть).
+
+---
+
+## 2026-12-29 — STAGE8-001G — точечная проверка защиты от двойного подтверждения, DONE
+
+**Date:** 2026-12-29
+**Scope:** повторное подтверждение с устаревшим снимком; параллельные команды; версия позиции без смены метража
+**Overall:** DONE (дефект устранён минимальным optimistic lock)
+**STAGE8-001G:** DONE
+**STAGE8-001H:** READY — не начиналась
+**HEAD:** `7f65d955ad6be0e55d346e27fd8cbf55a8623023` (uncommitted)
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+**CP-1 audit:** NOT STARTED
+
+| Step | Command | Result |
+|---|---|---|
+| Double-submit control scenarios | `WarehouseDimensionalConfirmationDoubleSubmitIT` | **3** PASS |
+| Confirmation regression | `WarehouseDimensionalConfirmationIntegrationTest` | **8** PASS |
+| Concurrency / activation | `WarehouseBarLengthActivationConcurrencyIT` | **8** PASS |
+| Dimensional query view | `WarehouseDimensionalPublicQueryTest` | **12** PASS |
+| Diff check | `git diff --check` | PASS |
+
+**Механизм:** команда подтверждения принимает `expectedQuantity` и `expectedStockPositionVersion`; после успешного сохранения состава и аудита вызывается `updateQuantity` с тем же количеством и ожидаемой версией (bump version без изменения метража). Повтор с устаревшим снимком → `InvalidWarehouseStateException`; параллельно допускается ровно одна успешная команда.
+
+---
+
+## 2026-12-28 — STAGE8-001G — финальная верификация, DONE
+
+**Date:** 2026-12-28
+**Scope:** конкурентная активация, повторное подтверждение, настройки активированного материала, синхронизация документов
+**Overall:** DONE
+**STAGE8-001G:** DONE
+**STAGE8-001H:** READY — не начиналась
+**HEAD:** `7f65d955ad6be0e55d346e27fd8cbf55a8623023`
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+**CP-1 audit:** NOT STARTED
+
+| Step | Command | Result |
+|---|---|---|
+| Concurrency / confirmation / settings | `WarehouseBarLengthActivationConcurrencyIT` | **8** PASS |
+| Confirmation regression | `WarehouseDimensionalConfirmationIntegrationTest` | **8** PASS |
+| Receipt BAR_LENGTH | `WarehouseBarLengthReceiptIntegrationTest` | **16** PASS |
+| Move/Transfer BAR_LENGTH | `WarehouseBarLengthMoveTransferIntegrationTest` | **22** PASS |
+| Consumption/Adjustment BAR_LENGTH | `WarehouseBarLengthConsumptionAdjustmentIntegrationTest` | **8** PASS |
+| Quantitative Receipt/Move/Consumption/Adjustment | Receipt 2, Move 1, Consumption 1, Adjustment 2 | **6** PASS |
+| Transfer Document | `WarehouseTransferDocumentIntegrationTest` 10, `WarehouseTransferDocumentShortfallIntegrationTest` 12 | **22** PASS |
+| Checkstyle | `mvn -pl :tmp-warehouse checkstyle:check` | 0 violations |
+| Diff check | `git diff --check` | PASS |
+
+---
+
+## 2026-12-28 — STAGE8-001G — реализация, VERIFYING
+
+**Date:** 2026-12-28
+**Scope:** подтверждение состава, активация BAR_LENGTH, право `warehouse.material-settings.update`
+**Overall:** VERIFYING — ожидание приёмки PO
+**STAGE8-001G:** VERIFYING
+**STAGE8-001H:** PLANNED — не начиналась
+**HEAD:** `7f65d955ad6be0e55d346e27fd8cbf55a8623023`
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+**CP-1 audit:** NOT STARTED
+
+| Step | Command | Result |
+|---|---|---|
+| Confirmation / security / concurrency | `WarehouseDimensionalConfirmationIntegrationTest` | **8** PASS |
+| Partial domain | `StockPositionDimensionalCompositionPartialTest` | **3** PASS |
+| V64→V65 nonempty | `PartialCompositionV64ToV65MigrationIT` | **1** PASS |
+| Receipt BAR_LENGTH | `WarehouseBarLengthReceiptIntegrationTest` | **16** PASS |
+| Move/Transfer BAR_LENGTH | `WarehouseBarLengthMoveTransferIntegrationTest` | **22** PASS |
+| Consumption/Adjustment BAR_LENGTH | `WarehouseBarLengthConsumptionAdjustmentIntegrationTest` | **8** PASS |
+| Query / catalog / permissions / API | `WarehouseDimensionalPublicQueryTest` 12, `WarehouseDimensionalCatalogModelTest` 4, `WarehousePermissionCatalogTest` 6, `JdbcMaterialReferenceDimensionalSettingsRepositoryIT` 4, `WarehouseApiIntegrationTest` 7 | **33** PASS |
+| Quantitative operations | Receipt/Move/Consumption/Adjustment/History/MaterialReference ITs | **28** PASS |
+| Checkstyle | `mvn -pl :tmp-warehouse checkstyle:check` | 0 violations |
+| Architecture | Stage4 **11**, Stage6 **12**, Stage7 **75** | PASS |
+| Bootstrap permission | `WarehouseAdminNavigationAccessEnsureTest` | **1** PASS |
+| Production | `ListConsumedMaterialsPostgresIT` 4, `ReleaseProductsPostgresIT` 12, `DefaultWarehouseAvailabilityQueryAdapterTest` 2 | **18** PASS |
+| Install | `mvn -pl :tmp-warehouse -am install -DskipTests` | SUCCESS |
+
+**Security audit limitation:** у Security нет public write API аудита. Факт подтверждения и активации пишется в warehouse-таблицы V65 с `actor_user_id` текущей сессии. Отказ в доступе не создаёт складское движение и не меняет состояние.
+
+---
+
+## 2026-12-28 — STAGE8-001G — C6 permission Question Gate STOP
+
+**Date:** 2026-12-28
+**Scope:** проверка C6 после решений PO; production code не изменялся
+**Overall:** BLOCKED
+**HEAD:** `7f65d955ad6be0e55d346e27fd8cbf55a8623023`
+**STAGE8-001G:** BLOCKED
+**STAGE8-001H:** PLANNED
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+**Maven tests:** NOT RUN
+
+| Step | Command | Result |
+|---|---|---|
+| HEAD | `git rev-parse HEAD` | `7f65d955ad6be0e55d346e27fd8cbf55a8623023` |
+| Warehouse permissions | `WarehousePermissionCatalog` / Security Spec | 16 прав; material settings permission отсутствует |
+
+**Blocker:** `BLK-STAGE8-001G-MATERIAL-SETTINGS-PERMISSION`
+
+---
+
+## 2026-12-28 — STAGE8-001G — Question Gate STOP
+
+**Date:** 2026-12-28
+**Scope:** предварительный аудит модели и Question Gate; production code не изменялся
+**Overall:** BLOCKED
+**HEAD:** `7f65d955ad6be0e55d346e27fd8cbf55a8623023`
+**STAGE8-001G:** BLOCKED
+**STAGE8-001H:** PLANNED
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
+**Maven tests:** NOT RUN — реализация не начиналась
+
+| Step | Command | Result |
+|---|---|---|
+| HEAD | `git rev-parse HEAD` | `7f65d955ad6be0e55d346e27fd8cbf55a8623023` |
+| Working tree at start | `git status` | clean |
+| Implementation tests | — | NOT RUN |
+
+**Blocker:** `BLK-STAGE8-001G-PARTIAL-CONFIRM-ACTIVATION`
+
+---
+
 ## 2026-12-28 — STAGE8-001F — финальная верификация PO
 
 **Date:** 2026-12-28  
 **Scope:** History read-model уточнение; V63→V64 migration IT; Production regression; транзакционное покрытие  
 **Overall:** DONE — условная приёмка PO  
 **STAGE8-001F:** DONE  
-**STAGE8-001G:** READY  
-**tmp_pilot:** NOT TOUCHED  
-**Full reactor:** NOT RUN  
+**STAGE8-001G:** BLOCKED
+**tmp_pilot:** NOT TOUCHED
+**Full reactor:** NOT RUN
 
 | Step | Command | Result |
 |---|---|---|

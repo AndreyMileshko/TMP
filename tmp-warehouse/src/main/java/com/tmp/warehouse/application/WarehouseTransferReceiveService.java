@@ -611,7 +611,7 @@ public final class WarehouseTransferReceiveService {
                                             new InvalidWarehouseStateException(
                                                     "Material reference not found: "
                                                             + line.materialReferenceId().value()));
-            if (dimensionalRelocation.isBarLength(material)) {
+            if (dimensionalRelocation.isBarLengthAssigned(material)) {
                 anyBarLength = true;
                 break;
             }
@@ -638,7 +638,7 @@ public final class WarehouseTransferReceiveService {
             WarehouseTransferLine line = lines.get(destination.lineId());
             MaterialReference material =
                     materials.findById(line.materialReferenceId()).orElseThrow();
-            if (!dimensionalRelocation.isBarLength(material)) {
+            if (!dimensionalRelocation.isBarLengthAssigned(material)) {
                 if (!destination.confirmedBarGroups().isEmpty()) {
                     throw new InvalidWarehouseStateException(
                             "Confirmed bar composition is accepted only for materials with assigned BAR_LENGTH");
@@ -720,7 +720,7 @@ public final class WarehouseTransferReceiveService {
                                                     .remainingConfirmedGroups(
                                                             allocation.sendOperationId())
                                                     .isEmpty());
-            if (!dimensionalRelocation.isBarLength(material) || !confirmedOutstanding) {
+            if (!dimensionalRelocation.isBarLengthAssigned(material) || !confirmedOutstanding) {
                 quantitative.add(segment);
             }
         }

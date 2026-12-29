@@ -143,6 +143,7 @@ public final class DefaultWarehouseApi implements WarehouseApi {
     private final DocumentEngine documentEngine;
     private final TransferDocumentOrderReferenceQuery orderReferences;
     private final WarehouseDimensionalStockQueryService dimensionalStockQuery;
+    private final WarehouseDimensionalConfirmationService dimensionalConfirmation;
 
     public DefaultWarehouseApi(
             AuthorizationService authorization,
@@ -642,6 +643,7 @@ public final class DefaultWarehouseApi implements WarehouseApi {
                 historyRead,
                 documentEngine,
                 orderReferences,
+                null,
                 null);
     }
 
@@ -678,6 +680,76 @@ public final class DefaultWarehouseApi implements WarehouseApi {
             DocumentEngine documentEngine,
             TransferDocumentOrderReferenceQuery orderReferences,
             WarehouseDimensionalStockQueryService dimensionalStockQuery) {
+        this(
+                authorization,
+                authentication,
+                responsibilityGuard,
+                responsibilities,
+                warehouses,
+                stockPositions,
+                materials,
+                materialDisplay,
+                reservationLinks,
+                receipts,
+                moves,
+                transfers,
+                transferDocuments,
+                consumptions,
+                adjustments,
+                operations,
+                transferContexts,
+                sourceRouting,
+                operationalInbox,
+                transferSend,
+                transferReceive,
+                transferReject,
+                transferReturn,
+                sendAllocations,
+                settlements,
+                receiptItems,
+                returnItems,
+                stockRead,
+                historyRead,
+                documentEngine,
+                orderReferences,
+                dimensionalStockQuery,
+                null);
+    }
+
+    public DefaultWarehouseApi(
+            AuthorizationService authorization,
+            AuthenticationService authentication,
+            WarehouseResponsibilityGuard responsibilityGuard,
+            WarehouseUserResponsibilityRepository responsibilities,
+            WarehouseCatalogRepository warehouses,
+            StockPositionRepository stockPositions,
+            MaterialReferenceRepository materials,
+            MaterialReferenceDisplayPort materialDisplay,
+            WarehouseReservationLinkService reservationLinks,
+            WarehouseReceiptService receipts,
+            WarehouseMoveService moves,
+            WarehouseTransferService transfers,
+            WarehouseTransferDocumentService transferDocuments,
+            WarehouseConsumptionService consumptions,
+            WarehouseAdjustmentService adjustments,
+            WarehouseOperationRepository operations,
+            TransferOperationContextRepository transferContexts,
+            MaterialSourceRoutingService sourceRouting,
+            WarehouseOperationalInboxService operationalInbox,
+            WarehouseTransferSendService transferSend,
+            WarehouseTransferReceiveService transferReceive,
+            WarehouseTransferRejectService transferReject,
+            WarehouseTransferReturnService transferReturn,
+            TransferDocumentSendAllocationRepository sendAllocations,
+            TransferDocumentSettlementRepository settlements,
+            TransferReceiptSettlementItemRepository receiptItems,
+            TransferReturnSettlementItemRepository returnItems,
+            WarehouseStockReadQuery stockRead,
+            WarehouseHistoryReadQuery historyRead,
+            DocumentEngine documentEngine,
+            TransferDocumentOrderReferenceQuery orderReferences,
+            WarehouseDimensionalStockQueryService dimensionalStockQuery,
+            WarehouseDimensionalConfirmationService dimensionalConfirmation) {
         this.authorization = Objects.requireNonNull(authorization, "authorization");
         this.authentication = Objects.requireNonNull(authentication, "authentication");
         this.responsibilityGuard =
@@ -711,6 +783,46 @@ public final class DefaultWarehouseApi implements WarehouseApi {
         this.documentEngine = documentEngine;
         this.orderReferences = orderReferences;
         this.dimensionalStockQuery = dimensionalStockQuery;
+        this.dimensionalConfirmation = dimensionalConfirmation;
+    }
+
+    @Override
+    public java.util.Optional<java.util.List<com.tmp.warehouse.api.WarehouseApi.ReceiptBarGroup>>
+            proposeDimensionalComposition(UUID stockPositionId) {
+        authorization.requirePermission(WarehousePermissions.WAREHOUSE_VIEW);
+        return requireDimensionalConfirmation().proposeComposition(stockPositionId);
+    }
+
+    @Override
+    public void confirmDimensionalComposition(
+            UUID stockPositionId,
+            java.util.List<com.tmp.warehouse.api.WarehouseApi.ReceiptBarGroup> addedGroups,
+            java.math.BigDecimal expectedQuantity,
+            long expectedStockPositionVersion) {
+        authorization.requirePermission(WarehousePermissions.WAREHOUSE_INVENTORY);
+        requireDimensionalConfirmation()
+                .confirmComposition(
+                        stockPositionId, addedGroups, expectedQuantity, expectedStockPositionVersion);
+    }
+
+    @Override
+    public void assignMaterialAccountingMethod(UUID materialReferenceId, String accountingMethod) {
+        authorization.requirePermission(WarehousePermissions.WAREHOUSE_MATERIAL_SETTINGS_UPDATE);
+        requireDimensionalConfirmation()
+                .assignAccountingMethod(materialReferenceId, accountingMethod);
+    }
+
+    @Override
+    public void activateBarLength(UUID materialReferenceId) {
+        authorization.requirePermission(WarehousePermissions.WAREHOUSE_MATERIAL_SETTINGS_UPDATE);
+        requireDimensionalConfirmation().activateBarLength(materialReferenceId);
+    }
+
+    private WarehouseDimensionalConfirmationService requireDimensionalConfirmation() {
+        if (dimensionalConfirmation == null) {
+            throw new UnsupportedOperationException("Dimensional confirmation is not configured");
+        }
+        return dimensionalConfirmation;
     }
 
     @Override

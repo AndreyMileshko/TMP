@@ -1,11 +1,11 @@
 # TMP Development Status
 
 **Mode:** Autonomous Cursor Agent
-**Project status:** Stage 8 implementation **IN PROGRESS**; STAGE8-001A **DONE**; STAGE8-001B **DONE**; STAGE8-001C **DONE**; STAGE8-001D **DONE**; STAGE8-001E **DONE**
-**Current Stage:** Stage 8 — Cutting Optimization (STAGE8-001D DONE; STAGE8-001E DONE)
+**Project status:** Stage 8 implementation **IN PROGRESS**; STAGE8-001A **DONE**; STAGE8-001B **DONE**; STAGE8-001C **DONE**; STAGE8-001D **DONE**; STAGE8-001E **DONE**; STAGE8-001F **DONE**; STAGE8-001G **DONE**
+**Current Stage:** Stage 8 — Cutting Optimization (STAGE8-001G DONE; STAGE8-001H READY)
 **Post-closure Warehouse Demand / Production MA:** **B3-MA-13-02-FIX1 PARTIAL** (2026-10-20 — V54 applied to stage+pilot; pilot backfill of 3 orders DONE; pilot app started; manual Order List/Details GUI PENDING); **B3-MA-13-01 PARTIAL** (2026-10-16 pilot DB/backup/launch; awaiting manual GUI smoke); prior **B3-MA-12-CLEANUP DONE**; **B3-MA-05 DONE**; Warehouse Tasks visual standards / UX polish / B3-MA-09 DONE. No commit.
 **UI Modernization:** Stage 3.4 Orders IMPLEMENTED + Stage 3.4.1–3.4.6 + Orders/Roles corrective (2026-09-04) + Customer DESC nulls-last / Roles read-only tree / Assignment USERS_VIEW gating (2026-09-07) — FINAL MANUAL UI ACCEPTANCE PENDING; **Stage 3.5 Warehouse DONE** (3.5.0–3.5.14 COMPLETE; **STAGE-3.5.15 DONE** PO 2026-12-28 **75/75 PASS**; Write-off deferred)
-**Current Task:** **STAGE8-001G READY** (STAGE8-001F DONE — условная приёмка PO 2026-12-28). Реализация 001G не начиналась.
+**Current Task:** **STAGE8-001H READY** (STAGE8-001G DONE; GUI не начиналась).
 **Last completed (Stage 3.5):** **STAGE-3.5.15** manual GUI PO **75/75 PASS** (2026-12-28); `STAGE-3.5.15-MANUAL-ACCEPTANCE-CHECKLIST.md`.
 **Last completed (Warehouse defects):** **DEFECT-WH-HISTORY-CONSUMPTION-DELTA** + **DEFECT-WH-UI-UOM-BOUNDARY** — PO acceptance 2026-12-28; незакоммиченные изменения сохранены; commit/push не выполнялись.
 **Last completed (PROD-CONSUMPTION):** **PROD-CONSUMPTION-004** pilot GUI PASS (2026-12-22); track **000…004 DONE**; audit ACCEPTED 2026-12-21; spec v2.10 §15.4 delivered end-to-end (query + вкладка + Excel + pilot №26127337 / empty №26095229).
@@ -31,10 +31,10 @@
 **Stage 7 Post-Closure Correction (2026-08-31):** PASS
 **Completed Stage 7 tasks:** 27 / 27 mandatory
 **Production Specification:** v2.13 Accepted (§15.4 consumed materials; §17 ссылка на Cutting Spec v2.2; §17A/§17B Stage 8 — future implementation)
-**Warehouse Specification:** v1.24 Accepted (V60 movement↔operation link; §16A dimensional accounting — future Stage 8; ручное назначение способа учёта)
-**Cutting Optimization Specification:** v2.2 Accepted (STAGE-8-CUTTING-DOCS-000 DONE; PLAN-000 decisions 2026-12-28)
-**Cutting Integration Contract:** v1.3 Accepted
-**Architecture Decisions:** v1.27 Accepted
+**Warehouse Specification:** v1.25 Accepted (STAGE8-001G: PARTIALLY_CONFIRMED; назначение ≠ активация; `warehouse.material-settings.update`)
+**Cutting Optimization Specification:** v2.3 Accepted (ограниченный расчёт только после активации BAR_LENGTH)
+**Cutting Integration Contract:** v1.4 Accepted
+**Architecture Decisions:** v1.28 Accepted (ADR-048)
 **Stage 8 Start Gate:** **PASSED** (PO 2026-12-28)
 **STAGE8-000:** DONE (Start Gate принят PO 2026-12-28; HEAD `819d1f98b40cd0f39908e7af8480e81cc76825bd`)
 **STAGE-8-CUTTING-PLAN-000:** DONE (детальный план принят PO 2026-12-28)
@@ -44,9 +44,10 @@
 **STAGE8-001D:** DONE (PO 2026-12-28)
 **STAGE8-001E:** DONE (условная приёмка PO 2026-12-28; финальная точечная верификация PASS)
 **STAGE8-001F:** DONE (условная приёмка PO 2026-12-28; финальная верификация PASS)
-**STAGE8-001 dependency:** `STAGE-3.5.15` acceptance **DONE**; Start Gate **PASSED**; STAGE8-001A/B/C/D/E/F **DONE**; STAGE8-001G **READY**; остальные implementation-задачи **PLANNED**
+**STAGE8-001G:** DONE (lockMaterialReference согласован PO; полнота путей + Adjustment race 2026-12-29 PASS)
+**STAGE8-001 dependency:** `STAGE-3.5.15` acceptance **DONE**; Start Gate **PASSED**; STAGE8-001A/B/C/D/E/F/G **DONE**; STAGE8-001H **READY**; остальные implementation-задачи **PLANNED**
 **Full verify baseline:** GREEN @ historic commits; post-3.5.15 full reactor **`mvn clean verify` DEFERRED** (не PASS)
-**First READY implementation task:** **STAGE8-001G** (STAGE8-001F DONE; реализация не начиналась)
+**First READY implementation task:** **STAGE8-001H READY** (не начиналась; ожидание указаний PO)
 **Warehouse Operational Task Actions UI:** COMPLETE (take/takeover, preparation send, receive, reject, return; **Tasks list-only + «Задача склада» dialog**; Supply Task prepare wired)
 **Warehouse History:** COMPLETE (read-only; physical movements; multi-cell aggregation corrective PASS; **actor audit V46**; History redesign + jitter PASS)
 **Warehouse Settings:** COMPLETE (Склады / Ячейки / Ответственные; secondary admin entry; **«Склад производства»** checkbox — form-only until Сохранить)
@@ -172,7 +173,7 @@ Manual Warehouse acceptance = DONE (PO 2026-12-28; write-off OUT OF SCOPE)
 | 6 | Warehouse | DONE | 100% |
 | 7 | Production | DONE | 100% |
 | 3.5 | Warehouse Operational / UI (UI Modernization track) | **DONE** | 3.5.0–3.5.15 COMPLETE (3.5.15 PO **75/75 PASS** 2026-12-28; write-off deferred; full reactor DEFERRED) |
-| 8 | Cutting Optimization | STAGE8-001D DONE; STAGE8-001E DONE | CP-1 in progress |
+| 8 | Cutting Optimization | STAGE8-001G DONE; STAGE8-001H READY | CP-1 in progress |
 | 9 | Analytics | NOT STARTED | 0% |
 | COL | Reference Data / Colors | **CLOSED WITH ACCEPTED QUALIFICATIONS** 2026-12-01; 19/19 DONE; matrix **30/3/0**; audit `COL-STAGE-CLOSURE-AUDIT.md` | **CLOSED** |
 

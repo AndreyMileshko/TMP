@@ -267,7 +267,8 @@ class WarehouseBarLengthConsumptionAdjustmentIntegrationTest {
     @Test
     void lengthUnknownConsumesQuantitativelyWithoutOperationFact() {
         Fixture fx = fixture("UNK", "м.");
-        assignBarLength(fx.material);
+        dimensionalSettings.saveAccountingMethod(
+                fx.material.id(), WarehouseStockAccountingMethod.BAR_LENGTH);
         StockPosition position = positionAfterMeterOnlySeed(fx, "10.000000");
         compositions.save(StockPositionDimensionalComposition.lengthUnknown(position.id()));
 
@@ -415,6 +416,7 @@ class WarehouseBarLengthConsumptionAdjustmentIntegrationTest {
     private void assignBarLength(MaterialReference material) {
         dimensionalSettings.saveAccountingMethod(
                 material.id(), WarehouseStockAccountingMethod.BAR_LENGTH);
+        dimensionalSettings.saveBarLengthActivated(material.id(), true);
     }
 
     private ReceiptRequest barReceipt(
